@@ -1,0 +1,75 @@
+import Foundation
+
+public enum ItemKind: String, Sendable, CaseIterable {
+    case artist = "MusicArtist"
+    case album = "MusicAlbum"
+    case track = "Audio"
+}
+
+public struct NameIdPair: Codable, Sendable, Equatable {
+    public let id: String
+    public let name: String?
+    public init(id: String, name: String?) { self.id = id; self.name = name }
+    enum CodingKeys: String, CodingKey { case id = "Id", name = "Name" }
+}
+
+/// The subset of Jellyfin's `BaseItemDto` that Jade stores.
+public struct BaseItemDTO: Codable, Sendable, Equatable {
+    public let id: String
+    public let name: String?
+    public let sortName: String?
+    public let albumArtist: String?
+    public let albumArtists: [NameIdPair]?
+    public let artistItems: [NameIdPair]?
+    public let albumId: String?
+    public let indexNumber: Int?
+    public let parentIndexNumber: Int?
+    public let runTimeTicks: Int64?
+    public let productionYear: Int?
+    public let dateCreated: Date?
+    public let container: String?
+    public let imageTags: [String: String]?
+
+    public init(id: String, name: String?, sortName: String? = nil, albumArtist: String? = nil, albumArtists: [NameIdPair]? = nil,
+                artistItems: [NameIdPair]? = nil, albumId: String? = nil, indexNumber: Int? = nil, parentIndexNumber: Int? = nil,
+                runTimeTicks: Int64? = nil, productionYear: Int? = nil, dateCreated: Date? = nil, container: String? = nil,
+                imageTags: [String: String]? = nil) {
+        self.id = id; self.name = name; self.sortName = sortName; self.albumArtist = albumArtist; self.albumArtists = albumArtists
+        self.artistItems = artistItems; self.albumId = albumId; self.indexNumber = indexNumber
+        self.parentIndexNumber = parentIndexNumber; self.runTimeTicks = runTimeTicks; self.productionYear = productionYear
+        self.dateCreated = dateCreated; self.container = container; self.imageTags = imageTags
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id = "Id", name = "Name", sortName = "SortName", albumArtist = "AlbumArtist", albumArtists = "AlbumArtists"
+        case artistItems = "ArtistItems", albumId = "AlbumId", indexNumber = "IndexNumber"
+        case parentIndexNumber = "ParentIndexNumber", runTimeTicks = "RunTimeTicks", productionYear = "ProductionYear"
+        case dateCreated = "DateCreated", container = "Container", imageTags = "ImageTags"
+    }
+
+    /// Jellyfin durations are in 100-nanosecond ticks.
+    public static func seconds(fromTicks ticks: Int64?) -> Double? {
+        ticks.map { Double($0) / 10_000_000 }
+    }
+
+    public var durationSeconds: Double? { Self.seconds(fromTicks: runTimeTicks) }
+}
+
+public struct ItemsPage: Decodable, Sendable {
+    public let items: [BaseItemDTO]
+    public let totalRecordCount: Int
+    public let startIndex: Int
+
+    public init(items: [BaseItemDTO], totalRecordCount: Int, startIndex: Int) {
+        self.items = items; self.totalRecordCount = totalRecordCount; self.startIndex = startIndex
+    }
+
+    enum CodingKeys: String, CodingKey { case items = "Items", totalRecordCount = "TotalRecordCount", startIndex = "StartIndex" }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        items = try c.decodeIfPresent([BaseItemDTO].self, forKey: .items) ?? []
+        totalRecordCount = try c.decodeIfPresent(Int.self, forKey: .totalRecordCount) ?? items.count
+        startIndex = try c.decodeIfPresent(Int.self, forKey: .startIndex) ?? 0
+    }
+}

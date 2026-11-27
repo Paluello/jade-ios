@@ -61,6 +61,10 @@ public final class AppDatabase: Sendable {
                 t.column("inProgressStartIndex", .integer)
                 t.column("inProgressStartedAt", .datetime)
             }
+            // IDs seen by the running full sync; survives restarts so a resumed sync can still prune.
+            try db.create(table: "syncSeen") { t in
+                t.primaryKey("id", .text)
+            }
         }
         return migrator
     }
