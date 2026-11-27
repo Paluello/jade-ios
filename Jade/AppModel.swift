@@ -1,0 +1,125 @@
+import Foundation
+import Observation
+import UIKit
+import JadeCore
+import JellyfinKit
+
+/// App-wide state: the signed-in session, the local database and the background sync.
+/// The UI reads the library only from the database; sync failures never block it.
+@Observable @MainActor
+final class AppModel {
+    enum Phase {
+        case starting
+        case signedOut
+        case signedIn(AppDatabase)
+        case failed(String)
+    }
+
+    private(set) var phase: Phase = .starting
+    private(set) var isOffline = false
+    private(set) var isSyncing = false
+    private(set) var syncProgress: SyncProgress?
+    private(set) var session: JellyfinSession?
+
+    private let sessionStore = SessionStore(secrets: KeychainSecretStore())
+    private let transport = URLSessionTransport()
+    private var syncTask: Task<Void, Never>?
+
+    let identity: ClientIdentity = {
+        let key = "jade.deviceId"
+        let deviceId = UserDefaults.standard.string(forKey: key) ?? {
+            let id = UUID().uuidString
+            UserDefaults.standard.set(id, forKey: key)
+            return id
+        }()
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
+        return ClientIdentity(deviceName: UIDevice.current.model, deviceId: deviceId, appVersion: version)
+    }()
+
+    func start() async {
+        guard case .starting = phase else { return }
+        do {
+            if let saved = try sessionStore.load() {
+                session = saved
+                phase = .signedIn(try Self.openDatabase())
+                syncInBackground()
+            } else {
+                phase = .signedOut
+            }
+        } catch {
+            phase = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Connects, signs in and stores the session. Throws `JellyfinError` for the login form to show.
+    func signIn(address: String, username: String, password: String) async throws {
+        let (client, _) = try await JellyfinClient.connect(input: address, identity: identity, transport: transport)
+        let newSession = try await client.authenticate(username: username, password: password)
+        try sessionStore.save(newSession)
+        session = newSession
+        phase = .signedIn(try Self.openDatabase())
+        syncInBackground()
+    }
+
+    func signOut() async {
+        syncTask?.cancel()
+        try? sessionStore.clear()
+        if case .signedIn(let database) = phase { try? await database.eraseLibrary() }
+        session = nil
+        isOffline = false
+        phase = .signedOut
+    }
+
+    /// Starts a sync unless one is running. Never awaited by the UI.
+    func syncInBackground() {
+        guard syncTask == nil, let session, case .signedIn(let database) = phase else { return }
+        let client = JellyfinClient(session: session, identity: identity, transport: transport)
+        let source = JellyfinLibrarySource(client: client, session: session)
+        let sync = LibrarySync(db: database, source: source, onProgress: { [weak self] progress in
+            Task { @MainActor in self?.syncProgress = progress }
+        })
+        isSyncing = true
+        syncTask = Task {
+            defer {
+                isSyncing = false
+                syncProgress = nil
+                syncTask = nil
+            }
+            do {
+                try await sync.run(try await sync.recommendedKind())
+                isOffline = false
+            } catch JellyfinError.serverUnreachable {
+                isOffline = true
+            } catch JellyfinError.invalidCredentials {
+                await signOut()
+            } catch {
+                // Other errors keep the local library as it is; the next launch retries.
+            }
+        }
+    }
+
+    private static func openDatabase() throws -> AppDatabase {
+        let support = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        var folder = support.appendingPathComponent("Jade", isDirectory: true)
+        let database = try AppDatabase.onDisk(at: folder.appendingPathComponent("library.sqlite"))
+        // The library can always be rebuilt from Jellyfin: keep it out of iCloud backups.
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+        return database
+    }
+}
+
+extension JellyfinError {
+    /// Message shown to the person, in Italian.
+    var message: String {
+        switch self {
+        case .invalidAddress: "L'indirizzo del server non è valido."
+        case .serverUnreachable: "Non riesco a raggiungere il server. Controlla l'indirizzo e la connessione."
+        case .unsupportedVersion(let version): "Il server usa Jellyfin \(version). Jade richiede Jellyfin 10.10 o successivo."
+        case .invalidCredentials: "Nome utente o password non corretti."
+        case .http(let code): "Il server ha risposto con un errore (\(code))."
+        case .decoding: "Il server ha risposto in un formato inatteso."
+        }
+    }
+}
