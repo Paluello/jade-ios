@@ -44,10 +44,25 @@ extension AppDatabase {
 
     /// Removes the local library (used on sign-out).
     public func eraseLibrary() async throws {
+        try await writer.write { db in try Self.erase(db) }
+    }
+
+    /// Ties the local library to one account (`serverId/userId`). If another account filled it,
+    /// everything is erased first, so a person never sees someone else's library.
+    public func claim(owner: String) async throws {
         try await writer.write { db in
-            for table in ["artist", "album", "track", "syncState", "syncSeen"] {
-                try db.execute(sql: "DELETE FROM \(table)")
+            let current = try String.fetchOne(db, sql: "SELECT value FROM meta WHERE key = 'owner'")
+            if current != owner {
+                try Self.erase(db)
+                try db.execute(sql: "INSERT OR REPLACE INTO meta (key, value) VALUES ('owner', ?)", arguments: [owner])
             }
         }
+    }
+
+    static func erase(_ db: Database) throws {
+        for table in ["artist", "album", "track", "syncState", "syncSeen", "syncTotal"] {
+            try db.execute(sql: "DELETE FROM \(table)")
+        }
+        try db.execute(sql: "DELETE FROM meta WHERE key = 'owner'")
     }
 }

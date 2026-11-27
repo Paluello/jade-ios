@@ -13,11 +13,16 @@ public struct ServerAddress: Sendable, Hashable {
         let raw = hasScheme ? [trimmed] : ["https://" + trimmed, "http://" + trimmed]
 
         return try raw.map { string in
-            var s = string
-            while s.hasSuffix("/") { s.removeLast() }
-            guard let url = URL(string: s), let host = url.host, !host.isEmpty else {
+            // Addresses pasted from the browser carry `/web/...`, a query or a fragment.
+            guard var components = URLComponents(string: string), let host = components.host, !host.isEmpty else {
                 throw JellyfinError.invalidAddress
             }
+            components.query = nil
+            components.fragment = nil
+            var parts = components.path.split(separator: "/", omittingEmptySubsequences: true)
+            if let web = parts.firstIndex(where: { $0.lowercased() == "web" }) { parts = Array(parts[..<web]) }
+            components.path = parts.isEmpty ? "" : "/" + parts.joined(separator: "/")
+            guard let url = components.url else { throw JellyfinError.invalidAddress }
             return url
         }
     }

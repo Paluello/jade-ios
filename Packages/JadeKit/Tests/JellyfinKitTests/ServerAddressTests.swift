@@ -28,3 +28,15 @@ final class ServerAddressTests: XCTestCase {
                        ["http://nas.local:8096"])
     }
 }
+
+final class ServerAddressBrowserPasteTests: XCTestCase {
+    func testBrowserUrlWithWebAndFragment() throws {
+        XCTAssertEqual(try ServerAddress.candidates(from: "http://192.168.1.5:8096/web/#/home.html").map(\.absoluteString),
+                       ["http://192.168.1.5:8096"])
+    }
+
+    func testBrowserUrlUnderReverseProxyPath() throws {
+        XCTAssertEqual(try ServerAddress.candidates(from: "https://casa.it/jellyfin/web/index.html?x=1").map(\.absoluteString),
+                       ["https://casa.it/jellyfin"])
+    }
+}

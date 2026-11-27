@@ -75,7 +75,10 @@ public actor LibrarySync {
             state.inProgressStartedAt = startedAt
             let fresh = state
             try await db.writer.write { db in
-                if kind == .full { try db.execute(sql: "DELETE FROM syncSeen") }
+                if kind == .full {
+                    try db.execute(sql: "DELETE FROM syncSeen")
+                    try db.execute(sql: "DELETE FROM syncTotal")
+                }
                 try fresh.save(db)
             }
         }
@@ -98,8 +101,13 @@ public actor LibrarySync {
                         case .track: try TrackRecord(dto).upsert(db)
                         }
                         if kind == .full {
-                            try db.execute(sql: "INSERT OR IGNORE INTO syncSeen (id) VALUES (?)", arguments: [dto.id])
+                            try db.execute(sql: "INSERT OR IGNORE INTO syncSeen (id, kind) VALUES (?, ?)",
+                                           arguments: [dto.id, itemKind.rawValue])
                         }
+                    }
+                    if kind == .full {
+                        try db.execute(sql: "INSERT OR REPLACE INTO syncTotal (kind, total) VALUES (?, ?)",
+                                       arguments: [itemKind.rawValue, page.totalRecordCount])
                     }
                     var updated = progressState
                     updated.inProgressItemKind = itemKind.rawValue
@@ -117,10 +125,17 @@ public actor LibrarySync {
         let finalState = state
         try await db.writer.write { db in
             if kind == .full {
-                for table in ["artist", "album", "track"] {
-                    try db.execute(sql: "DELETE FROM \(table) WHERE id NOT IN (SELECT id FROM syncSeen)")
+                let tables: [(ItemKind, String)] = [(.artist, "artist"), (.album, "album"), (.track, "track")]
+                for (itemKind, table) in tables {
+                    let seen = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM syncSeen WHERE kind = ?", arguments: [itemKind.rawValue]) ?? 0
+                    let total = try Int.fetchOne(db, sql: "SELECT total FROM syncTotal WHERE kind = ?", arguments: [itemKind.rawValue]) ?? 0
+                    // Fewer items than Jellyfin claims: the walk missed some, so deleting would lose real music.
+                    guard seen >= total else { continue }
+                    try db.execute(sql: "DELETE FROM \(table) WHERE id NOT IN (SELECT id FROM syncSeen WHERE kind = ?)",
+                                   arguments: [itemKind.rawValue])
                 }
                 try db.execute(sql: "DELETE FROM syncSeen")
+                try db.execute(sql: "DELETE FROM syncTotal")
             }
             var done = finalState
             if kind == .full { done.lastFullSync = startedAt }

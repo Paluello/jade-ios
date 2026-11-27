@@ -41,7 +41,7 @@ final class AppModel {
         do {
             if let saved = try sessionStore.load() {
                 session = saved
-                phase = .signedIn(try Self.openDatabase())
+                phase = .signedIn(try await Self.openDatabase(for: saved))
                 syncInBackground()
             } else {
                 phase = .signedOut
@@ -57,14 +57,22 @@ final class AppModel {
         let newSession = try await client.authenticate(username: username, password: password)
         try sessionStore.save(newSession)
         session = newSession
-        phase = .signedIn(try Self.openDatabase())
+        phase = .signedIn(try await Self.openDatabase(for: newSession))
         syncInBackground()
     }
 
+    /// Stops the sync and waits for it, then erases the library. Must not run inside the sync task:
+    /// that task would cancel itself and the erase with it.
     func signOut() async {
-        syncTask?.cancel()
+        let running = syncTask
+        running?.cancel()
+        await running?.value
         try? sessionStore.clear()
-        if case .signedIn(let database) = phase { try? await database.eraseLibrary() }
+        if case .signedIn(let database) = phase {
+            do { try await database.eraseLibrary() } catch {
+                // `claim(owner:)` at the next sign-in still erases a library left behind.
+            }
+        }
         session = nil
         isOffline = false
         phase = .signedOut
@@ -91,14 +99,16 @@ final class AppModel {
             } catch JellyfinError.serverUnreachable {
                 isOffline = true
             } catch JellyfinError.invalidCredentials {
-                await signOut()
+                // Sign out from outside this task, once it has finished (see `signOut`).
+                Task { @MainActor [weak self] in await self?.signOut() }
             } catch {
+                // `timedOut` lands here too: the server is there, just slow, so not offline.
                 // Other errors keep the local library as it is; the next launch retries.
             }
         }
     }
 
-    private static func openDatabase() throws -> AppDatabase {
+    private static func openDatabase(for session: JellyfinSession) async throws -> AppDatabase {
         let support = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
         var folder = support.appendingPathComponent("Jade", isDirectory: true)
         let database = try AppDatabase.onDisk(at: folder.appendingPathComponent("library.sqlite"))
@@ -106,6 +116,7 @@ final class AppModel {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? folder.setResourceValues(values)
+        try await database.claim(owner: "\(session.serverId)/\(session.userId)")
         return database
     }
 }
@@ -116,6 +127,7 @@ extension JellyfinError {
         switch self {
         case .invalidAddress: "L'indirizzo del server non è valido."
         case .serverUnreachable: "Non riesco a raggiungere il server. Controlla l'indirizzo e la connessione."
+        case .timedOut: "Il server ci sta mettendo troppo a rispondere. Riprova tra poco."
         case .unsupportedVersion(let version): "Il server usa Jellyfin \(version). Jade richiede Jellyfin 10.10 o successivo."
         case .invalidCredentials: "Nome utente o password non corretti."
         case .http(let code): "Il server ha risposto con un errore (\(code))."

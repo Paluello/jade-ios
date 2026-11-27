@@ -93,10 +93,10 @@ public actor JellyfinClient {
         return url
     }
 
-    func request(_ method: String, _ path: String, query: [URLQueryItem] = [], body: Data? = nil) -> URLRequest {
+    func request(_ method: String, _ path: String, query: [URLQueryItem] = [], body: Data? = nil, timeout: TimeInterval = 15) -> URLRequest {
         var request = URLRequest(url: url(path, query: query))
         request.httpMethod = method
-        request.timeoutInterval = 15
+        request.timeoutInterval = timeout
         request.setValue(authorizationHeader, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let body {
@@ -113,6 +113,14 @@ public actor JellyfinClient {
             (data, response) = try await transport.send(request)
         } catch let error as JellyfinError {
             throw error
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError {
+            switch error.code {
+            case .cancelled: throw CancellationError()
+            case .timedOut: throw JellyfinError.timedOut
+            default: throw JellyfinError.serverUnreachable
+            }
         } catch {
             throw JellyfinError.serverUnreachable
         }
@@ -123,8 +131,8 @@ public actor JellyfinClient {
         }
     }
 
-    func get<T: Decodable>(_ path: String, query: [URLQueryItem] = []) async throws -> T {
-        try decode(try await send(request("GET", path, query: query)))
+    func get<T: Decodable>(_ path: String, query: [URLQueryItem] = [], timeout: TimeInterval = 15) async throws -> T {
+        try decode(try await send(request("GET", path, query: query, timeout: timeout)))
     }
 
     func decode<T: Decodable>(_ data: Data) throws -> T {
@@ -156,17 +164,16 @@ public enum JellyfinDate {
             let fraction = s[s.index(after: dot)..<end].prefix(3)
             s = String(s[..<dot]) + "." + fraction.padding(toLength: 3, withPad: "0", startingAt: 0) + String(s[end...])
         }
-        let withFraction = ISO8601DateFormatter()
-        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = withFraction.date(from: s) { return date }
-        let plain = ISO8601DateFormatter()
-        plain.formatOptions = [.withInternetDateTime]
-        return plain.date(from: s)
+        // Jellyfin sometimes omits the time zone (`0001-01-01T00:00:00`): read it as UTC.
+        if !s.hasSuffix("Z"), s.range(of: #"[+-]\d{2}:?\d{2}$"#, options: .regularExpression) == nil { s += "Z" }
+        if let date = try? Date(s, strategy: withFraction) { return date }
+        return try? Date(s, strategy: plain)
     }
 
     public static func format(_ date: Date) -> String {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.string(from: date)
+        date.formatted(plain)
     }
+
+    private static let withFraction = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+    private static let plain = Date.ISO8601FormatStyle()
 }

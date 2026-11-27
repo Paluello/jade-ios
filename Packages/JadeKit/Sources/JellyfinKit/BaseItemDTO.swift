@@ -47,6 +47,25 @@ public struct BaseItemDTO: Codable, Sendable, Equatable {
         case dateCreated = "DateCreated", container = "Container", imageTags = "ImageTags"
     }
 
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decodeIfPresent(String.self, forKey: .name)
+        sortName = try c.decodeIfPresent(String.self, forKey: .sortName)
+        albumArtist = try c.decodeIfPresent(String.self, forKey: .albumArtist)
+        albumArtists = try c.decodeIfPresent([NameIdPair].self, forKey: .albumArtists)
+        artistItems = try c.decodeIfPresent([NameIdPair].self, forKey: .artistItems)
+        albumId = try c.decodeIfPresent(String.self, forKey: .albumId)
+        indexNumber = try c.decodeIfPresent(Int.self, forKey: .indexNumber)
+        parentIndexNumber = try c.decodeIfPresent(Int.self, forKey: .parentIndexNumber)
+        runTimeTicks = try c.decodeIfPresent(Int64.self, forKey: .runTimeTicks)
+        productionYear = try c.decodeIfPresent(Int.self, forKey: .productionYear)
+        // One odd date must not fail a whole page of the library.
+        dateCreated = (try? c.decodeIfPresent(String.self, forKey: .dateCreated)).flatMap { $0.flatMap(JellyfinDate.parse) }
+        container = try c.decodeIfPresent(String.self, forKey: .container)
+        imageTags = try c.decodeIfPresent([String: String].self, forKey: .imageTags)
+    }
+
     /// Jellyfin durations are in 100-nanosecond ticks.
     public static func seconds(fromTicks ticks: Int64?) -> Double? {
         ticks.map { Double($0) / 10_000_000 }

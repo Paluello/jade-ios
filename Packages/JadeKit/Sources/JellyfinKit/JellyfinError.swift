@@ -2,6 +2,8 @@
 public enum JellyfinError: Error, Equatable, Sendable {
     case invalidAddress
     case serverUnreachable
+    /// The server answered too slowly: it is there, so the app is not offline.
+    case timedOut
     case unsupportedVersion(String)
     case invalidCredentials
     case http(Int)

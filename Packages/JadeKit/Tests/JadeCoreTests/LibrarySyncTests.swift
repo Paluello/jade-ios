@@ -4,11 +4,13 @@ import JellyfinKit
 @testable import JadeCore
 
 /// Generates library pages on demand, so huge libraries never sit in memory.
+/// `deleted` items are gone from the server (total shrinks); `skipped` items exist but a page fails to return them.
 actor FakeLibrarySource: LibrarySource {
     struct Call: Equatable { let kind: ItemKind; let startIndex: Int; let limit: Int; let since: Date? }
 
     var counts: [ItemKind: Int]
-    var missing: Set<String> = []
+    var deleted: Set<String> = []
+    var skipped: Set<String> = []
     var failAtStartIndex: [ItemKind: Int] = [:]
     var alwaysFail = false
     private(set) var calls: [Call] = []
@@ -17,7 +19,8 @@ actor FakeLibrarySource: LibrarySource {
         counts = [.artist: artists, .album: albums, .track: tracks]
     }
 
-    func setMissing(_ ids: Set<String>) { missing = ids }
+    func setDeleted(_ ids: Set<String>) { deleted = ids }
+    func setSkipped(_ ids: Set<String>) { skipped = ids }
     func setFail(_ kind: ItemKind, at index: Int?) { failAtStartIndex[kind] = index }
     func setAlwaysFail(_ value: Bool) { alwaysFail = value }
 
@@ -25,12 +28,22 @@ actor FakeLibrarySource: LibrarySource {
         calls.append(Call(kind: kind, startIndex: startIndex, limit: limit, since: since))
         if alwaysFail { throw JellyfinError.serverUnreachable }
         if failAtStartIndex[kind] == startIndex { throw JellyfinError.serverUnreachable }
-        let total = counts[kind] ?? 0
-        let end = min(startIndex + limit, total)
         let prefix = kind == .artist ? "ar" : kind == .album ? "al" : "t"
-        let items = (startIndex..<max(startIndex, end)).map { i in
-            BaseItemDTO(id: "\(prefix)\(i)", name: "Item \(i)", albumId: kind == .track ? "al\(i % 10)" : nil)
-        }.filter { !missing.contains($0.id) }
+        let deletedHere = deleted.filter { $0.hasPrefix(prefix) && Int($0.dropFirst(prefix.count)) != nil }
+        let total = (counts[kind] ?? 0) - deletedHere.count
+        var items: [BaseItemDTO] = []
+        var position = 0
+        var i = 0
+        // Walk ids in order, skipping deleted ones, until the requested window is filled.
+        while position < startIndex + limit && i < (counts[kind] ?? 0) {
+            let id = "\(prefix)\(i)"
+            i += 1
+            if deleted.contains(id) { continue }
+            if position >= startIndex && !skipped.contains(id) {
+                items.append(BaseItemDTO(id: id, name: "Item \(i)", albumId: kind == .track ? "al\((i - 1) % 10)" : nil))
+            }
+            position += 1
+        }
         return ItemsPage(items: items, totalRecordCount: total, startIndex: startIndex)
     }
 }
@@ -62,7 +75,7 @@ final class LibrarySyncTests: XCTestCase {
         let source = FakeLibrarySource(albums: 2, tracks: 5)
         let sync = LibrarySync(db: db, source: source)
         try await sync.run(.full)
-        await source.setMissing(["t2", "al1"])
+        await source.setDeleted(["t2", "al1"])
         try await sync.run(.full)
         let ids = try await db.writer.read { try String.fetchAll($0, sql: "SELECT id FROM track ORDER BY id") }
         XCTAssertEqual(ids, ["t0", "t1", "t3", "t4"])
@@ -120,7 +133,7 @@ final class LibrarySyncTests: XCTestCase {
         let source = FakeLibrarySource(tracks: 1200)
         let sync = LibrarySync(db: db, source: source)
         try await sync.run(.full)
-        await source.setMissing(["t5"])
+        await source.setDeleted(["t5"])
         await source.setFail(.track, at: 1000)
         do { try await sync.run(.full) } catch {}
         await source.setFail(.track, at: nil)
@@ -181,5 +194,31 @@ final class LibrarySyncTests: XCTestCase {
         XCTAssertEqual(track.durationSeconds, 240)
         XCTAssertEqual(track.trackNumber, 3)
         XCTAssertEqual(track.discNumber, 1)
+    }
+}
+
+final class LibrarySyncSafetyTests: XCTestCase {
+    func testSkippedItemsAreNotPruned() async throws {
+        let db = try AppDatabase.inMemory()
+        let source = FakeLibrarySource(tracks: 5)
+        let sync = LibrarySync(db: db, source: source)
+        try await sync.run(.full)
+        await source.setSkipped(["t2"])
+        try await sync.run(.full)
+        let ids = try await db.writer.read { try String.fetchAll($0, sql: "SELECT id FROM track ORDER BY id") }
+        XCTAssertEqual(ids, ["t0", "t1", "t2", "t3", "t4"])
+    }
+
+    func testClaimOwnerErasesAnotherAccountsLibrary() async throws {
+        let db = try AppDatabase.inMemory()
+        try await db.claim(owner: "srv1/u1")
+        try await LibrarySync(db: db, source: FakeLibrarySource(tracks: 3)).run(.full)
+        try await db.claim(owner: "srv1/u1")
+        var count = try await db.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM track") }
+        XCTAssertEqual(count, 3)
+        try await db.claim(owner: "srv2/u9")
+        count = try await db.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM track") }
+        XCTAssertEqual(count, 0)
+        XCTAssertNil(try db.syncState().lastFullSync)
     }
 }

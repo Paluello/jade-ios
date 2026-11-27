@@ -1,10 +1,13 @@
 import Foundation
 
 extension JellyfinClient {
-    static let itemFields = "SortName,DateCreated,ProductionYear,AlbumArtist,AlbumArtists,ArtistItems,MediaSources"
+    static let itemFields = "SortName,DateCreated,ProductionYear,AlbumArtist,AlbumArtists,ArtistItems,Container"
 
     /// One page of the music library. Artists come from `/Artists/AlbumArtists`, so only artists
     /// with albums show up; albums and tracks from `/Items`.
+    /// Item pages can be large on big libraries, so they get more time than other calls.
+    static let itemPageTimeout: TimeInterval = 60
+
     public func items(userId: String, kind: ItemKind, startIndex: Int, limit: Int, minDateLastSaved: Date?) async throws -> ItemsPage {
         var query = [
             URLQueryItem(name: "userId", value: userId),
@@ -20,10 +23,10 @@ extension JellyfinClient {
             query.append(URLQueryItem(name: "MinDateLastSaved", value: JellyfinDate.format(minDateLastSaved)))
         }
         if kind == .artist {
-            return try await get("Artists/AlbumArtists", query: query)
+            return try await get("Artists/AlbumArtists", query: query, timeout: Self.itemPageTimeout)
         }
         query.append(URLQueryItem(name: "IncludeItemTypes", value: kind.rawValue))
         query.append(URLQueryItem(name: "Recursive", value: "true"))
-        return try await get("Items", query: query)
+        return try await get("Items", query: query, timeout: Self.itemPageTimeout)
     }
 }

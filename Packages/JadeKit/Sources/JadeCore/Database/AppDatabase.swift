@@ -64,6 +64,18 @@ public final class AppDatabase: Sendable {
             // IDs seen by the running full sync; survives restarts so a resumed sync can still prune.
             try db.create(table: "syncSeen") { t in
                 t.primaryKey("id", .text)
+                t.column("kind", .text).notNull().indexed()
+            }
+            // Jellyfin's last reported total per kind in the running full sync. Pruning a kind happens
+            // only if every item was actually seen, so a page that silently drops items deletes nothing.
+            try db.create(table: "syncTotal") { t in
+                t.primaryKey("kind", .text)
+                t.column("total", .integer).notNull()
+            }
+            // Small key/value store; `owner` is the account the library belongs to.
+            try db.create(table: "meta") { t in
+                t.primaryKey("key", .text)
+                t.column("value", .text)
             }
         }
         return migrator

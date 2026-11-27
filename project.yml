@@ -30,7 +30,6 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         NSLocalNetworkUsageDescription: Jade si collega al tuo server Jellyfin nella rete di casa.
         NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
           NSAllowsArbitraryLoads: true
     dependencies:
       - package: JadeKit
