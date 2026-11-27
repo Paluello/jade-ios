@@ -78,12 +78,28 @@ public final class AppDatabase: Sendable {
                 t.column("value", .text)
             }
         }
+        // Albums can have several album artists ("A & B"): link the album to each of them.
+        // Existing libraries lack the links, so the next sync is a full one.
+        migrator.registerMigration("v2-album-artists") { db in
+            try db.create(table: "albumArtist") { t in
+                t.column("albumId", .text).notNull()
+                t.column("artistId", .text).notNull().indexed()
+                t.primaryKey(["albumId", "artistId"])
+            }
+            try db.execute(sql: "UPDATE syncState SET lastFullSync = NULL")
+        }
         return migrator
+    }
+
+    /// Albums where `artistId` is one of the album artists, not only the first.
+    static func albumsRequest(ofArtist artistId: String) -> QueryInterfaceRequest<AlbumRecord> {
+        AlbumRecord.filter(sql: "albumArtistId = ? OR id IN (SELECT albumId FROM albumArtist WHERE artistId = ?)",
+                           arguments: [artistId, artistId])
     }
 
     public func albums(ofArtist id: String) throws -> [AlbumRecord] {
         try writer.read { db in
-            try AlbumRecord.filter(Column("albumArtistId") == id).order(Column("sortName")).fetchAll(db)
+            try Self.albumsRequest(ofArtist: id).order(Column("sortName")).fetchAll(db)
         }
     }
 

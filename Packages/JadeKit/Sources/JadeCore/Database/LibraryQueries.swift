@@ -31,7 +31,7 @@ extension AppDatabase {
     }
 
     public func observeAlbums(ofArtist id: String) -> AsyncThrowingStream<[AlbumRecord], Error> {
-        observe { try AlbumRecord.filter(Column("albumArtistId") == id).order(Column("year").ascNullsLast, Column("sortName")).fetchAll($0) }
+        observe { try Self.albumsRequest(ofArtist: id).order(Column("year").ascNullsLast, Column("sortName")).fetchAll($0) }
     }
 
     public func observeTracks(ofAlbum id: String) -> AsyncThrowingStream<[TrackRecord], Error> {
@@ -60,7 +60,7 @@ extension AppDatabase {
     }
 
     static func erase(_ db: Database) throws {
-        for table in ["artist", "album", "track", "syncState", "syncSeen", "syncTotal"] {
+        for table in ["artist", "album", "albumArtist", "track", "syncState", "syncSeen", "syncTotal"] {
             try db.execute(sql: "DELETE FROM \(table)")
         }
         try db.execute(sql: "DELETE FROM meta WHERE key = 'owner'")

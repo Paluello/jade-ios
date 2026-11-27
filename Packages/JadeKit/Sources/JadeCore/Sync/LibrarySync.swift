@@ -97,7 +97,13 @@ public actor LibrarySync {
                     for dto in page.items {
                         switch itemKind {
                         case .artist: try ArtistRecord(dto).upsert(db)
-                        case .album: try AlbumRecord(dto).upsert(db)
+                        case .album:
+                            try AlbumRecord(dto).upsert(db)
+                            try db.execute(sql: "DELETE FROM albumArtist WHERE albumId = ?", arguments: [dto.id])
+                            for artist in dto.albumArtists ?? [] {
+                                try db.execute(sql: "INSERT OR IGNORE INTO albumArtist (albumId, artistId) VALUES (?, ?)",
+                                               arguments: [dto.id, artist.id])
+                            }
                         case .track: try TrackRecord(dto).upsert(db)
                         }
                         if kind == .full {
@@ -134,6 +140,7 @@ public actor LibrarySync {
                     try db.execute(sql: "DELETE FROM \(table) WHERE id NOT IN (SELECT id FROM syncSeen WHERE kind = ?)",
                                    arguments: [itemKind.rawValue])
                 }
+                try db.execute(sql: "DELETE FROM albumArtist WHERE albumId NOT IN (SELECT id FROM album)")
                 try db.execute(sql: "DELETE FROM syncSeen")
                 try db.execute(sql: "DELETE FROM syncTotal")
             }
