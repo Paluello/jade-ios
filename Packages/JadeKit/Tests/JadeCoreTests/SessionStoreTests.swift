@@ -24,4 +24,14 @@ final class SessionStoreTests: XCTestCase {
         try secrets.write(Data("not json".utf8), for: SessionStore.key)
         XCTAssertNil(try SessionStore(secrets: secrets).load())
     }
+
+    func testUnreadableStoreLoadsAsSignedOut() throws {
+        struct Broken: Error {}
+        struct BrokenStore: SecretStore {
+            func read(_ key: String) throws -> Data? { throw Broken() }
+            func write(_ data: Data, for key: String) throws { throw Broken() }
+            func delete(_ key: String) throws { throw Broken() }
+        }
+        XCTAssertNil(try SessionStore(secrets: BrokenStore()).load())
+    }
 }

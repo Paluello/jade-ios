@@ -23,7 +23,13 @@ public final class InMemorySecretStore: SecretStore, @unchecked Sendable {
 }
 
 #if canImport(Security)
-public struct KeychainError: Error, Equatable { public let status: OSStatus }
+public struct KeychainError: LocalizedError, Equatable {
+    public let status: OSStatus
+    public var errorDescription: String? {
+        let detail = SecCopyErrorMessageString(status, nil) as String? ?? "errore sconosciuto"
+        return "Portachiavi non disponibile (\(status): \(detail))."
+    }
+}
 
 /// Generic-password Keychain items, readable after first unlock so background work can use them.
 public struct KeychainSecretStore: SecretStore {
@@ -83,9 +89,10 @@ public struct SessionStore: Sendable {
         try secrets.write(try JSONEncoder().encode(session), for: Self.key)
     }
 
-    /// Unreadable data counts as "signed out" rather than an error the person can't fix.
+    /// Unreadable data, or a Keychain that refuses to answer, counts as "signed out":
+    /// the person lands on the login screen instead of an error they can't fix.
     public func load() throws -> JellyfinSession? {
-        guard let data = try secrets.read(Self.key) else { return nil }
+        guard let data = try? secrets.read(Self.key) else { return nil }
         return try? JSONDecoder().decode(JellyfinSession.self, from: data)
     }
 
