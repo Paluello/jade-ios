@@ -7,9 +7,11 @@ public struct ArtistRecord: Codable, FetchableRecord, PersistableRecord, Sendabl
     public var name: String
     public var sortName: String
     public var imageTag: String?
+    public var nameKey: String?
 
     public init(id: String, name: String, sortName: String, imageTag: String? = nil) {
         self.id = id; self.name = name; self.sortName = sortName; self.imageTag = imageTag
+        self.nameKey = ArtistNameKey.make(name)
     }
 }
 

@@ -88,13 +88,24 @@ public final class AppDatabase: Sendable {
             }
             try db.execute(sql: "UPDATE syncState SET lastFullSync = NULL")
         }
+        // Jellyfin can keep two artist entities with the same name; match by name when the id is unknown.
+        migrator.registerMigration("v3-artist-name-keys") { db in
+            try db.alter(table: "artist") { t in t.add(column: "nameKey", .text).indexed() }
+            try db.alter(table: "albumArtist") { t in t.add(column: "artistNameKey", .text).indexed() }
+            try db.execute(sql: "UPDATE syncState SET lastFullSync = NULL")
+        }
         return migrator
     }
 
     /// Albums where `artistId` is one of the album artists, not only the first.
     static func albumsRequest(ofArtist artistId: String) -> QueryInterfaceRequest<AlbumRecord> {
-        AlbumRecord.filter(sql: "albumArtistId = ? OR id IN (SELECT albumId FROM albumArtist WHERE artistId = ?)",
-                           arguments: [artistId, artistId])
+        AlbumRecord.filter(sql: """
+            albumArtistId = :id OR id IN (
+                SELECT albumId FROM albumArtist
+                WHERE artistId = :id
+                   OR (artistNameKey = (SELECT nameKey FROM artist WHERE id = :id)
+                       AND artistId NOT IN (SELECT id FROM artist)))
+            """, arguments: ["id": artistId])
     }
 
     public func albums(ofArtist id: String) throws -> [AlbumRecord] {

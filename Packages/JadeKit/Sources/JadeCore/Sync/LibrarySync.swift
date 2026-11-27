@@ -101,8 +101,8 @@ public actor LibrarySync {
                             try AlbumRecord(dto).upsert(db)
                             try db.execute(sql: "DELETE FROM albumArtist WHERE albumId = ?", arguments: [dto.id])
                             for artist in dto.albumArtists ?? [] {
-                                try db.execute(sql: "INSERT OR IGNORE INTO albumArtist (albumId, artistId) VALUES (?, ?)",
-                                               arguments: [dto.id, artist.id])
+                                try db.execute(sql: "INSERT OR IGNORE INTO albumArtist (albumId, artistId, artistNameKey) VALUES (?, ?, ?)",
+                                               arguments: [dto.id, artist.id, artist.name.map(ArtistNameKey.make)])
                             }
                         case .track: try TrackRecord(dto).upsert(db)
                         }
