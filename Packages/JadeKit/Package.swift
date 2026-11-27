@@ -19,6 +19,9 @@ let package = Package(
         ]),
         .testTarget(name: "JadeKitSmokeTests", dependencies: ["JellyfinKit", "JadeCore"]),
         .testTarget(name: "JellyfinKitTests", dependencies: ["JellyfinKit"]),
-        .testTarget(name: "JadeCoreTests", dependencies: ["JadeCore", "JellyfinKit"]),
+        .testTarget(name: "JadeCoreTests", dependencies: [
+            "JadeCore", "JellyfinKit",
+            .product(name: "GRDB", package: "GRDB.swift"),
+        ]),
     ]
 )

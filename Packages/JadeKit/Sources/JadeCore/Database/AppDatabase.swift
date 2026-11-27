@@ -1,0 +1,85 @@
+import Foundation
+import GRDB
+
+/// The local copy of the Jellyfin library. The UI reads only from here.
+public final class AppDatabase: Sendable {
+    public let writer: any DatabaseWriter
+
+    public init(_ writer: any DatabaseWriter) throws {
+        self.writer = writer
+        try Self.migrator.migrate(writer)
+    }
+
+    /// WAL database at `url`, creating the parent folder. The app passes a path in Application Support.
+    public static func onDisk(at url: URL) throws -> AppDatabase {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        return try AppDatabase(DatabasePool(path: url.path))
+    }
+
+    public static func inMemory() throws -> AppDatabase {
+        try AppDatabase(DatabaseQueue())
+    }
+
+    static var migrator: DatabaseMigrator {
+        var migrator = DatabaseMigrator()
+        migrator.registerMigration("v1") { db in
+            try db.create(table: "artist") { t in
+                t.primaryKey("id", .text)
+                t.column("name", .text).notNull()
+                t.column("sortName", .text).notNull().indexed()
+                t.column("imageTag", .text)
+            }
+            // No foreign keys: delta pages can mention items not synced yet. Full sync prunes orphans.
+            try db.create(table: "album") { t in
+                t.primaryKey("id", .text)
+                t.column("name", .text).notNull()
+                t.column("sortName", .text).notNull().indexed()
+                t.column("albumArtistId", .text).indexed()
+                t.column("albumArtistName", .text)
+                t.column("year", .integer)
+                t.column("imageTag", .text)
+                t.column("dateCreated", .datetime)
+            }
+            try db.create(table: "track") { t in
+                t.primaryKey("id", .text)
+                t.column("name", .text).notNull()
+                t.column("albumId", .text).indexed()
+                t.column("albumArtistName", .text)
+                t.column("artistNames", .text)
+                t.column("discNumber", .integer)
+                t.column("trackNumber", .integer)
+                t.column("durationSeconds", .double)
+                t.column("container", .text)
+                t.column("dateCreated", .datetime)
+            }
+            try db.create(table: "syncState") { t in
+                t.primaryKey("id", .integer).check { $0 == 1 }
+                t.column("lastFullSync", .datetime)
+                t.column("lastDeltaSync", .datetime)
+                t.column("inProgressKind", .text)
+                t.column("inProgressItemKind", .text)
+                t.column("inProgressStartIndex", .integer)
+                t.column("inProgressStartedAt", .datetime)
+            }
+        }
+        return migrator
+    }
+
+    public func albums(ofArtist id: String) throws -> [AlbumRecord] {
+        try writer.read { db in
+            try AlbumRecord.filter(Column("albumArtistId") == id).order(Column("sortName")).fetchAll(db)
+        }
+    }
+
+    public func tracks(ofAlbum id: String) throws -> [TrackRecord] {
+        try writer.read { db in
+            try TrackRecord.filter(Column("albumId") == id)
+                .order(Column("discNumber").ascNullsLast, Column("trackNumber").ascNullsLast, Column("name"))
+                .fetchAll(db)
+        }
+    }
+
+    public func syncState() throws -> SyncStateRecord {
+        try writer.read { db in try SyncStateRecord.fetchOne(db, key: 1) } ?? SyncStateRecord()
+    }
+}
