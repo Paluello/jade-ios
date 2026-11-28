@@ -175,6 +175,22 @@ final class AppModel {
         return true
     }
 
+    @ObservationIgnored private var lyricsCache: [String: Lyrics?] = [:]
+
+    /// Lyrics from Jellyfin, kept in memory for the session. Nil when there are none or offline.
+    func lyrics(for track: TrackRecord?) async -> Lyrics? {
+        guard let track, let session else { return nil }
+        if let cached = lyricsCache[track.id] { return cached }
+        let client = JellyfinClient(session: session, identity: identity, transport: transport)
+        do {
+            let value = try await client.lyrics(itemId: track.id)
+            lyricsCache[track.id] = value
+            return value
+        } catch {
+            return nil
+        }
+    }
+
     func openAlbum(of track: TrackRecord) {
         guard let id = track.albumId, let album = try? database?.album(id: id) else { return }
         pendingRoute = .album(album)

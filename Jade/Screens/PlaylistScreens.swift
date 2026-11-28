@@ -140,24 +140,28 @@ struct DownloadsView: View {
     }
 }
 
-/// Top-right on Home: opens the download progress. Shows a ring while songs are coming down.
+/// Top-right on Home: opens the download progress. While songs are coming down, a yellow badge counts them
+/// (no ring, so it never looks like a loading spinner).
 struct DownloadsToolbarButton: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let downloads = model.downloads
         NavigationLink(value: LibraryRoute.downloadQueue) {
-            ZStack {
-                if downloads.activeCount > 0 {
-                    ProgressView(value: downloads.overallProgress)
-                        .progressViewStyle(.circular)
-                        .tint(Color.accentColor)
-                        .frame(width: 26, height: 26)
-                    Image(systemName: "arrow.down").font(.caption.weight(.bold))
-                } else {
-                    Image(systemName: model.isOffline ? "arrow.down.circle.fill" : "arrow.down.circle")
+            Image(systemName: "arrow.down.to.line")
+                .font(.body.weight(.semibold))
+                .overlay(alignment: .topTrailing) {
+                    if downloads.activeCount > 0 {
+                        Text(downloads.activeCount > 99 ? "99+" : "\(downloads.activeCount)")
+                            .font(.system(size: 10, weight: .bold))
+                            .monospacedDigit()
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 4)
+                            .frame(minWidth: 16, minHeight: 16)
+                            .background(Capsule().fill(Color.jade))
+                            .offset(x: 10, y: -8)
+                    }
                 }
-            }
         }
         .accessibilityLabel(downloads.activeCount > 0 ? "Download, \(downloads.activeCount) in corso" : "Download")
     }

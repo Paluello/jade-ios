@@ -102,6 +102,10 @@ struct TrackRow: View {
     var leading: String?
     /// Swipe to like / queue. Off in the queue itself, where swiping removes.
     var swipes = true
+    /// Second line instead of the artists (e.g. "Album · Artist" for songs shown on their own).
+    var subtitle: String?
+    /// A "…" button with the song's actions, for rows shown as singles.
+    var showsMore = false
     /// Tapping the row: plays `queue` from this song unless set.
     var onTap: (() -> Void)?
 
@@ -125,8 +129,8 @@ struct TrackRow: View {
                     Text(track.name)
                         .foregroundStyle(model.player.current?.id == track.id ? Color.accentColor : .primary)
                         .lineLimit(1)
-                    if let artists = track.artistNames ?? track.albumArtistName {
-                        Text(artists).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                    if let line = subtitle ?? track.artistNames ?? track.albumArtistName {
+                        Text(line).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 8)
@@ -152,8 +156,35 @@ struct TrackRow: View {
             .opacity(playable ? 1 : 0.4)
         }
         .buttonStyle(.plain)
+        .modifier(MoreMenu(track: track, enabled: showsMore))
         .contextMenu { TrackActions(track: track) }
         .modifier(TrackSwipes(track: track, enabled: swipes))
+    }
+}
+
+/// Puts a "…" menu next to the row (outside its button, so the two taps never mix).
+private struct MoreMenu: ViewModifier {
+    let track: TrackRecord
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            HStack(spacing: 4) {
+                content
+                Menu {
+                    TrackActions(track: track)
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 32, height: 32)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Altre azioni")
+            }
+        } else {
+            content
+        }
     }
 }
 
