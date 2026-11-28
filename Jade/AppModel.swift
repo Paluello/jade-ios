@@ -197,9 +197,20 @@ final class AppModel {
 
     @ObservationIgnored private var lyricsCache: [String: Lyrics?] = [:]
 
+    /// Invented lines for the demo player (screenshots), timed every 8 seconds.
+    private static let demoLyrics = Lyrics(lines: [
+        "Accendo la radio sul treno del mattino", "fuori i campi corrono veloci", "ho in tasca una canzone",
+        "che non so ancora cantare", "ma la conosco a memoria", "come la strada di casa",
+        "le cuffie e il finestrino", "il mondo resta indietro", "e io resto qui con te",
+        "la stessa nota, ancora", "fino all'ultima fermata", "fino all'ultima fermata",
+        "poi scendo e la canticchio", "a chi passa per la piazza", "nessuno sa le parole",
+        "ma tutti tengono il tempo",
+    ].enumerated().map { Lyrics.Line(text: $1, start: Double($0) * 8) }, isSynced: true)
+
     /// Lyrics from Jellyfin, kept in memory for the session. Nil when there are none or offline.
     func lyrics(for track: TrackRecord?) async -> Lyrics? {
         guard let track, let session else { return nil }
+        if Self.isDemo { return Self.demoLyrics }
         if let cached = lyricsCache[track.id] { return cached }
         let client = JellyfinClient(session: session, identity: identity, transport: transport)
         do {

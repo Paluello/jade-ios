@@ -37,6 +37,11 @@ struct RootTabView: View {
                            let album = try? model.database?.album(id: "demo-al-smiths") {
                             homePath.append(album)
                         }
+                        // `-JadeDemoArtist`: open an artist page (screenshots).
+                        if ProcessInfo.processInfo.arguments.contains("-JadeDemoArtist"), homePath.isEmpty,
+                           let artist = try? model.database?.artist(forAlbum: "demo-al-bigthief") {
+                            homePath.append(artist)
+                        }
                     }
             }
             Tab("Libreria", systemImage: "square.stack.fill", value: AppTab.library) {
