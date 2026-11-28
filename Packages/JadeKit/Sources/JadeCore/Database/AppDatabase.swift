@@ -134,6 +134,19 @@ public final class AppDatabase: Sendable {
             try db.alter(table: "track") { t in t.add(column: "playCount", .integer).notNull().defaults(to: 0) }
             try db.execute(sql: "UPDATE syncState SET lastFullSync = NULL")
         }
+        // Lyrics kept on the device: the search looks inside them, and the player shows them offline.
+        // `lines` is nil when the song has none. Full sync to learn which songs have lyrics.
+        migrator.registerMigration("v7-lyrics") { db in
+            try db.alter(table: "track") { t in t.add(column: "hasLyrics", .boolean) }
+            try db.create(table: "lyric") { t in
+                t.primaryKey("trackId", .text)
+                t.column("lines", .text)
+                t.column("isSynced", .boolean).notNull().defaults(to: false)
+                t.column("searchText", .text)
+                t.column("fetchedAt", .datetime).notNull()
+            }
+            try db.execute(sql: "UPDATE syncState SET lastFullSync = NULL")
+        }
         return migrator
     }
 

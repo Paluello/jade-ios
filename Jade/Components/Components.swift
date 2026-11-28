@@ -133,6 +133,8 @@ struct TrackRow: View {
     var showsMore = false
     /// Tapping the row: plays `queue` from this song unless set.
     var onTap: (() -> Void)?
+    /// A small label after the title, such as "Nel testo" for songs found inside their lyrics.
+    var tag: String?
 
     var body: some View {
         let downloadState = model.downloads.states[track.id]
@@ -151,9 +153,20 @@ struct TrackRow: View {
                         .frame(minWidth: 22, alignment: .trailing)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(track.name)
-                        .foregroundStyle(model.player.current?.id == track.id ? Color.accentColor : .primary)
-                        .lineLimit(1)
+                    HStack(spacing: 6) {
+                        Text(track.name)
+                            .foregroundStyle(model.player.current?.id == track.id ? Color.accentColor : .primary)
+                            .lineLimit(1)
+                        if let tag {
+                            Text(tag)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(Color.accentColor)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.accentColor.opacity(0.15), in: Capsule())
+                                .fixedSize()
+                        }
+                    }
                     if let line = subtitle ?? track.artistNames ?? track.albumArtistName {
                         Text(line).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                     }

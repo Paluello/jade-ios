@@ -43,19 +43,22 @@ public struct BaseItemDTO: Codable, Sendable, Equatable {
     public let type: String?
     /// Number of entries (playlists).
     public let childCount: Int?
+    /// Whether the song has lyrics on the server (Jellyfin 10.9+). Nil when the server doesn't say.
+    public let hasLyrics: Bool?
 
     public var isFavorite: Bool { userData?.isFavorite ?? false }
 
     public init(id: String, name: String?, sortName: String? = nil, albumArtist: String? = nil, albumArtists: [NameIdPair]? = nil,
                 artistItems: [NameIdPair]? = nil, albumId: String? = nil, indexNumber: Int? = nil, parentIndexNumber: Int? = nil,
                 runTimeTicks: Int64? = nil, productionYear: Int? = nil, dateCreated: Date? = nil, container: String? = nil,
-                imageTags: [String: String]? = nil, userData: UserItemData? = nil, type: String? = nil, childCount: Int? = nil) {
+                imageTags: [String: String]? = nil, userData: UserItemData? = nil, type: String? = nil, childCount: Int? = nil,
+                hasLyrics: Bool? = nil) {
         self.id = id; self.name = name; self.sortName = sortName; self.albumArtist = albumArtist; self.albumArtists = albumArtists
         self.artistItems = artistItems; self.albumId = albumId; self.indexNumber = indexNumber
         self.parentIndexNumber = parentIndexNumber; self.runTimeTicks = runTimeTicks; self.productionYear = productionYear
         self.dateCreated = dateCreated; self.container = container; self.imageTags = imageTags
         self.userData = userData
-        self.type = type; self.childCount = childCount
+        self.type = type; self.childCount = childCount; self.hasLyrics = hasLyrics
     }
 
     enum CodingKeys: String, CodingKey {
@@ -63,7 +66,7 @@ public struct BaseItemDTO: Codable, Sendable, Equatable {
         case artistItems = "ArtistItems", albumId = "AlbumId", indexNumber = "IndexNumber"
         case parentIndexNumber = "ParentIndexNumber", runTimeTicks = "RunTimeTicks", productionYear = "ProductionYear"
         case dateCreated = "DateCreated", container = "Container", imageTags = "ImageTags", userData = "UserData"
-        case type = "Type", childCount = "ChildCount"
+        case type = "Type", childCount = "ChildCount", hasLyrics = "HasLyrics"
     }
 
     public init(from decoder: Decoder) throws {
@@ -86,6 +89,7 @@ public struct BaseItemDTO: Codable, Sendable, Equatable {
         userData = try? c.decodeIfPresent(UserItemData.self, forKey: .userData)
         type = try? c.decodeIfPresent(String.self, forKey: .type)
         childCount = try? c.decodeIfPresent(Int.self, forKey: .childCount)
+        hasLyrics = try? c.decodeIfPresent(Bool.self, forKey: .hasLyrics)
     }
 
     /// Jellyfin durations are in 100-nanosecond ticks.
