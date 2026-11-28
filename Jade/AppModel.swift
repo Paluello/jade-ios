@@ -21,6 +21,14 @@ final class AppModel {
     private(set) var syncProgress: SyncProgress?
     private(set) var session: JellyfinSession?
 
+    let player = PlayerModel()
+
+    /// The local library while signed in.
+    var database: AppDatabase? {
+        if case .signedIn(let database) = phase { return database }
+        return nil
+    }
+
     private let sessionStore = SessionStore(secrets: KeychainSecretStore())
     private let transport = URLSessionTransport()
     private var syncTask: Task<Void, Never>?
@@ -64,6 +72,7 @@ final class AppModel {
     /// Stops the sync and waits for it, then erases the library. Must not run inside the sync task:
     /// that task would cancel itself and the erase with it.
     func signOut() async {
+        player.stop()
         let running = syncTask
         running?.cancel()
         await running?.value
@@ -76,6 +85,32 @@ final class AppModel {
         session = nil
         isOffline = false
         phase = .signedOut
+    }
+
+    func coverURL(itemId: String?, tag: String?, size: Int) -> URL? {
+        guard let session, let itemId else { return nil }
+        return JellyfinURLs.image(session: session, itemId: itemId, tag: tag, maxWidth: size)
+    }
+
+    func play(_ tracks: [TrackRecord], startAt index: Int = 0, shuffled: Bool = false) {
+        guard let session, let database else { return }
+        player.configure(session: session, deviceId: identity.deviceId, database: database)
+        player.play(shuffled ? tracks.shuffled() : tracks, startAt: shuffled ? 0 : index)
+    }
+
+    /// Likes or unlikes a song on Jellyfin, then locally. Offline, the local change waits for the next full sync.
+    func toggleFavorite(_ track: TrackRecord) async {
+        guard let session, let database else { return }
+        let newValue = !((try? database.track(id: track.id))?.isFavorite ?? track.isFavorite)
+        try? await database.setFavorite(trackId: track.id, newValue)
+        if player.current?.id == track.id { player.currentLiked = newValue }
+        let client = JellyfinClient(session: session, identity: identity, transport: transport)
+        do {
+            try await client.setFavorite(userId: session.userId, itemId: track.id, isFavorite: newValue)
+        } catch {
+            try? await database.setFavorite(trackId: track.id, !newValue)
+            if player.current?.id == track.id { player.currentLiked = !newValue }
+        }
     }
 
     /// Starts a sync unless one is running. Never awaited by the UI.

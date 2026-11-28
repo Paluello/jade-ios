@@ -22,10 +22,6 @@ extension AppDatabase {
         }
     }
 
-    public func observeArtists() -> AsyncThrowingStream<[ArtistRecord], Error> {
-        observe { try ArtistRecord.order(Column("sortName")).fetchAll($0) }
-    }
-
     public func observeAlbums() -> AsyncThrowingStream<[AlbumRecord], Error> {
         observe { try AlbumRecord.order(Column("sortName")).fetchAll($0) }
     }
@@ -60,7 +56,7 @@ extension AppDatabase {
     }
 
     static func erase(_ db: Database) throws {
-        for table in ["artist", "album", "albumArtist", "track", "syncState", "syncSeen", "syncTotal"] {
+        for table in ["artist", "album", "albumArtist", "track", "play", "syncState", "syncSeen", "syncTotal"] {
             try db.execute(sql: "DELETE FROM \(table)")
         }
         try db.execute(sql: "DELETE FROM meta WHERE key = 'owner'")

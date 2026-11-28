@@ -1,0 +1,90 @@
+import SwiftUI
+import JadeCore
+
+/// Home: a clean mix in the Spotify spirit. Shortcuts, recently played, recently added.
+struct HomeView: View {
+    @Environment(AppModel.self) private var model
+    @State private var recentlyPlayed: [AlbumRecord] = []
+    @State private var recentlyAdded: [AlbumRecord] = []
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                shortcuts
+                AlbumShelf(title: "Ascoltati di recente", albums: recentlyPlayed, cardWidth: 160)
+                AlbumShelf(title: "Aggiunti di recente", albums: recentlyAdded, cardWidth: 130)
+                if recentlyPlayed.isEmpty && recentlyAdded.isEmpty {
+                    ContentUnavailableView("La libreria si sta caricando", systemImage: "music.note.house",
+                                           description: Text("Gli album compaiono qui appena finisce la prima sincronizzazione."))
+                }
+            }
+            .padding(.vertical)
+        }
+        .navigationTitle(greeting)
+        .toolbar { SyncStatusItem() }
+        .refreshable { model.syncInBackground() }
+        .task {
+            guard let database = model.database else { return }
+            do {
+                for try await value in database.observeRecentlyPlayedAlbums(limit: 12) { recentlyPlayed = value }
+            } catch {}
+        }
+        .task {
+            guard let database = model.database else { return }
+            do {
+                for try await value in database.observeRecentlyAddedAlbums(limit: 16) { recentlyAdded = value }
+            } catch {}
+        }
+    }
+
+    private var shortcuts: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            NavigationLink(value: LibraryRoute.liked) { ShortcutTile(title: "Brani piaciuti", systemImage: "heart.fill") }
+            NavigationLink(value: LibraryRoute.albums) { ShortcutTile(title: "Album", systemImage: "square.stack.fill") }
+            NavigationLink(value: LibraryRoute.artists) { ShortcutTile(title: "Artisti", systemImage: "music.mic") }
+            Button {
+                Task { await shuffleAll() }
+            } label: {
+                ShortcutTile(title: "Casuale", systemImage: "shuffle")
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal)
+    }
+
+    private var greeting: String {
+        switch Calendar.current.component(.hour, from: Date()) {
+        case 5..<13: "Buongiorno"
+        case 13..<18: "Buon pomeriggio"
+        default: "Buonasera"
+        }
+    }
+
+    /// Shuffles the whole library (a random sample, so huge libraries start instantly).
+    private func shuffleAll() async {
+        guard let tracks = try? model.database?.randomTracks(limit: 200), !tracks.isEmpty else { return }
+        model.play(tracks)
+    }
+}
+
+struct ShortcutTile: View {
+    let title: String
+    let systemImage: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: systemImage)
+                .font(.headline)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 28)
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 52)
+        .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .contentShape(Rectangle())
+    }
+}

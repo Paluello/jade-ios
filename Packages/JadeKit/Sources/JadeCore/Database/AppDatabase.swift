@@ -94,15 +94,27 @@ public final class AppDatabase: Sendable {
             try db.alter(table: "albumArtist") { t in t.add(column: "artistNameKey", .text).indexed() }
             try db.execute(sql: "UPDATE syncState SET lastFullSync = NULL")
         }
+        // Liked songs come from Jellyfin favourites; plays are recorded locally for Home (and later recommendations).
+        migrator.registerMigration("v4-favorites-plays") { db in
+            try db.alter(table: "track") { t in t.add(column: "isFavorite", .boolean).notNull().defaults(to: false) }
+            try db.create(table: "play") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("trackId", .text).notNull().indexed()
+                t.column("playedAt", .datetime).notNull().indexed()
+            }
+            try db.execute(sql: "UPDATE syncState SET lastFullSync = NULL")
+        }
         return migrator
     }
 
     /// Albums where `artistId` is one of the album artists, not only the first.
     static func albumsRequest(ofArtist artistId: String) -> QueryInterfaceRequest<AlbumRecord> {
+        // Every artist row sharing the name key counts as the same artist (Jellyfin duplicates).
         AlbumRecord.filter(sql: """
-            albumArtistId = :id OR id IN (
+            albumArtistId IN (SELECT id FROM artist WHERE nameKey = (SELECT nameKey FROM artist WHERE id = :id)) OR id IN (
                 SELECT albumId FROM albumArtist
-                WHERE artistId = :id
+                WHERE artistId IN (SELECT id FROM artist WHERE nameKey = (SELECT nameKey FROM artist WHERE id = :id))
+                   OR artistId = :id
                    OR (artistNameKey = (SELECT nameKey FROM artist WHERE id = :id)
                        AND artistId NOT IN (SELECT id FROM artist)))
             """, arguments: ["id": artistId])

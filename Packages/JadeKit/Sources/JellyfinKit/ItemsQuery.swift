@@ -18,6 +18,7 @@ extension JellyfinClient {
             URLQueryItem(name: "Fields", value: Self.itemFields),
             URLQueryItem(name: "EnableImageTypes", value: "Primary"),
             URLQueryItem(name: "EnableTotalRecordCount", value: "true"),
+            URLQueryItem(name: "EnableUserData", value: "true"),
         ]
         if let minDateLastSaved {
             query.append(URLQueryItem(name: "MinDateLastSaved", value: JellyfinDate.format(minDateLastSaved)))
@@ -28,5 +29,41 @@ extension JellyfinClient {
         query.append(URLQueryItem(name: "IncludeItemTypes", value: kind.rawValue))
         query.append(URLQueryItem(name: "Recursive", value: "true"))
         return try await get("Items", query: query, timeout: Self.itemPageTimeout)
+    }
+}
+
+extension JellyfinClient {
+    /// Marks or unmarks an item as a favourite ("Brani piaciuti") for `userId`.
+    public func setFavorite(userId: String, itemId: String, isFavorite: Bool) async throws {
+        _ = try await send(request(isFavorite ? "POST" : "DELETE", "UserFavoriteItems/\(itemId)",
+                                   query: [URLQueryItem(name: "userId", value: userId)]))
+    }
+}
+
+/// URLs the player and image views load directly (AVPlayer and AsyncImage can't add headers, so the token goes in the query).
+public enum JellyfinURLs {
+    public static func audioStream(session: JellyfinSession, deviceId: String, itemId: String) -> URL {
+        build(session, "Audio/\(itemId)/universal", [
+            ("UserId", session.userId),
+            ("DeviceId", deviceId),
+            ("api_key", session.accessToken),
+            ("Container", "flac,mp3,m4a,aac,alac,opus,ogg,wav"),
+            ("TranscodingContainer", "mp4"),
+            ("TranscodingProtocol", "hls"),
+            ("AudioCodec", "aac"),
+            ("MaxStreamingBitrate", "140000000"),
+        ])
+    }
+
+    public static func image(session: JellyfinSession, itemId: String, tag: String?, maxWidth: Int) -> URL {
+        var query = [("maxWidth", String(maxWidth)), ("quality", "90")]
+        if let tag { query.insert(("tag", tag), at: 0) }
+        return build(session, "Items/\(itemId)/Images/Primary", query)
+    }
+
+    static func build(_ session: JellyfinSession, _ path: String, _ query: [(String, String)]) -> URL {
+        var components = URLComponents(url: session.baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
+        components.queryItems = query.map { URLQueryItem(name: $0.0, value: $0.1) }
+        return components.url!
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 
-public struct ArtistRecord: Codable, FetchableRecord, PersistableRecord, Sendable, Equatable, Identifiable {
+public struct ArtistRecord: Codable, FetchableRecord, PersistableRecord, Sendable, Hashable, Identifiable {
     public static let databaseTableName = "artist"
     public var id: String
     public var name: String
@@ -15,7 +15,7 @@ public struct ArtistRecord: Codable, FetchableRecord, PersistableRecord, Sendabl
     }
 }
 
-public struct AlbumRecord: Codable, FetchableRecord, PersistableRecord, Sendable, Equatable, Identifiable {
+public struct AlbumRecord: Codable, FetchableRecord, PersistableRecord, Sendable, Hashable, Identifiable {
     public static let databaseTableName = "album"
     public var id: String
     public var name: String
@@ -33,7 +33,7 @@ public struct AlbumRecord: Codable, FetchableRecord, PersistableRecord, Sendable
     }
 }
 
-public struct TrackRecord: Codable, FetchableRecord, PersistableRecord, Sendable, Equatable, Identifiable {
+public struct TrackRecord: Codable, FetchableRecord, PersistableRecord, Sendable, Hashable, Identifiable {
     public static let databaseTableName = "track"
     public var id: String
     public var name: String
@@ -45,10 +45,12 @@ public struct TrackRecord: Codable, FetchableRecord, PersistableRecord, Sendable
     public var durationSeconds: Double?
     public var container: String?
     public var dateCreated: Date?
+    public var isFavorite: Bool = false
 
     public init(id: String, name: String, albumId: String? = nil, albumArtistName: String? = nil, artistNames: String? = nil,
                 discNumber: Int? = nil, trackNumber: Int? = nil, durationSeconds: Double? = nil, container: String? = nil,
-                dateCreated: Date? = nil) {
+                dateCreated: Date? = nil, isFavorite: Bool = false) {
+        self.isFavorite = isFavorite
         self.id = id; self.name = name; self.albumId = albumId; self.albumArtistName = albumArtistName
         self.artistNames = artistNames; self.discNumber = discNumber; self.trackNumber = trackNumber
         self.durationSeconds = durationSeconds; self.container = container; self.dateCreated = dateCreated
