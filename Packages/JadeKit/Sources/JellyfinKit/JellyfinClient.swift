@@ -49,7 +49,8 @@ public actor JellyfinClient {
             let client = JellyfinClient(baseURL: candidate, identity: identity, transport: transport)
             let info: PublicServerInfo
             do {
-                info = try await client.publicInfo()
+                // Short timeout: a plain-http server (e.g. on Tailscale) must not keep the https attempt waiting.
+                info = try await client.publicInfo(timeout: 5)
             } catch {
                 continue
             }

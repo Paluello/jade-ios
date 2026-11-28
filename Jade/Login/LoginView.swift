@@ -17,7 +17,8 @@ struct LoginView: View {
                     case .server:
                         ServerStep(address: $address, serverName: $serverName) { path.append(.account) }
                     case .account:
-                        AccountStep(address: address, serverName: serverName)
+                        // Bindings, not values: this closure is not rebuilt when the address changes.
+                        AccountStep(address: $address, serverName: $serverName)
                     }
                 }
         }
@@ -83,6 +84,83 @@ private struct Feature: View {
     }
 }
 
+/// Shared look of the setup screens: small logo, big title, content, yellow button at the bottom.
+private struct OnboardingPage<Content: View>: View {
+    let title: String
+    let subtitle: String
+    let buttonTitle: String
+    let isWorking: Bool
+    let isEnabled: Bool
+    let action: () -> Void
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    Image("Logo")
+                        .resizable()
+                        .frame(width: 56, height: 56)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(title).font(.largeTitle.bold())
+                        Text(subtitle).font(.body).foregroundStyle(.secondary)
+                    }
+                    content
+                }
+                .padding(24)
+                .frame(maxWidth: 520, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            Button(action: action) {
+                HStack(spacing: 10) {
+                    if isWorking { ProgressView().tint(.black) }
+                    Text(isWorking ? "Un attimo…" : buttonTitle).font(.headline)
+                }
+                .foregroundStyle(.black)
+                .frame(maxWidth: .infinity).frame(height: 54)
+                .background(Capsule().fill(Color.jade.opacity(isEnabled ? 1 : 0.35)))
+            }
+            .buttonStyle(.plain)
+            .disabled(!isEnabled || isWorking)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 12)
+            .frame(maxWidth: 520)
+        }
+        .background(
+            RadialGradient(colors: [Color.jade.opacity(0.14), .clear], center: .topLeading, startRadius: 0, endRadius: 420)
+                .ignoresSafeArea()
+        )
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A rounded input field in the onboarding style.
+private struct OnboardingField<Field: View>: View {
+    let systemImage: String
+    @ViewBuilder let field: Field
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: systemImage).foregroundStyle(Color.jade).frame(width: 24)
+            field
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 54)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.fill.tertiary))
+    }
+}
+
+private struct ErrorNote: View {
+    let message: String
+    var body: some View {
+        Label(message, systemImage: "exclamationmark.triangle.fill")
+            .font(.subheadline)
+            .foregroundStyle(.orange)
+    }
+}
+
 private struct ServerStep: View {
     @Environment(AppModel.self) private var model
     @Binding var address: String
@@ -94,68 +172,63 @@ private struct ServerStep: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        Form {
-            Section {
-                if searching {
-                    HStack(spacing: 12) {
-                        ProgressView()
-                        Text("Cerco Jellyfin sulla rete Wi-Fi…").foregroundStyle(.secondary)
+        OnboardingPage(title: "Il tuo server", subtitle: "Jade si collega al tuo Jellyfin. Lo cerco sulla rete Wi-Fi, oppure scrivi tu l'indirizzo.",
+                       buttonTitle: "Continua", isWorking: checking,
+                       isEnabled: !address.trimmingCharacters(in: .whitespaces).isEmpty) {
+            Task { await check() }
+        } content: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Sulla tua rete").font(.headline)
+                    Spacer()
+                    if searching {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Button("Cerca ancora") { Task { await search() } }.font(.subheadline)
                     }
-                } else if found.isEmpty {
-                    Label("Nessun server trovato in automatico", systemImage: "wifi.exclamationmark")
-                        .foregroundStyle(.secondary)
+                }
+                if !searching && found.isEmpty {
+                    Text("Nessun server trovato in automatico. Succede con Tailscale o reti diverse: scrivi l'indirizzo qui sotto.")
+                        .font(.subheadline).foregroundStyle(.secondary)
                 }
                 ForEach(found) { server in
                     Button {
                         address = server.address
                         Task { await check() }
                     } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "server.rack").foregroundStyle(Color.jade).frame(width: 28)
+                        HStack(spacing: 14) {
+                            Image(systemName: "server.rack").font(.title3).foregroundStyle(Color.jade).frame(width: 30)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(server.name).foregroundStyle(.primary)
+                                Text(server.name).font(.body.weight(.semibold)).foregroundStyle(.primary)
                                 Text(server.address).font(.footnote).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                            Image(systemName: "arrow.right.circle.fill").font(.title2).foregroundStyle(Color.jade)
                         }
+                        .padding(16)
+                        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.fill.tertiary))
                     }
+                    .buttonStyle(.plain)
                 }
-            } header: {
-                Text("Sulla tua rete")
             }
 
-            Section {
-                TextField("Indirizzo del server", text: $address, prompt: Text("es. 192.168.1.5:8096"))
-                    .textContentType(.URL)
-                    .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .onSubmit { Task { await check() } }
-            } header: {
-                Text("Oppure scrivi l'indirizzo")
-            } footer: {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Indirizzo").font(.headline)
+                OnboardingField(systemImage: "link") {
+                    TextField("es. 192.168.1.5:8096", text: $address)
+                        .textContentType(.URL)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .submitLabel(.continue)
+                        .onSubmit { Task { await check() } }
+                }
                 Text("Quello che usi per aprire Jellyfin nel browser. Con Tailscale usa l'indirizzo del server che inizia con 100. oppure il suo nome MagicDNS.")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
 
-            if let errorMessage {
-                Section { Text(errorMessage).foregroundStyle(.red) }
-            }
-
-            Section {
-                Button {
-                    Task { await check() }
-                } label: {
-                    HStack {
-                        Text("Continua").font(.headline)
-                        if checking { Spacer(); ProgressView() }
-                    }
-                }
-                .disabled(checking || address.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
+            if let errorMessage { ErrorNote(message: errorMessage) }
         }
-        .navigationTitle("Il tuo server")
-        .refreshable { await search() }
         .task { await search() }
     }
 
@@ -166,6 +239,7 @@ private struct ServerStep: View {
     }
 
     private func check() async {
+        guard !checking else { return }
         checking = true
         errorMessage = nil
         defer { checking = false }
@@ -183,50 +257,56 @@ private struct ServerStep: View {
 
 private struct AccountStep: View {
     @Environment(AppModel.self) private var model
-    let address: String
-    let serverName: String?
+    @Binding var address: String
+    @Binding var serverName: String?
     @State private var username = UserDefaults.standard.string(forKey: "jade.lastUser") ?? ""
     @State private var password = ""
     @State private var isWorking = false
     @State private var errorMessage: String?
-    @FocusState private var focused: Bool
+    @FocusState private var focus: Field?
+
+    enum Field { case user, password }
 
     var body: some View {
-        Form {
-            Section {
-                TextField("Nome utente", text: $username)
-                    .textContentType(.username)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .focused($focused)
-                SecureField("Password", text: $password)
-                    .textContentType(.password)
-                    .onSubmit { Task { await signIn() } }
-            } header: {
-                Label(serverName ?? address, systemImage: "server.rack")
-            } footer: {
-                Text("Il tuo account di Jellyfin. Ognuno in famiglia può usare il proprio.")
+        OnboardingPage(title: "Accedi", subtitle: "Usa il tuo account di \(serverName ?? "Jellyfin"). Ognuno in famiglia può avere il proprio.",
+                       buttonTitle: "Accedi", isWorking: isWorking, isEnabled: !username.isEmpty) {
+            Task { await signIn() }
+        } content: {
+            HStack(spacing: 10) {
+                Image(systemName: "server.rack").foregroundStyle(Color.jade)
+                Text(serverName ?? address).font(.subheadline.weight(.semibold))
+                Spacer()
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
             }
-            if let errorMessage {
-                Section { Text(errorMessage).foregroundStyle(.red) }
-            }
-            Section {
-                Button {
-                    Task { await signIn() }
-                } label: {
-                    HStack {
-                        Text("Accedi").font(.headline)
-                        if isWorking { Spacer(); ProgressView() }
-                    }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.fill.quaternary))
+
+            VStack(spacing: 12) {
+                OnboardingField(systemImage: "person.fill") {
+                    TextField("Nome utente", text: $username)
+                        .textContentType(.username)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .focused($focus, equals: .user)
+                        .submitLabel(.next)
+                        .onSubmit { focus = .password }
                 }
-                .disabled(isWorking || username.isEmpty)
+                OnboardingField(systemImage: "key.fill") {
+                    SecureField("Password", text: $password)
+                        .textContentType(.password)
+                        .focused($focus, equals: .password)
+                        .submitLabel(.go)
+                        .onSubmit { Task { await signIn() } }
+                }
             }
+
+            if let errorMessage { ErrorNote(message: errorMessage) }
         }
-        .navigationTitle("Accedi")
-        .onAppear { focused = username.isEmpty }
+        .onAppear { focus = username.isEmpty ? .user : .password }
     }
 
     private func signIn() async {
+        guard !isWorking else { return }
         isWorking = true
         errorMessage = nil
         defer { isWorking = false }
