@@ -1,0 +1,308 @@
+import SwiftUI
+import JadeServerKit
+
+struct OnlineSearchRoute: Hashable { let query: String }
+struct CatalogAlbumRoute: Hashable { let id: String; let title: String }
+struct CatalogArtistRoute: Hashable { let id: String; let name: String }
+struct RequestRoute: Hashable { let id: Int }
+
+/// A cover from the Cover Art Archive (albums not in the library yet).
+struct RemoteCover: View {
+    let url: URL?
+    let seed: String
+    var cornerRadius: CGFloat = 8
+
+    var body: some View {
+        Artwork.color(for: seed)
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                    } else {
+                        Image(systemName: "music.note").font(.title3).foregroundStyle(.white.opacity(0.6))
+                    }
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// "Richiedi", "Richiesto" or "In libreria" next to an album from the catalog.
+struct RequestBadge: View {
+    let inLibrary: Bool
+    let isRequested: Bool
+    let isSending: Bool
+    let request: () -> Void
+
+    var body: some View {
+        if inLibrary {
+            tag("In libreria", foreground: .secondary, background: Color(.tertiarySystemFill))
+        } else if isRequested {
+            tag("Richiesto", foreground: Color.jade, background: Color.jade.opacity(0.15))
+        } else if isSending {
+            ProgressView()
+        } else {
+            Button("Richiedi", action: request)
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .tint(Color.jade)
+                .foregroundStyle(.black)
+                .controlSize(.small)
+        }
+    }
+
+    private func tag(_ text: String, foreground: some ShapeStyle, background: Color) -> some View {
+        Text(text)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(foreground)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(background, in: Capsule())
+    }
+}
+
+/// Results from MusicBrainz for a search that found nothing (or not enough) in the library.
+struct OnlineSearchView: View {
+    @Environment(AppModel.self) private var model
+    let query: String
+    @State private var albums: [CatalogAlbum] = []
+    @State private var artists: [CatalogArtist] = []
+    @State private var isLoading = true
+    @State private var error: String?
+    @State private var sending: Set<String> = []
+    @State private var requested: Set<String> = []
+
+    var body: some View {
+        List {
+            if isLoading {
+                HStack { Spacer(); ProgressView(); Spacer() }.listRowSeparator(.hidden)
+            } else if let error {
+                ContentUnavailableView("Ricerca non riuscita", systemImage: "exclamationmark.triangle", description: Text(error))
+            } else if albums.isEmpty && artists.isEmpty {
+                ContentUnavailableView.search(text: query)
+            } else {
+                if !albums.isEmpty {
+                    Section("Album") {
+                        ForEach(albums) { album in
+                            NavigationLink(value: CatalogAlbumRoute(id: album.id, title: album.title)) {
+                                HStack(spacing: 12) {
+                                    RemoteCover(url: album.coverURL, seed: album.id, cornerRadius: 6).frame(width: 56)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(album.title).font(.body.weight(.semibold)).lineLimit(1)
+                                        Text([album.artist, album.year.map(String.init), album.kind].compactMap { $0 }
+                                            .filter { !$0.isEmpty }.joined(separator: " · "))
+                                            .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                                    }
+                                    Spacer(minLength: 8)
+                                    RequestBadge(inLibrary: album.inLibrary == true,
+                                                 isRequested: album.isRequested || requested.contains(album.id),
+                                                 isSending: sending.contains(album.id)) {
+                                        Task { await request(album) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if !artists.isEmpty {
+                    Section("Artisti") {
+                        ForEach(artists) { artist in
+                            NavigationLink(value: CatalogArtistRoute(id: artist.id, name: artist.name)) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(artist.name)
+                                    if let detail = [artist.disambiguation, artist.country].compactMap({ $0 }).first {
+                                        Text(detail).font(.footnote).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .listStyle(.plain)
+        .navigationTitle("Online")
+        .task { await load() }
+    }
+
+    private func load() async {
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            albums = try await model.jadeServer.perform { try await $0.searchAlbums(query) }
+            artists = Array(((try? await model.jadeServer.perform { try await $0.searchArtists(query) }) ?? []).prefix(5))
+            error = nil
+        } catch {
+            self.error = error.jadeServerMessage
+        }
+    }
+
+    private func request(_ album: CatalogAlbum) async {
+        sending.insert(album.id)
+        defer { sending.remove(album.id) }
+        if (try? await model.jadeServer.perform({ try await $0.requestAlbum(releaseGroupId: album.id, releaseId: nil) })) != nil {
+            requested.insert(album.id)
+            await model.jadeServer.refreshSummary()
+        }
+    }
+}
+
+/// An album from the catalog: editions, track list, and the button to request it.
+struct OnlineAlbumView: View {
+    @Environment(AppModel.self) private var model
+    let route: CatalogAlbumRoute
+    @State private var album: CatalogAlbumDetail?
+    @State private var editionId: String?
+    @State private var error: String?
+    @State private var isSending = false
+    @State private var sentRequestId: Int?
+
+    private var edition: Edition? {
+        album?.editions.first { $0.id == editionId } ?? album?.defaultEdition
+    }
+
+    var body: some View {
+        List {
+            if let album {
+                Section {
+                    HStack(alignment: .top, spacing: 14) {
+                        RemoteCover(url: album.coverURL, seed: album.id, cornerRadius: 10).frame(width: 120)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(album.title).font(.title3.bold())
+                            Text(album.artist)
+                            if let year = album.year { Text(String(year)).font(.footnote).foregroundStyle(.secondary) }
+                        }
+                    }
+                    .listRowBackground(Color.clear)
+                }
+
+                Section {
+                    if album.inLibrary == true {
+                        Label("È già nella tua libreria", systemImage: "checkmark.circle.fill").foregroundStyle(.secondary)
+                    } else if let id = sentRequestId ?? album.requestId {
+                        NavigationLink(value: RequestRoute(id: id)) {
+                            Label("Richiesto: vedi lo stato", systemImage: "clock")
+                        }
+                    } else {
+                        Button {
+                            Task { await request(album) }
+                        } label: {
+                            HStack {
+                                Label("Richiedi questo album", systemImage: "plus.circle.fill")
+                                Spacer()
+                                if isSending { ProgressView() }
+                            }
+                        }
+                        .disabled(isSending || edition == nil)
+                    }
+                    if let error { Text(error).font(.footnote).foregroundStyle(.red) }
+                }
+
+                if album.editions.count > 1 {
+                    Section {
+                        Picker("Edizione", selection: Binding(get: { edition?.id ?? "" }, set: { editionId = $0 })) {
+                            ForEach(album.editions) { edition in
+                                Text(edition.summary).tag(edition.id)
+                            }
+                        }
+                    } footer: {
+                        Text("Di solito va bene quella proposta: è l'edizione più diffusa.")
+                    }
+                }
+
+                if let edition {
+                    Section("Brani") {
+                        ForEach(Array(edition.tracks.enumerated()), id: \.offset) { _, track in
+                            HStack {
+                                Text("\(track.position)").foregroundStyle(.secondary).monospacedDigit().frame(width: 24, alignment: .trailing)
+                                Text(track.title).lineLimit(1)
+                                Spacer()
+                                Text(Format.duration(track.durationSeconds)).foregroundStyle(.secondary).monospacedDigit()
+                            }
+                        }
+                    }
+                }
+            } else if let error {
+                ContentUnavailableView("Album non disponibile", systemImage: "exclamationmark.triangle", description: Text(error))
+            } else {
+                HStack { Spacer(); ProgressView(); Spacer() }.listRowSeparator(.hidden)
+            }
+        }
+        .navigationTitle(route.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+    }
+
+    private func load() async {
+        do {
+            album = try await model.jadeServer.perform { try await $0.album(id: route.id) }
+        } catch {
+            self.error = error.jadeServerMessage
+        }
+    }
+
+    private func request(_ album: CatalogAlbumDetail) async {
+        isSending = true
+        defer { isSending = false }
+        do {
+            let chosen = edition?.id
+            let response = try await model.jadeServer.perform {
+                try await $0.requestAlbum(releaseGroupId: album.id, releaseId: chosen)
+            }
+            sentRequestId = response.request.id
+            error = nil
+            await model.jadeServer.refreshSummary()
+        } catch {
+            self.error = error.jadeServerMessage
+        }
+    }
+}
+
+/// An artist from the catalog: their albums, studio albums first.
+struct OnlineArtistView: View {
+    @Environment(AppModel.self) private var model
+    let route: CatalogArtistRoute
+    @State private var albums: [CatalogAlbum] = []
+    @State private var isLoading = true
+    @State private var error: String?
+
+    var body: some View {
+        List {
+            if isLoading {
+                HStack { Spacer(); ProgressView(); Spacer() }.listRowSeparator(.hidden)
+            } else if let error {
+                ContentUnavailableView("Artista non disponibile", systemImage: "exclamationmark.triangle", description: Text(error))
+            }
+            ForEach(albums) { album in
+                NavigationLink(value: CatalogAlbumRoute(id: album.id, title: album.title)) {
+                    HStack(spacing: 12) {
+                        RemoteCover(url: album.coverURL, seed: album.id, cornerRadius: 6).frame(width: 56)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(album.title).lineLimit(1)
+                            Text([album.year.map(String.init), album.kind].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if album.inLibrary == true {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.secondary).accessibilityLabel("In libreria")
+                        } else if album.isRequested {
+                            Image(systemName: "clock").foregroundStyle(Color.jade).accessibilityLabel("Richiesto")
+                        }
+                    }
+                }
+            }
+        }
+        .listStyle(.plain)
+        .navigationTitle(route.name)
+        .task {
+            defer { isLoading = false }
+            do {
+                albums = try await model.jadeServer.perform { try await $0.artist(id: route.id) }.albums
+            } catch {
+                self.error = error.jadeServerMessage
+            }
+        }
+    }
+}

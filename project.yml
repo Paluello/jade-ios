@@ -38,6 +38,8 @@ targets:
         product: JellyfinKit
       - package: JadeKit
         product: JadeCore
+      - package: JadeKit
+        product: JadeServerKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: me.paluello.jade

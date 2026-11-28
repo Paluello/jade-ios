@@ -1,0 +1,142 @@
+import Foundation
+import Observation
+import JadeCore
+import JadeServerKit
+import JellyfinKit
+
+/// The optional link to Jade-Server: finding it, connecting with the Jellyfin session the app already has,
+/// and the count of requests waiting for the person. Without a link, nothing in the app depends on it.
+@Observable @MainActor
+final class JadeServerModel {
+    enum Discovery: Equatable {
+        case idle
+        case searching
+        case found(URL)
+        case notFound
+    }
+
+    private(set) var link: JadeServerLink?
+    private(set) var health: ServerHealth?
+    private(set) var discovery: Discovery = .idle
+    private(set) var summary = RequestSummary()
+
+    var isConnected: Bool { link != nil }
+
+    @ObservationIgnored private let secrets = KeychainSecretStore()
+    @ObservationIgnored private let transport = URLSessionTransport()
+    @ObservationIgnored private var jellyfinSession: @MainActor () -> JellyfinSession? = { nil }
+    private static let key = "jadeserver.link"
+
+    /// Reads the saved link. `session` gives the current Jellyfin session, used to connect and reconnect.
+    func start(session: @escaping @MainActor () -> JellyfinSession?) {
+        jellyfinSession = session
+        if let data = try? secrets.read(Self.key), let saved = try? JSONDecoder().decode(JadeServerLink.self, from: data) {
+            link = saved
+        }
+    }
+
+    var client: JadeServerClient? {
+        link.map { JadeServerClient(link: $0, transport: transport) }
+    }
+
+    /// Looks for Jade-Server on the same machine as Jellyfin (port 8080).
+    func discover() async {
+        guard !isConnected, let jellyfin = jellyfinSession()?.baseURL else { return }
+        discovery = .searching
+        let found = await JadeServerClient.find(among: JadeServerClient.guesses(nearJellyfin: jellyfin), transport: transport)
+        if let (url, health) = found {
+            self.health = health
+            discovery = .found(url)
+        } else {
+            discovery = .notFound
+        }
+    }
+
+    /// Connects to an address the person typed (or the one found automatically).
+    func connect(address: String) async throws {
+        let urls = try JadeServerClient.candidates(from: address)
+        guard let (url, _) = await JadeServerClient.find(among: urls, transport: transport) else {
+            throw JadeServerError.unreachable
+        }
+        try await connect(to: url)
+    }
+
+    func connect(to url: URL) async throws {
+        guard let session = jellyfinSession() else { throw JadeServerError.unauthorized }
+        let client = JadeServerClient(baseURL: url, transport: transport)
+        health = try await client.health()
+        let newLink = try await client.signIn(jellyfinToken: session.accessToken)
+        try secrets.write(try JSONEncoder().encode(newLink), for: Self.key)
+        link = newLink
+        discovery = .idle
+        await refreshSummary()
+    }
+
+    func disconnect() {
+        try? secrets.delete(Self.key)
+        link = nil
+        health = nil
+        summary = RequestSummary()
+        discovery = .idle
+    }
+
+    func refreshHealth() async {
+        guard let client else { return }
+        health = try? await client.health()
+    }
+
+    func refreshSummary() async {
+        guard isConnected, let value = try? await perform({ try await $0.summary() }) else { return }
+        summary = value
+    }
+
+    /// Runs a call; if the server's access expired, signs in again with the Jellyfin session and retries once.
+    func perform<T: Sendable>(_ call: (JadeServerClient) async throws -> T) async throws -> T {
+        guard let client else { throw JadeServerError.unauthorized }
+        do {
+            return try await call(client)
+        } catch JadeServerError.unauthorized {
+            guard let link else { throw JadeServerError.unauthorized }
+            do {
+                try await connect(to: link.baseURL)
+            } catch {
+                disconnect()
+                throw JadeServerError.unauthorized
+            }
+            guard let fresh = self.client else { throw JadeServerError.unauthorized }
+            return try await call(fresh)
+        }
+    }
+}
+
+extension JadeServerError {
+    /// Message shown to the person, in Italian.
+    var message: String {
+        switch self {
+        case .invalidAddress: "L'indirizzo non è valido."
+        case .unreachable: "Non trovo Jade-Server a quell'indirizzo. Controlla che sia acceso e che il telefono sia nella stessa rete."
+        case .notJadeServer: "A quell'indirizzo risponde qualcosa, ma non è Jade-Server."
+        case .unauthorized: "Jade-Server non riconosce il tuo accesso a Jellyfin. Esci e rientra in Jade, poi riprova."
+        case .api(let code, let message): Self.italian[code] ?? message
+        case .decoding: "Jade-Server ha risposto in un formato inatteso. Forse va aggiornato."
+        }
+    }
+
+    private static let italian: [String: String] = [
+        "jellyfin_unreachable": "Jade-Server non riesce a raggiungere Jellyfin.",
+        "catalog_unavailable": "MusicBrainz non risponde in questo momento. Riprova tra poco.",
+        "not_found": "Non trovato.",
+        "no_edition": "Questo album non ha edizioni da scaricare.",
+        "no_tracks": "Questa edizione non ha l'elenco dei brani su MusicBrainz.",
+        "invalid_state": "Questa azione non è più possibile: la richiesta è cambiata nel frattempo.",
+        "unknown_candidate": "Questa copia non è più disponibile.",
+        "busy": "L'album si sta spostando nella libreria, riprova tra un momento.",
+    ]
+}
+
+extension Error {
+    /// Italian message for any error from Jade-Server calls.
+    var jadeServerMessage: String {
+        (self as? JadeServerError)?.message ?? localizedDescription
+    }
+}

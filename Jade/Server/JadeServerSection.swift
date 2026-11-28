@@ -1,0 +1,130 @@
+import SwiftUI
+import JadeServerKit
+
+/// Account › Jade-Server: finds the server by itself, connects with one tap, or takes an address.
+struct JadeServerSection: View {
+    @Environment(AppModel.self) private var model
+    @State private var address = ""
+    @State private var showsAddressField = false
+    @State private var isConnecting = false
+    @State private var error: String?
+    @State private var confirmsDisconnect = false
+
+    private var server: JadeServerModel { model.jadeServer }
+
+    var body: some View {
+        Section {
+            if let link = server.link {
+                connected(link)
+            } else {
+                notConnected
+            }
+        } header: {
+            Text("Jade-Server")
+        } footer: {
+            if !server.isConnected {
+                Text("Jade-Server è facoltativo: aggiunge la ricerca online e le richieste di album. Si installa accanto a Jellyfin, e l'accesso è lo stesso di Jellyfin.")
+            }
+        }
+        .task {
+            if !server.isConnected, server.discovery == .idle { await server.discover() }
+            if server.isConnected { await server.refreshHealth() }
+        }
+        .confirmationDialog("Scollegare Jade-Server?", isPresented: $confirmsDisconnect, titleVisibility: .visible) {
+            Button("Scollega", role: .destructive) { server.disconnect() }
+        } message: {
+            Text("Le richieste restano sul server; puoi ricollegarti quando vuoi.")
+        }
+    }
+
+    @ViewBuilder
+    private func connected(_ link: JadeServerLink) -> some View {
+        LabeledContent("Collegato a", value: link.baseURL.host() ?? link.baseURL.absoluteString)
+        if let health = server.health {
+            LabeledContent("Versione", value: health.version)
+            statusRow("Jellyfin", ok: health.jellyfinOK)
+            statusRow("Soulseek (slskd)", ok: health.slskdOK)
+        } else {
+            statusRow("Server", ok: false)
+        }
+        Button("Scollega", role: .destructive) { confirmsDisconnect = true }
+    }
+
+    private func statusRow(_ title: String, ok: Bool) -> some View {
+        LabeledContent(title) {
+            Label(ok ? "Ok" : "Non raggiungibile", systemImage: "circle.fill")
+                .labelStyle(.titleAndIcon)
+                .font(.caption)
+                .foregroundStyle(ok ? Color.green : Color.orange)
+        }
+    }
+
+    @ViewBuilder
+    private var notConnected: some View {
+        switch server.discovery {
+        case .idle, .searching:
+            HStack {
+                Text("Cerco Jade-Server…").foregroundStyle(.secondary)
+                Spacer()
+                ProgressView()
+            }
+        case .found(let url):
+            VStack(alignment: .leading, spacing: 4) {
+                Label("Jade-Server trovato", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(Color.green)
+                Text(url.host() ?? url.absoluteString).font(.footnote).foregroundStyle(.secondary)
+            }
+            Button {
+                Task { await connect { try await server.connect(to: url) } }
+            } label: {
+                HStack {
+                    Text("Collega")
+                    Spacer()
+                    if isConnecting { ProgressView() }
+                }
+            }
+            .disabled(isConnecting)
+        case .notFound:
+            Text("Non ho trovato Jade-Server accanto a Jellyfin.").foregroundStyle(.secondary)
+            Button("Cerca di nuovo", systemImage: "arrow.clockwise") { Task { await server.discover() } }
+        }
+
+        if showsAddressField || server.discovery == .notFound {
+            TextField("Indirizzo, per esempio 192.168.1.10:8080", text: $address)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .onSubmit(connectToAddress)
+            Button(action: connectToAddress) {
+                HStack {
+                    Text("Collega a questo indirizzo")
+                    Spacer()
+                    if isConnecting { ProgressView() }
+                }
+            }
+            .disabled(address.trimmingCharacters(in: .whitespaces).isEmpty || isConnecting)
+        } else {
+            Button("Inserisci l'indirizzo a mano") { showsAddressField = true }
+        }
+
+        if let error {
+            Text(error).font(.footnote).foregroundStyle(.red)
+        }
+    }
+
+    private func connectToAddress() {
+        let typed = address
+        Task { await connect { try await server.connect(address: typed) } }
+    }
+
+    private func connect(_ action: () async throws -> Void) async {
+        isConnecting = true
+        error = nil
+        defer { isConnecting = false }
+        do {
+            try await action()
+        } catch {
+            self.error = error.jadeServerMessage
+        }
+    }
+}

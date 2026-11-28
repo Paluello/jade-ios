@@ -32,8 +32,25 @@ struct SearchView: View {
                     }
                 }
             } else if results.isEmpty {
-                ContentUnavailableView.search(text: text)
-                    .listRowSeparator(.hidden)
+                ContentUnavailableView {
+                    Label("Nessun risultato per “\(text)”", systemImage: "magnifyingglass")
+                } description: {
+                    Text(model.jadeServer.isConnected
+                         ? "Non è nella tua libreria. Puoi cercarlo online e chiederlo a Jade-Server."
+                         : "Controlla come l'hai scritto, o prova con meno parole.")
+                } actions: {
+                    if model.jadeServer.isConnected {
+                        NavigationLink(value: OnlineSearchRoute(query: text)) {
+                            Label("Cerca online", systemImage: "globe")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.capsule)
+                        .tint(Color.jade)
+                        .foregroundStyle(.black)
+                        .simultaneousGesture(TapGesture().onEnded { remember(text) })
+                    }
+                }
+                .listRowSeparator(.hidden)
             } else {
                 if !results.artists.isEmpty {
                     Section("Artisti") {
@@ -79,6 +96,14 @@ struct SearchView: View {
                             TrackRow(track: match.track, queue: [match.track], showsCover: true,
                                      subtitle: "“\(match.line)”", tag: "Nel testo")
                         }
+                    }
+                }
+            }
+            if model.jadeServer.isConnected, !results.isEmpty, !text.trimmingCharacters(in: .whitespaces).isEmpty {
+                Section {
+                    NavigationLink(value: OnlineSearchRoute(query: text)) {
+                        Label("Non c'è quello che cerchi? Cerca online", systemImage: "globe")
+                            .foregroundStyle(Color.jade)
                     }
                 }
             }
@@ -186,11 +211,7 @@ struct AccountView: View {
                 Button("Elimina", role: .destructive) { Task { await model.downloads.removeAll() } }
             }
 
-            Section {
-                LabeledContent("Jade-Server", value: "Non collegato")
-            } header: {
-                Text("Prossimamente")
-            }
+            JadeServerSection()
 
             Section("Jade") {
                 LabeledContent("Versione", value: version)

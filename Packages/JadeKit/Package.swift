@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .library(name: "JellyfinKit", targets: ["JellyfinKit"]),
         .library(name: "JadeCore", targets: ["JadeCore"]),
+        .library(name: "JadeServerKit", targets: ["JadeServerKit"]),
     ],
     dependencies: [
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.0.0"),
@@ -17,6 +18,8 @@ let package = Package(
             "JellyfinKit",
             .product(name: "GRDB", package: "GRDB.swift"),
         ]),
+        .target(name: "JadeServerKit", dependencies: ["JellyfinKit"]),
+        .testTarget(name: "JadeServerKitTests", dependencies: ["JadeServerKit", "JellyfinKit"]),
         .testTarget(name: "JadeKitSmokeTests", dependencies: ["JellyfinKit", "JadeCore"]),
         .testTarget(name: "JellyfinKitTests", dependencies: ["JellyfinKit"]),
         .testTarget(name: "JadeCoreTests", dependencies: [

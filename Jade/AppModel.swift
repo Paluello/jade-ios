@@ -27,6 +27,8 @@ final class AppModel {
 
     let player = PlayerModel()
     let downloads = DownloadManager()
+    /// The optional Jade-Server (requests from Soulseek). The app works the same without it.
+    let jadeServer = JadeServerModel()
 
     /// A page to open in the current tab, asked for from outside it (player, song menus).
     var pendingRoute: AppRoute?
@@ -72,6 +74,7 @@ final class AppModel {
     func start() async {
         guard case .starting = phase else { return }
         watchNetwork()
+        jadeServer.start(session: { [weak self] in self?.session })
         if Self.isDemo {
             do {
                 let database = try AppDatabase.inMemory()
@@ -131,6 +134,7 @@ final class AppModel {
         lyricsRunning?.cancel()
         let database = self.database
         try? sessionStore.clear()
+        jadeServer.disconnect()
         session = nil
         serverUnreachable = false
         lyricsCache = [:]

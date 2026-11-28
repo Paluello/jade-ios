@@ -1,0 +1,146 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+import XCTest
+import JellyfinKit
+@testable import JadeServerKit
+
+final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _requests: [URLRequest] = []
+    let handler: @Sendable (URLRequest) throws -> (Int, String)
+
+    init(handler: @escaping @Sendable (URLRequest) throws -> (Int, String)) {
+        self.handler = handler
+    }
+
+    var requests: [URLRequest] { lock.withLock { _requests } }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        lock.withLock { _requests.append(request) }
+        let (status, body) = try handler(request)
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
+        return (Data(body.utf8), response)
+    }
+}
+
+struct Down: Error {}
+
+let healthJSON = #"{"name":"Jade-Server","version":"1.0.0","jellyfin":"ok","slskd":"unreachable"}"#
+
+let requestJSON = """
+{"id":7,"user":{"id":"u1","name":"Mattia"},"state":"awaiting_approval","releaseGroupId":"rg","releaseId":"r",
+ "artist":"Fontaines D.C.","title":"Romance","year":2024,"trackCount":11,"coverUrl":"https://c/rg",
+ "stepDetail":null,"progress":null,"errorCode":null,"errorMessage":null,
+ "checks":{"tracksMatch":true,"durationsOk":true,"tagged":true,"cover":true,"jellyfinRefreshed":true},
+ "rejectReason":null,"createdAt":"2026-11-28T20:00:00Z","updatedAt":"2026-11-28T20:10:00Z",
+ "finishedAt":"2026-11-28T20:10:00Z",
+ "source":{"id":3,"username":"bob","folder":"Romance","path":"@@bob\\\\Romance","format":"flac","trackCount":11,
+           "sizeBytes":300000000,"score":95.5,"autoOk":true,"status":"tried","detail":{}}}
+"""
+
+final class JadeServerClientTests: XCTestCase {
+    func testGuessesUseJellyfinHostOnPort8080() {
+        let urls = JadeServerClient.guesses(nearJellyfin: URL(string: "https://music.casa.it:8920/jellyfin")!)
+        XCTAssertEqual(urls.map(\.absoluteString), ["http://music.casa.it:8080", "https://music.casa.it:8080"])
+    }
+
+    func testTypedAddressTriesPort8080AndHttpFirst() throws {
+        let urls = try JadeServerClient.candidates(from: "192.168.1.5")
+        XCTAssertEqual(urls.first?.absoluteString, "http://192.168.1.5:8080")
+        XCTAssertTrue(urls.map(\.absoluteString).contains("http://192.168.1.5"))
+        let explicit = try JadeServerClient.candidates(from: "http://nas.local:9000")
+        XCTAssertEqual(explicit.map(\.absoluteString), ["http://nas.local:9000"])
+        XCTAssertThrowsError(try JadeServerClient.candidates(from: "  "))
+    }
+
+    func testFindSkipsAddressesThatAreNotJadeServer() async {
+        let transport = ScriptedTransport { request in
+            if request.url?.scheme == "http" { return (200, #"{"ServerName":"Jellyfin"}"#) }
+            return (200, healthJSON)
+        }
+        let urls = [URL(string: "http://nas:8080")!, URL(string: "https://nas:8080")!]
+        let found = await JadeServerClient.find(among: urls, transport: transport)
+        XCTAssertEqual(found?.0.absoluteString, "https://nas:8080")
+        XCTAssertEqual(found?.1.jellyfinOK, true)
+        XCTAssertEqual(found?.1.slskdOK, false)
+    }
+
+    func testFindReturnsNilWhenNothingAnswers() async {
+        let transport = ScriptedTransport { _ in throw Down() }
+        let found = await JadeServerClient.find(among: [URL(string: "http://nas:8080")!], transport: transport)
+        XCTAssertNil(found)
+    }
+
+    func testSignInSendsJellyfinTokenAndKeepsServerToken() async throws {
+        let transport = ScriptedTransport { _ in
+            (200, #"{"token":"srv-token","user":{"id":"u1","name":"Mattia","isAdmin":true}}"#)
+        }
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8080")!, transport: transport)
+        let link = try await client.signIn(jellyfinToken: "jf-token")
+        XCTAssertEqual(link.token, "srv-token")
+        XCTAssertEqual(link.user.name, "Mattia")
+        let sent = transport.requests[0]
+        XCTAssertEqual(sent.url?.absoluteString, "http://nas:8080/api/v1/auth/jellyfin")
+        XCTAssertEqual(sent.httpMethod, "POST")
+        let body = try JSONSerialization.jsonObject(with: sent.httpBody ?? Data()) as? [String: String]
+        XCTAssertEqual(body?["token"], "jf-token")
+    }
+
+    func testRequestsCarryBearerTokenAndDecode() async throws {
+        let transport = ScriptedTransport { _ in (200, "{\"requests\":[\(requestJSON)]}") }
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8080")!, token: "srv", transport: transport)
+        let list = try await client.requests()
+        XCTAssertEqual(transport.requests[0].value(forHTTPHeaderField: "Authorization"), "Bearer srv")
+        XCTAssertEqual(list.first?.status, .awaitingApproval)
+        XCTAssertEqual(list.first?.source?.username, "bob")
+        XCTAssertEqual(list.first?.checks?.durationsOk, true)
+        XCTAssertNotNil(list.first?.finishedDate)
+    }
+
+    func testExpiredTokenIsUnauthorized() async {
+        let transport = ScriptedTransport { _ in (401, #"{"error":{"code":"invalid_token","message":"expired"}}"#) }
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8080")!, token: "old", transport: transport)
+        do {
+            _ = try await client.summary()
+            XCTFail("expected unauthorized")
+        } catch {
+            XCTAssertEqual(error as? JadeServerError, .unauthorized)
+        }
+    }
+
+    func testAPIErrorsKeepCodeAndMessage() async {
+        let transport = ScriptedTransport { _ in (409, #"{"error":{"code":"invalid_state","message":"nope"}}"#) }
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8080")!, token: "t", transport: transport)
+        do {
+            _ = try await client.approve(id: 1)
+            XCTFail("expected api error")
+        } catch {
+            XCTAssertEqual(error as? JadeServerError, .api(code: "invalid_state", message: "nope"))
+        }
+    }
+
+    func testRejectAndSearchBuildTheRightRequests() async throws {
+        let transport = ScriptedTransport { request in
+            if request.url?.path.hasSuffix("search") == true { return (200, #"{"albums":[]}"#) }
+            return (200, requestJSON)
+        }
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8080")!, token: "t", transport: transport)
+        _ = try await client.reject(id: 7, reason: "copia sbagliata", tryAnother: true)
+        _ = try await client.searchAlbums("sigur rós")
+        let reject = transport.requests[0]
+        XCTAssertEqual(reject.url?.path, "/api/v1/requests/7/reject")
+        let body = try JSONSerialization.jsonObject(with: reject.httpBody ?? Data()) as? [String: Any]
+        XCTAssertEqual(body?["tryAnother"] as? Bool, true)
+        XCTAssertEqual(body?["reason"] as? String, "copia sbagliata")
+        let search = URLComponents(url: transport.requests[1].url!, resolvingAgainstBaseURL: false)
+        XCTAssertEqual(search?.queryItems?.first { $0.name == "q" }?.value, "sigur rós")
+    }
+
+    func testEditionSummary() throws {
+        let json = #"{"id":"e","title":"R","date":"2024-08-23","country":"GB","status":"Official","disambiguation":null,"formats":["CD"],"trackCount":11,"tracks":[]}"#
+        let edition = try JSONDecoder().decode(Edition.self, from: Data(json.utf8))
+        XCTAssertEqual(edition.summary, "2024 · GB · CD · 11 brani")
+    }
+}
