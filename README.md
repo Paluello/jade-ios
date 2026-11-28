@@ -14,9 +14,16 @@
   &nbsp;·&nbsp;
   <a href="#installare"><b>📲 Come installarla</b></a>
   &nbsp;·&nbsp;
-  <a href="https://paluello.me/software"><b>🌐 paluello.me</b></a>
+  <a href="https://jade.paluello.me"><b>🌐 jade.paluello.me</b></a>
   <br>
   <sub>Versione 1.0.0 · iPhone e iPad con iOS 26 · Jellyfin 10.10 o successivo · gratuita e open source (MPL-2.0)</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/home.webp" width="24%" alt="La Home di Jade">
+  <img src="docs/images/player.webp" width="24%" alt="Il player con la copertina grande e AirPlay">
+  <img src="docs/images/testi.webp" width="24%" alt="I testi sincronizzati">
+  <img src="docs/images/artista.webp" width="24%" alt="La pagina di un artista">
 </p>
 
 Jade è un'app musicale per chi tiene la propria musica su un server
@@ -51,6 +58,12 @@ il resto si spegne, così non tocchi mai un brano che non può partire.
 Al primo avvio Jade cerca i server Jellyfin nella tua rete e te li propone. Funziona anche
 fuori casa con un indirizzo pubblico o con [Tailscale](https://tailscale.com). Ognuno entra
 con il proprio account Jellyfin, con la sua foto profilo e i suoi preferiti.
+
+<p align="center">
+  <img src="docs/images/coda.webp" width="24%" alt="La coda dei prossimi brani">
+  <img src="docs/images/album.webp" width="24%" alt="La pagina di un album">
+  <img src="docs/images/libreria.webp" width="24%" alt="La Libreria">
+</p>
 
 ### 🔒 Niente in mezzo
 Nessun account Jade, nessuna pubblicità, nessun tracciamento. L'app parla solo con il tuo
@@ -90,6 +103,9 @@ Scegli il tuo iPhone, imposta il tuo team in *Signing & Capabilities* e premi Ru
   cd Packages/JadeKit && swift test
   ```
 - Le scelte di progetto sono in [docs/design.md](docs/design.md).
+- L'ha disegnata [Mattia Paluello](https://paluello.me); il codice l'ha scritto Claude, un
+  modello di intelligenza artificiale di Anthropic, guidato e provato da Mattia.
+- Gli screenshot si rifanno da Actions › Screenshots, con l'app in modalità demo.
 
 ## Cosa arriva dopo
 - **Jade-Server**, facoltativo: cerca un album che non hai, richiedilo e ritrovalo in
