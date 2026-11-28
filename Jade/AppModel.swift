@@ -127,6 +127,8 @@ final class AppModel {
         player.stop()
         let running = syncTask
         running?.cancel()
+        let lyricsRunning = lyricsTask
+        lyricsRunning?.cancel()
         let database = self.database
         try? sessionStore.clear()
         session = nil
@@ -135,6 +137,8 @@ final class AppModel {
         phase = .signedOut
         await downloads.reset()
         await running?.value
+        await lyricsRunning?.value
+        lyricsCount = 0
         if let database {
             // If this fails, `claim(owner:)` at the next sign-in still erases what is left.
             try? await database.eraseLibrary()
@@ -212,10 +216,17 @@ final class AppModel {
         guard let track, let session else { return nil }
         if Self.isDemo { return Self.demoLyrics(around: player.currentTime) }
         if let cached = lyricsCache[track.id] { return cached }
+        // Lyrics already on the device show at once, also offline.
+        if let stored = try? database?.storedLyrics(trackId: track.id), let lyrics = stored {
+            lyricsCache[track.id] = lyrics
+            return lyrics
+        }
+        guard !isOffline else { return nil }
         let client = JellyfinClient(session: session, identity: identity, transport: transport)
         do {
             let value = try await client.lyrics(itemId: track.id)
             lyricsCache[track.id] = value
+            try? await database?.saveLyrics(value, trackId: track.id)
             return value
         } catch {
             return nil
@@ -267,6 +278,7 @@ final class AppModel {
                 serverUnreachable = false
                 // Playlists after the library, so their songs are already there.
                 try? await PlaylistSync(db: database, source: JellyfinPlaylistSource(client: client, session: session)).run()
+                indexLyricsInBackground(database: database, client: client)
             } catch JellyfinError.serverUnreachable {
                 serverUnreachable = true
             } catch JellyfinError.invalidCredentials {
@@ -276,6 +288,23 @@ final class AppModel {
                 // `timedOut` lands here too: the server is there, just slow, so not offline.
                 // Other errors keep the local library as it is; the next launch retries.
             }
+        }
+    }
+
+    /// Songs with lyrics on the device (shown in Account).
+    private(set) var lyricsCount = 0
+    private var lyricsTask: Task<Void, Never>?
+
+    /// Copies the lyrics of the library onto the device, so the search looks inside them. Runs after the sync,
+    /// apart from it (it can take a while the first time); stops offline and resumes at the next sync.
+    private func indexLyricsInBackground(database: AppDatabase, client: JellyfinClient) {
+        guard lyricsTask == nil else { return }
+        lyricsCount = (try? database.lyricsCount()) ?? 0
+        let indexer = LyricsIndexer(db: database, source: JellyfinLyricsSource(client: client))
+        lyricsTask = Task {
+            defer { lyricsTask = nil }
+            try? await indexer.run()
+            if self.database === database { lyricsCount = (try? database.lyricsCount()) ?? 0 }
         }
     }
 

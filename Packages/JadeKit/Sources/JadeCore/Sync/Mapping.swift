@@ -26,6 +26,6 @@ extension TrackRecord {
                   artistNames: artists?.isEmpty == false ? artists : nil, discNumber: dto.parentIndexNumber,
                   trackNumber: dto.indexNumber, durationSeconds: dto.durationSeconds, container: dto.container,
                   dateCreated: dto.dateCreated, isFavorite: dto.isFavorite,
-                  playCount: dto.userData?.playCount ?? 0)
+                  playCount: dto.userData?.playCount ?? 0, hasLyrics: dto.hasLyrics)
     }
 }

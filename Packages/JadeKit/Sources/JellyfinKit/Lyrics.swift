@@ -1,8 +1,8 @@
 import Foundation
 
 /// A song's lyrics. Synced lyrics carry the second each line starts.
-public struct Lyrics: Sendable, Equatable {
-    public struct Line: Sendable, Equatable, Hashable {
+public struct Lyrics: Sendable, Equatable, Codable {
+    public struct Line: Sendable, Equatable, Hashable, Codable {
         public let text: String
         public let start: Double?
         public init(text: String, start: Double?) { self.text = text; self.start = start }

@@ -6,7 +6,9 @@ public struct SearchResults: Sendable, Equatable {
     public var albums: [AlbumRecord] = []
     public var tracks: [TrackRecord] = []
     public var playlists: [PlaylistRecord] = []
-    public var isEmpty: Bool { artists.isEmpty && albums.isEmpty && tracks.isEmpty && playlists.isEmpty }
+    /// Songs found inside their lyrics (title not matching), shown with a "Nel testo" tag.
+    public var lyricMatches: [LyricMatch] = []
+    public var isEmpty: Bool { artists.isEmpty && albums.isEmpty && tracks.isEmpty && playlists.isEmpty && lyricMatches.isEmpty }
     public init() {}
 }
 
@@ -114,7 +116,7 @@ extension AppDatabase {
         return try ArtistRecord.fetchOne(db, sql: "SELECT * FROM artist WHERE nameKey = ? ORDER BY rowid LIMIT 1", arguments: [key])
     }
 
-    /// Search by name in the local library, grouped by kind. Works offline.
+    /// Search by name in the local library, grouped by kind, plus songs whose lyrics contain the text. Works offline.
     public func search(_ text: String, limit: Int = 20) throws -> SearchResults {
         let term = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !term.isEmpty else { return SearchResults() }
@@ -125,6 +127,8 @@ extension AppDatabase {
             results.albums = try AlbumRecord.fetchAll(db, sql: "SELECT * FROM album WHERE name LIKE ? ORDER BY sortName LIMIT ?", arguments: [pattern, limit])
             results.tracks = try TrackRecord.fetchAll(db, sql: "SELECT * FROM track WHERE name LIKE ? ORDER BY name LIMIT ?", arguments: [pattern, limit])
             results.playlists = try PlaylistRecord.fetchAll(db, sql: "SELECT * FROM playlist WHERE name LIKE ? ORDER BY sortName LIMIT ?", arguments: [pattern, limit])
+            // One or two letters would match almost every song's lyrics.
+            if term.count >= 3 { results.lyricMatches = try searchLyrics(term, limit: limit, db) }
             return results
         }
     }

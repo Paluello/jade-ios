@@ -57,7 +57,7 @@ extension AppDatabase {
 
     static func erase(_ db: Database) throws {
         for table in ["artist", "album", "albumArtist", "track", "play", "syncState", "syncSeen", "syncTotal",
-                      "playlist", "playlistItem", "download"] {
+                      "playlist", "playlistItem", "download", "lyric"] {
             try db.execute(sql: "DELETE FROM \(table)")
         }
         try db.execute(sql: "DELETE FROM meta WHERE key = 'owner'")

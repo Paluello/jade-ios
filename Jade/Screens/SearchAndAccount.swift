@@ -69,10 +69,15 @@ struct SearchView: View {
                         }
                     }
                 }
-                if !results.tracks.isEmpty {
+                if !results.tracks.isEmpty || !results.lyricMatches.isEmpty {
                     Section("Brani") {
                         ForEach(results.tracks) { track in
                             TrackRow(track: track, queue: [track], showsCover: true)
+                        }
+                        // Found inside the lyrics: the matching line instead of the artist, and a "Nel testo" tag.
+                        ForEach(results.lyricMatches) { match in
+                            TrackRow(track: match.track, queue: [match.track], showsCover: true,
+                                     subtitle: "“\(match.line)”", tag: "Nel testo")
                         }
                     }
                 }
@@ -80,7 +85,7 @@ struct SearchView: View {
         }
         .listStyle(.plain)
         .navigationTitle("Ricerca")
-        .searchable(text: $text, prompt: "Artisti, album, brani, playlist")
+        .searchable(text: $text, prompt: "Artisti, album, brani, testi")
         .onSubmit(of: .search) { remember(text) }
         .task(id: text) {
             try? await Task.sleep(for: .milliseconds(150))
@@ -142,7 +147,7 @@ struct AccountView: View {
                 }
             }
 
-            Section("Libreria") {
+            Section {
                 Button {
                     model.syncInBackground()
                 } label: {
@@ -153,6 +158,13 @@ struct AccountView: View {
                     }
                 }
                 .disabled(model.isSyncing)
+                if model.lyricsCount > 0 {
+                    LabeledContent("Testi sul dispositivo", value: "\(model.lyricsCount)")
+                }
+            } header: {
+                Text("Libreria")
+            } footer: {
+                Text("La ricerca guarda anche dentro i testi delle canzoni, anche senza connessione.")
             }
 
             Section {

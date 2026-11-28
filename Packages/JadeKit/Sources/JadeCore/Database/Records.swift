@@ -48,10 +48,13 @@ public struct TrackRecord: Codable, FetchableRecord, PersistableRecord, Sendable
     public var isFavorite: Bool = false
     /// Plays recorded by Jellyfin (all clients). Jade's own plays are in the `play` table too.
     public var playCount: Int = 0
+    /// Whether Jellyfin says the song has lyrics. Nil when the server doesn't say (older than 10.9).
+    public var hasLyrics: Bool?
 
     public init(id: String, name: String, albumId: String? = nil, albumArtistName: String? = nil, artistNames: String? = nil,
                 discNumber: Int? = nil, trackNumber: Int? = nil, durationSeconds: Double? = nil, container: String? = nil,
-                dateCreated: Date? = nil, isFavorite: Bool = false, playCount: Int = 0) {
+                dateCreated: Date? = nil, isFavorite: Bool = false, playCount: Int = 0, hasLyrics: Bool? = nil) {
+        self.hasLyrics = hasLyrics
         self.isFavorite = isFavorite
         self.playCount = playCount
         self.id = id; self.name = name; self.albumId = albumId; self.albumArtistName = albumArtistName
