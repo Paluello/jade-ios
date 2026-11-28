@@ -1,20 +1,76 @@
-# Jade
+<p align="center">
+  <img src="docs/images/icon.png" width="128" height="128" alt="Icona di Jade: una J gialla su fondo nero">
+</p>
 
-Jade è un'app musicale nativa per iPhone e iPad per chi ascolta la propria musica da [Jellyfin](https://jellyfin.org).
+<h1 align="center">Jade</h1>
 
-- **Prima di tutto un client Jellyfin:** libreria, player, playlist e un offline che funziona davvero.
-- **Con Jade-Server (facoltativo):** cerca un album che non hai, richiedilo e ritrovalo in libreria poco dopo. Vedi [jade-server](https://github.com/Paluello/jade-server).
+<p align="center">
+  La tua musica da Jellyfin, su iPhone e iPad.<br>
+  Un player nativo, veloce e pensato per funzionare anche senza rete.
+</p>
 
-> Stato: in sviluppo, fase 0 (fondamenta). Non ancora utilizzabile.
+<p align="center">
+  <a href="https://github.com/Paluello/jade-ios/releases/latest/download/Jade.ipa"><b>⬇ Scarica l'.ipa</b></a>
+  &nbsp;·&nbsp;
+  <a href="#installare"><b>📲 Come installarla</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://paluello.me/software"><b>🌐 paluello.me</b></a>
+  <br>
+  <sub>Versione 1.0.0 · iPhone e iPad con iOS 26 · Jellyfin 10.10 o successivo · gratuita e open source (MPL-2.0)</sub>
+</p>
 
-## Requisiti
+Jade è un'app musicale per chi tiene la propria musica su un server
+[Jellyfin](https://jellyfin.org). Si ispira ad Apple Music: copertine grandi, Liquid Glass
+di sistema, un tema scuro con un solo colore, il giallo. Tutto quello che vedi viene da un
+database sul telefono, quindi l'app si apre subito e i brani scaricati partono sempre,
+anche in aereo.
 
-- iOS / iPadOS 26
-- Jellyfin 10.10 o successivo
+## Funzioni
 
-## Sviluppo
+### 🎧 Un player che si fa guardare
+Copertina grande, preferito a portata di pollice e AirPlay al centro della barra in basso.
+Tocca la coda e la copertina sale per far posto ai prossimi brani; tocca i testi e scorrono
+a tempo con la canzone, come in Apple Music.
 
-Il progetto Xcode si genera con [XcodeGen](https://github.com/yonaskolb/XcodeGen):
+- Riproduzione continua in background, dalla schermata di blocco e dal Centro di controllo
+- Coda modificabile: riproduci dopo, aggiungi in coda, riordina, togli
+- Scorri un brano verso destra per metterlo in coda, verso sinistra per il preferito
+
+### 📚 Tutta la libreria, ordinata
+Album, artisti, brani e playlist di Jellyfin, sincronizzati sul telefono. La pagina
+di un artista apre con la sua foto, i dieci brani più ascoltati e gli ultimi album, poi
+tutta la discografia. La ricerca trova brani, album, artisti e playlist mentre scrivi.
+
+### ⬇️ Offline che funziona davvero
+Scarica un album o una playlist e Jade prende il file originale dal server. I download
+continuano con l'app chiusa, si seguono da una pagina con l'avanzamento di ogni brano e
+quelli non riusciti si riprovano con un tocco. Senza rete la Home mostra quello che hai sul dispositivo e
+il resto si spegne, così non tocchi mai un brano che non può partire.
+
+### 👋 Si collega da sola
+Al primo avvio Jade cerca i server Jellyfin nella tua rete e te li propone. Funziona anche
+fuori casa con un indirizzo pubblico o con [Tailscale](https://tailscale.com). Ognuno entra
+con il proprio account Jellyfin, con la sua foto profilo e i suoi preferiti.
+
+### 🔒 Niente in mezzo
+Nessun account Jade, nessuna pubblicità, nessun tracciamento. L'app parla solo con il tuo
+server.
+
+## Installare
+
+### AltStore o SideStore
+Per ora Jade si installa fuori dall'App Store, gratis, con il tuo Apple ID.
+
+1. Installa [AltStore](https://altstore.io) o [SideStore](https://sidestore.io) sull'iPhone.
+2. Scarica `Jade.ipa` dall'ultima [release](https://github.com/Paluello/jade-ios/releases/latest).
+3. Aprilo con AltStore o SideStore.
+
+Con un Apple ID gratuito la firma dura 7 giorni: AltStore la rinnova da solo quando il
+telefono è sulla stessa rete del computer con AltServer.
+
+### Da sorgente
+Serve un Mac con Xcode 26. Il progetto si genera con
+[XcodeGen](https://github.com/yonaskolb/XcodeGen):
 
 ```bash
 brew install xcodegen
@@ -22,14 +78,47 @@ xcodegen generate
 open Jade.xcodeproj
 ```
 
-La logica (client Jellyfin, database, sincronizzazione) vive nel pacchetto `Packages/JadeKit` e si testa senza simulatore:
+Scegli il tuo iPhone, imposta il tuo team in *Signing & Capabilities* e premi Run.
 
-```bash
-cd Packages/JadeKit && swift test
-```
+## Com'è fatta
+- **SwiftUI**, Swift 6, iOS e iPadOS 26.
+- **`Packages/JadeKit`** contiene la logica senza interfaccia: `JellyfinKit` (client
+  dell'API di Jellyfin, ricerca dei server in rete) e `JadeCore` (database locale con
+  [GRDB](https://github.com/groue/GRDB.swift), sincronizzazione, coda, download). Si testa
+  anche senza simulatore:
+  ```bash
+  cd Packages/JadeKit && swift test
+  ```
+- Le scelte di progetto sono in [docs/design.md](docs/design.md).
 
-Progetto e scelte: [docs/design.md](docs/design.md).
+## Cosa arriva dopo
+- **Jade-Server**, facoltativo: cerca un album che non hai, richiedilo e ritrovalo in
+  libreria poco dopo ([jade-server](https://github.com/Paluello/jade-server)).
+- Ascolti inviati a Jellyfin, così i più ascoltati restano allineati anche con altre app.
+- Statistiche e proposte di nuovi album.
 
-## Licenza
+## Segnalare un problema o proporre un'idea
+Apri una [segnalazione](https://github.com/Paluello/jade-ios/issues/new): descrivi cosa
+è successo, il modello di iPhone e la versione di Jellyfin.
 
-[MPL-2.0](LICENSE).
+<details>
+<summary><b>In English</b></summary>
+
+**Jade** is a free, open source music app for iPhone and iPad that plays your own music
+from a [Jellyfin](https://jellyfin.org) server.
+
+- Native SwiftUI player with Liquid Glass, AirPlay, an animated queue and synced lyrics
+- Albums, artists, songs and playlists, synced to an on-device database
+- Real offline mode: background downloads of original files, with a progress page
+- Finds Jellyfin servers on your network at first launch; works with Tailscale too
+- No Jade account, no ads, no tracking
+
+**Install:** download `Jade.ipa` from the [latest release](https://github.com/Paluello/jade-ios/releases/latest)
+and open it with AltStore or SideStore, or build it with Xcode 26 and XcodeGen.
+Requires iOS 26 and Jellyfin 10.10 or later. The app and docs are in Italian for now.
+
+</details>
+
+---
+
+Licenza [MPL-2.0](LICENSE). Jade non è affiliata al progetto Jellyfin.

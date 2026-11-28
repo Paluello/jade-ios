@@ -1,0 +1,48 @@
+name: Jade
+options:
+  bundleIdPrefix: me.paluello
+  deploymentTarget:
+    iOS: "26.0"
+packages:
+  JadeKit:
+    path: Packages/JadeKit
+targets:
+  Jade:
+    type: application
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources: [Jade]
+    info:
+      path: Jade/Info.plist
+      properties:
+        CFBundleDisplayName: Jade
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSLocalNetworkUsageDescription: Jade si collega al tuo server Jellyfin nella rete di casa.
+        UIBackgroundModes:
+          - audio
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+    dependencies:
+      - package: JadeKit
+        product: JellyfinKit
+      - package: JadeKit
+        product: JadeCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: me.paluello.jade
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

@@ -1,0 +1,302 @@
+import Foundation
+import Network
+import Observation
+import UIKit
+import JadeCore
+import JellyfinKit
+
+/// App-wide state: the signed-in session, the local database and the background sync.
+/// The UI reads the library only from the database; sync failures never block it.
+@Observable @MainActor
+final class AppModel {
+    enum Phase {
+        case starting
+        case signedOut
+        case signedIn(AppDatabase)
+        case failed(String)
+    }
+
+    private(set) var phase: Phase = .starting
+    /// No network (airplane mode) or the server can't be reached: the app shows what is on the device.
+    var isOffline: Bool { !hasNetwork || serverUnreachable }
+    private(set) var hasNetwork = true
+    private var serverUnreachable = false
+    private(set) var isSyncing = false
+    private(set) var syncProgress: SyncProgress?
+    private(set) var session: JellyfinSession?
+
+    let player = PlayerModel()
+    let downloads = DownloadManager()
+
+    /// A page to open in the current tab, asked for from outside it (player, song menus).
+    var pendingRoute: AppRoute?
+
+    /// The local library while signed in.
+    var database: AppDatabase? {
+        if case .signedIn(let database) = phase { return database }
+        return nil
+    }
+
+    private let sessionStore = SessionStore(secrets: KeychainSecretStore())
+    private let transport = URLSessionTransport()
+    private var syncTask: Task<Void, Never>?
+
+    let identity: ClientIdentity = {
+        let key = "jade.deviceId"
+        let deviceId = UserDefaults.standard.string(forKey: key) ?? {
+            let id = UUID().uuidString
+            UserDefaults.standard.set(id, forKey: key)
+            return id
+        }()
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
+        return ClientIdentity(deviceName: UIDevice.current.model, deviceId: deviceId, appVersion: version)
+    }()
+
+    /// `-JadeDemo` launch argument: a sample library, no server. For screenshots.
+    static let isDemo = ProcessInfo.processInfo.arguments.contains("-JadeDemo")
+
+    @ObservationIgnored private let pathMonitor = NWPathMonitor()
+
+    private func watchNetwork() {
+        pathMonitor.pathUpdateHandler = { [weak self] path in
+            let available = path.status == .satisfied
+            Task { @MainActor in
+                guard let self, self.hasNetwork != available else { return }
+                self.hasNetwork = available
+                if available { self.serverUnreachable = false; self.syncInBackground() }
+            }
+        }
+        pathMonitor.start(queue: DispatchQueue(label: "jade.network"))
+    }
+
+    func start() async {
+        guard case .starting = phase else { return }
+        watchNetwork()
+        if Self.isDemo {
+            do {
+                let database = try AppDatabase.inMemory()
+                try await database.seedDemoLibrary()
+                session = JellyfinSession(baseURL: URL(string: "https://demo.invalid")!, serverId: "demo", userId: "demo",
+                                          userName: "mattia", accessToken: "demo")
+                phase = .signedIn(database)
+                if ProcessInfo.processInfo.arguments.contains("-JadeDemoPlayer"),
+                   let tracks = try? database.tracks(ofAlbum: "demo-al-bigthief") {
+                    player.showPreview(tracks, at: 4, album: try? database.album(id: "demo-al-bigthief"))
+                }
+            } catch {
+                phase = .failed(error.localizedDescription)
+            }
+            return
+        }
+        do {
+            if let saved = try sessionStore.load() {
+                session = saved
+                let database = try await Self.openDatabase(for: saved)
+                phase = .signedIn(database)
+                downloads.start(database: database, session: saved)
+                syncInBackground()
+            } else {
+                phase = .signedOut
+            }
+        } catch {
+            phase = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Checks that a Jellyfin server answers at `address`; returns its name.
+    func checkServer(address: String) async throws -> String {
+        let (_, info) = try await JellyfinClient.connect(input: address, identity: identity, transport: transport)
+        return info.serverName
+    }
+
+    /// Connects, signs in and stores the session. Throws `JellyfinError` for the login form to show.
+    func signIn(address: String, username: String, password: String) async throws {
+        let (client, _) = try await JellyfinClient.connect(input: address, identity: identity, transport: transport)
+        let newSession = try await client.authenticate(username: username, password: password)
+        try sessionStore.save(newSession)
+        session = newSession
+        let database = try await Self.openDatabase(for: newSession)
+        phase = .signedIn(database)
+        downloads.start(database: database, session: newSession)
+        syncInBackground()
+    }
+
+    /// Signs out at once (the login screen shows right away), then cleans up: stops the sync,
+    /// deletes the downloaded files and erases the library. Nothing heavy runs on the main thread.
+    func signOut() async {
+        player.stop()
+        let running = syncTask
+        running?.cancel()
+        let database = self.database
+        try? sessionStore.clear()
+        session = nil
+        serverUnreachable = false
+        lyricsCache = [:]
+        phase = .signedOut
+        await downloads.reset()
+        await running?.value
+        if let database {
+            // If this fails, `claim(owner:)` at the next sign-in still erases what is left.
+            try? await database.eraseLibrary()
+        }
+    }
+
+    /// Jellyfin profile picture of the signed-in user.
+    var avatarURL: URL? {
+        guard let session else { return nil }
+        return JellyfinURLs.userImage(session: session, maxWidth: 200)
+    }
+
+    /// Looks for Jellyfin servers on the Wi-Fi network.
+    func discoverServers() async -> [DiscoveredServer] {
+        var hosts = ["jellyfin.local"]
+        if let (ip, mask) = LocalNetwork.wifiAddress() { hosts += ServerDiscovery.subnetHosts(ip: ip, netmask: mask) }
+        return await ServerDiscovery.discover(hosts: hosts, identity: identity, transport: transport)
+    }
+
+    func coverURL(itemId: String?, tag: String?, size: Int) -> URL? {
+        guard let session, let itemId else { return nil }
+        return JellyfinURLs.image(session: session, itemId: itemId, tag: tag, maxWidth: size)
+    }
+
+    /// Offline, only songs on the device can play: the others are skipped.
+    func play(_ tracks: [TrackRecord], startAt index: Int = 0, shuffled: Bool = false) {
+        guard configurePlayer() else { return }
+        var list = tracks
+        var start = index
+        if isOffline {
+            let chosen = tracks.indices.contains(index) ? tracks[index].id : nil
+            list = tracks.filter(isPlayable)
+            start = chosen.flatMap { id in list.firstIndex { $0.id == id } } ?? 0
+        }
+        guard !list.isEmpty else { return }
+        player.play(shuffled ? list.shuffled() : list, startAt: shuffled ? 0 : start)
+    }
+
+    func isPlayable(_ track: TrackRecord) -> Bool {
+        !isOffline || downloads.states[track.id] == .done
+    }
+
+    func playNext(_ tracks: [TrackRecord]) {
+        guard configurePlayer() else { return }
+        player.playNext(tracks.filter(isPlayable))
+    }
+
+    func addToQueue(_ tracks: [TrackRecord]) {
+        guard configurePlayer() else { return }
+        player.addToQueue(tracks.filter(isPlayable))
+    }
+
+    private func configurePlayer() -> Bool {
+        guard let session, let database else { return false }
+        let downloads = self.downloads
+        player.configure(session: session, deviceId: identity.deviceId, database: database,
+                         localFile: { downloads.localURL(for: $0) })
+        return true
+    }
+
+    @ObservationIgnored private var lyricsCache: [String: Lyrics?] = [:]
+
+    /// Lyrics from Jellyfin, kept in memory for the session. Nil when there are none or offline.
+    func lyrics(for track: TrackRecord?) async -> Lyrics? {
+        guard let track, let session else { return nil }
+        if let cached = lyricsCache[track.id] { return cached }
+        let client = JellyfinClient(session: session, identity: identity, transport: transport)
+        do {
+            let value = try await client.lyrics(itemId: track.id)
+            lyricsCache[track.id] = value
+            return value
+        } catch {
+            return nil
+        }
+    }
+
+    func openAlbum(of track: TrackRecord) {
+        guard let id = track.albumId, let album = try? database?.album(id: id) else { return }
+        pendingRoute = .album(album)
+    }
+
+    func openArtist(of track: TrackRecord) {
+        guard let artist = try? database?.artist(forTrack: track.id) else { return }
+        pendingRoute = .artist(artist)
+    }
+
+    /// Likes or unlikes a song on Jellyfin, then locally. Offline, the local change waits for the next full sync.
+    func toggleFavorite(_ track: TrackRecord) async {
+        guard let session, let database else { return }
+        let newValue = !((try? database.track(id: track.id))?.isFavorite ?? track.isFavorite)
+        try? await database.setFavorite(trackId: track.id, newValue)
+        if player.current?.id == track.id { player.currentLiked = newValue }
+        let client = JellyfinClient(session: session, identity: identity, transport: transport)
+        do {
+            try await client.setFavorite(userId: session.userId, itemId: track.id, isFavorite: newValue)
+        } catch {
+            try? await database.setFavorite(trackId: track.id, !newValue)
+            if player.current?.id == track.id { player.currentLiked = !newValue }
+        }
+    }
+
+    /// Starts a sync unless one is running. Never awaited by the UI.
+    func syncInBackground() {
+        guard !Self.isDemo, hasNetwork, syncTask == nil, let session, case .signedIn(let database) = phase else { return }
+        let client = JellyfinClient(session: session, identity: identity, transport: transport)
+        let source = JellyfinLibrarySource(client: client, session: session)
+        let sync = LibrarySync(db: database, source: source, onProgress: { [weak self] progress in
+            Task { @MainActor in self?.syncProgress = progress }
+        })
+        isSyncing = true
+        syncTask = Task {
+            defer {
+                isSyncing = false
+                syncProgress = nil
+                syncTask = nil
+            }
+            do {
+                try await sync.run(try await sync.recommendedKind())
+                serverUnreachable = false
+                // Playlists after the library, so their songs are already there.
+                try? await PlaylistSync(db: database, source: JellyfinPlaylistSource(client: client, session: session)).run()
+            } catch JellyfinError.serverUnreachable {
+                serverUnreachable = true
+            } catch JellyfinError.invalidCredentials {
+                // Sign out from outside this task, once it has finished (see `signOut`).
+                Task { @MainActor [weak self] in await self?.signOut() }
+            } catch {
+                // `timedOut` lands here too: the server is there, just slow, so not offline.
+                // Other errors keep the local library as it is; the next launch retries.
+            }
+        }
+    }
+
+    private static func openDatabase(for session: JellyfinSession) async throws -> AppDatabase {
+        let support = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        var folder = support.appendingPathComponent("Jade", isDirectory: true)
+        let database = try AppDatabase.onDisk(at: folder.appendingPathComponent("library.sqlite"))
+        // The library can always be rebuilt from Jellyfin: keep it out of iCloud backups.
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+        try await database.claim(owner: "\(session.serverId)/\(session.userId)")
+        return database
+    }
+}
+
+enum AppRoute: Hashable {
+    case album(AlbumRecord)
+    case artist(ArtistRecord)
+}
+
+extension JellyfinError {
+    /// Message shown to the person, in Italian.
+    var message: String {
+        switch self {
+        case .invalidAddress: "L'indirizzo del server non è valido."
+        case .serverUnreachable: "Non riesco a raggiungere il server. Controlla l'indirizzo e la connessione."
+        case .timedOut: "Il server ci sta mettendo troppo a rispondere. Riprova tra poco."
+        case .unsupportedVersion(let version): "Il server usa Jellyfin \(version). Jade richiede Jellyfin 10.10 o successivo."
+        case .invalidCredentials: "Nome utente o password non corretti."
+        case .http(let code): "Il server ha risposto con un errore (\(code))."
+        case .decoding: "Il server ha risposto in un formato inatteso."
+        }
+    }
+}
