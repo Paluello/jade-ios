@@ -40,6 +40,34 @@ extension JellyfinClient {
     }
 }
 
+extension JellyfinClient {
+    /// The user's audio playlists (Jellyfin returns them all at once: there are never many).
+    public func playlists(userId: String) async throws -> ItemsPage {
+        try await get("Items", query: [
+            URLQueryItem(name: "userId", value: userId),
+            URLQueryItem(name: "IncludeItemTypes", value: "Playlist"),
+            URLQueryItem(name: "MediaTypes", value: "Audio"),
+            URLQueryItem(name: "Recursive", value: "true"),
+            URLQueryItem(name: "SortBy", value: "SortName"),
+            URLQueryItem(name: "Fields", value: "SortName,DateCreated,ChildCount"),
+            URLQueryItem(name: "EnableImageTypes", value: "Primary"),
+        ], timeout: Self.itemPageTimeout)
+    }
+
+    /// One page of a playlist, in playlist order.
+    public func playlistItems(userId: String, playlistId: String, startIndex: Int, limit: Int) async throws -> ItemsPage {
+        try await get("Playlists/\(playlistId)/Items", query: [
+            URLQueryItem(name: "userId", value: userId),
+            URLQueryItem(name: "StartIndex", value: String(startIndex)),
+            URLQueryItem(name: "Limit", value: String(limit)),
+            URLQueryItem(name: "Fields", value: Self.itemFields),
+            URLQueryItem(name: "EnableImageTypes", value: "Primary"),
+            URLQueryItem(name: "EnableTotalRecordCount", value: "true"),
+            URLQueryItem(name: "EnableUserData", value: "true"),
+        ], timeout: Self.itemPageTimeout)
+    }
+}
+
 /// URLs the player and image views load directly (AVPlayer and AsyncImage can't add headers, so the token goes in the query).
 public enum JellyfinURLs {
     public static func audioStream(session: JellyfinSession, deviceId: String, itemId: String) -> URL {
@@ -53,6 +81,11 @@ public enum JellyfinURLs {
             ("AudioCodec", "aac"),
             ("MaxStreamingBitrate", "140000000"),
         ])
+    }
+
+    /// The original file, as stored on the server: what Jade keeps for offline listening.
+    public static func download(session: JellyfinSession, itemId: String) -> URL {
+        build(session, "Items/\(itemId)/Download", [("api_key", session.accessToken)])
     }
 
     public static func image(session: JellyfinSession, itemId: String, tag: String?, maxWidth: Int) -> URL {

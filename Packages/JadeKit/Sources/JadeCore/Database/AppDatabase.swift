@@ -104,6 +104,31 @@ public final class AppDatabase: Sendable {
             }
             try db.execute(sql: "UPDATE syncState SET lastFullSync = NULL")
         }
+        // Jellyfin playlists (mirrored whole on each sync) and songs kept on the device.
+        migrator.registerMigration("v5-playlists-downloads") { db in
+            try db.create(table: "playlist") { t in
+                t.primaryKey("id", .text)
+                t.column("name", .text).notNull()
+                t.column("sortName", .text).notNull().indexed()
+                t.column("imageTag", .text)
+                t.column("trackCount", .integer).notNull().defaults(to: 0)
+                t.column("dateCreated", .datetime)
+            }
+            try db.create(table: "playlistItem") { t in
+                t.column("playlistId", .text).notNull()
+                t.column("position", .integer).notNull()
+                t.column("trackId", .text).notNull().indexed()
+                t.primaryKey(["playlistId", "position"])
+            }
+            try db.create(table: "download") { t in
+                t.primaryKey("trackId", .text)
+                t.column("state", .text).notNull().indexed()
+                t.column("fileName", .text)
+                t.column("bytes", .integer)
+                t.column("addedAt", .datetime).notNull()
+                t.column("error", .text)
+            }
+        }
         return migrator
     }
 

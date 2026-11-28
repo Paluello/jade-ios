@@ -5,7 +5,8 @@ public struct SearchResults: Sendable, Equatable {
     public var artists: [ArtistRecord] = []
     public var albums: [AlbumRecord] = []
     public var tracks: [TrackRecord] = []
-    public var isEmpty: Bool { artists.isEmpty && albums.isEmpty && tracks.isEmpty }
+    public var playlists: [PlaylistRecord] = []
+    public var isEmpty: Bool { artists.isEmpty && albums.isEmpty && tracks.isEmpty && playlists.isEmpty }
     public init() {}
 }
 
@@ -60,6 +61,37 @@ extension AppDatabase {
         try writer.read { try AlbumRecord.fetchOne($0, key: id) }
     }
 
+    /// The artist page for an album: its album artist by id, else the artist with the same name.
+    public func artist(forAlbum albumId: String) throws -> ArtistRecord? {
+        try writer.read { db in
+            guard let album = try AlbumRecord.fetchOne(db, key: albumId) else { return nil }
+            return try Self.artist(id: album.albumArtistId, name: album.albumArtistName, db)
+        }
+    }
+
+    /// The artist page for a song: its album's artist, else its first credited artist.
+    public func artist(forTrack trackId: String) throws -> ArtistRecord? {
+        try writer.read { db in
+            guard let track = try TrackRecord.fetchOne(db, key: trackId) else { return nil }
+            if let albumId = track.albumId, let album = try AlbumRecord.fetchOne(db, key: albumId),
+               let artist = try Self.artist(id: album.albumArtistId, name: album.albumArtistName, db) {
+                return artist
+            }
+            let names = [track.albumArtistName].compactMap { $0 } + (track.artistNames?.components(separatedBy: ", ") ?? [])
+            for name in names {
+                if let artist = try Self.artist(id: nil, name: name, db) { return artist }
+            }
+            return nil
+        }
+    }
+
+    static func artist(id: String?, name: String?, _ db: Database) throws -> ArtistRecord? {
+        if let id, let artist = try ArtistRecord.fetchOne(db, key: id) { return artist }
+        guard let name else { return nil }
+        let key = ArtistNameKey.make(name)
+        return try ArtistRecord.fetchOne(db, sql: "SELECT * FROM artist WHERE nameKey = ? ORDER BY rowid LIMIT 1", arguments: [key])
+    }
+
     /// Search by name in the local library, grouped by kind. Works offline.
     public func search(_ text: String, limit: Int = 20) throws -> SearchResults {
         let term = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -70,6 +102,7 @@ extension AppDatabase {
             results.artists = try ArtistRecord.fetchAll(db, sql: Self.distinctArtistsSQL + " AND name LIKE ? ORDER BY sortName LIMIT ?", arguments: [pattern, limit])
             results.albums = try AlbumRecord.fetchAll(db, sql: "SELECT * FROM album WHERE name LIKE ? ORDER BY sortName LIMIT ?", arguments: [pattern, limit])
             results.tracks = try TrackRecord.fetchAll(db, sql: "SELECT * FROM track WHERE name LIKE ? ORDER BY name LIMIT ?", arguments: [pattern, limit])
+            results.playlists = try PlaylistRecord.fetchAll(db, sql: "SELECT * FROM playlist WHERE name LIKE ? ORDER BY sortName LIMIT ?", arguments: [pattern, limit])
             return results
         }
     }

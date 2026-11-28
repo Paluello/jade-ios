@@ -73,3 +73,35 @@ public struct SyncStateRecord: Codable, FetchableRecord, PersistableRecord, Send
 
     public init() {}
 }
+
+public struct PlaylistRecord: Codable, FetchableRecord, PersistableRecord, Sendable, Hashable, Identifiable {
+    public static let databaseTableName = "playlist"
+    public var id: String
+    public var name: String
+    public var sortName: String
+    public var imageTag: String?
+    public var trackCount: Int
+    public var dateCreated: Date?
+
+    public init(id: String, name: String, sortName: String, imageTag: String? = nil, trackCount: Int = 0, dateCreated: Date? = nil) {
+        self.id = id; self.name = name; self.sortName = sortName; self.imageTag = imageTag
+        self.trackCount = trackCount; self.dateCreated = dateCreated
+    }
+}
+
+/// A song the person asked to keep on the device.
+public struct DownloadRecord: Codable, FetchableRecord, PersistableRecord, Sendable, Hashable {
+    public static let databaseTableName = "download"
+    public enum State: String, Codable, Sendable, Hashable { case queued, done, failed }
+    public var trackId: String
+    public var state: State
+    /// File name inside the downloads folder, once done.
+    public var fileName: String?
+    public var bytes: Int64?
+    public var addedAt: Date
+    public var error: String?
+
+    public init(trackId: String, state: State = .queued, fileName: String? = nil, bytes: Int64? = nil, addedAt: Date = Date(), error: String? = nil) {
+        self.trackId = trackId; self.state = state; self.fileName = fileName; self.bytes = bytes; self.addedAt = addedAt; self.error = error
+    }
+}

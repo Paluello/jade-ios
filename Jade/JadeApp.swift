@@ -10,6 +10,7 @@ struct JadeApp: App {
             RootView()
                 .environment(model)
                 .tint(.jade)
+                .preferredColorScheme(.dark)
                 .task { await model.start() }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { model.syncInBackground() }
@@ -36,10 +37,6 @@ struct RootView: View {
 }
 
 extension Color {
-    /// Jade green: deeper on light backgrounds, brighter on dark ones.
-    static let jade = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.31, green: 0.82, blue: 0.65, alpha: 1)
-            : UIColor(red: 0.05, green: 0.42, blue: 0.32, alpha: 1)
-    })
+    /// Giallo Jade (#FFC93C). The app is dark-first: yellow on black, black text on yellow buttons.
+    static let jade = Color(red: 1.0, green: 0.788, blue: 0.235)
 }

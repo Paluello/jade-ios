@@ -37,18 +37,23 @@ public struct BaseItemDTO: Codable, Sendable, Equatable {
     public let container: String?
     public let imageTags: [String: String]?
     public let userData: UserItemData?
+    /// "Audio", "Playlist", "Video"…
+    public let type: String?
+    /// Number of entries (playlists).
+    public let childCount: Int?
 
     public var isFavorite: Bool { userData?.isFavorite ?? false }
 
     public init(id: String, name: String?, sortName: String? = nil, albumArtist: String? = nil, albumArtists: [NameIdPair]? = nil,
                 artistItems: [NameIdPair]? = nil, albumId: String? = nil, indexNumber: Int? = nil, parentIndexNumber: Int? = nil,
                 runTimeTicks: Int64? = nil, productionYear: Int? = nil, dateCreated: Date? = nil, container: String? = nil,
-                imageTags: [String: String]? = nil, userData: UserItemData? = nil) {
+                imageTags: [String: String]? = nil, userData: UserItemData? = nil, type: String? = nil, childCount: Int? = nil) {
         self.id = id; self.name = name; self.sortName = sortName; self.albumArtist = albumArtist; self.albumArtists = albumArtists
         self.artistItems = artistItems; self.albumId = albumId; self.indexNumber = indexNumber
         self.parentIndexNumber = parentIndexNumber; self.runTimeTicks = runTimeTicks; self.productionYear = productionYear
         self.dateCreated = dateCreated; self.container = container; self.imageTags = imageTags
         self.userData = userData
+        self.type = type; self.childCount = childCount
     }
 
     enum CodingKeys: String, CodingKey {
@@ -56,6 +61,7 @@ public struct BaseItemDTO: Codable, Sendable, Equatable {
         case artistItems = "ArtistItems", albumId = "AlbumId", indexNumber = "IndexNumber"
         case parentIndexNumber = "ParentIndexNumber", runTimeTicks = "RunTimeTicks", productionYear = "ProductionYear"
         case dateCreated = "DateCreated", container = "Container", imageTags = "ImageTags", userData = "UserData"
+        case type = "Type", childCount = "ChildCount"
     }
 
     public init(from decoder: Decoder) throws {
@@ -76,6 +82,8 @@ public struct BaseItemDTO: Codable, Sendable, Equatable {
         container = try c.decodeIfPresent(String.self, forKey: .container)
         imageTags = try c.decodeIfPresent([String: String].self, forKey: .imageTags)
         userData = try? c.decodeIfPresent(UserItemData.self, forKey: .userData)
+        type = try? c.decodeIfPresent(String.self, forKey: .type)
+        childCount = try? c.decodeIfPresent(Int.self, forKey: .childCount)
     }
 
     /// Jellyfin durations are in 100-nanosecond ticks.
