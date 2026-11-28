@@ -11,6 +11,8 @@ struct RootTabView: View {
     @Environment(AppModel.self) private var model
     @State private var tab: AppTab = Self.initialTab
     @State private var homePath = NavigationPath()
+    @State private var libraryPath = NavigationPath()
+    @State private var searchPath = NavigationPath()
     @State private var showsPlayer = ProcessInfo.processInfo.arguments.contains("-JadeDemoPlayer")
 
     /// `-JadeDemoTab library|search|account` picks the first tab (screenshots).
@@ -38,13 +40,13 @@ struct RootTabView: View {
                     }
             }
             Tab("Libreria", systemImage: "square.stack.fill", value: AppTab.library) {
-                NavigationStack { LibraryHomeView().libraryDestinations() }
+                NavigationStack(path: $libraryPath) { LibraryHomeView().libraryDestinations() }
             }
             Tab("Account", systemImage: "person.crop.circle", value: AppTab.account) {
                 NavigationStack { AccountView() }
             }
             Tab(value: AppTab.search, role: .search) {
-                NavigationStack { SearchView().libraryDestinations() }
+                NavigationStack(path: $searchPath) { SearchView().libraryDestinations() }
             }
         }
         .tabViewStyle(.sidebarAdaptable)
@@ -55,6 +57,29 @@ struct RootTabView: View {
         .sheet(isPresented: $showsPlayer) {
             PlayerView()
                 .presentationDragIndicator(.visible)
+        }
+        .onChange(of: model.pendingRoute) { _, route in
+            guard let route else { return }
+            model.pendingRoute = nil
+            showsPlayer = false
+            open(route)
+        }
+    }
+
+    /// Opens an album or artist page on top of the current tab (Account has no pages: Library takes it).
+    private func open(_ route: AppRoute) {
+        if tab == .account { tab = .library }
+        switch route {
+        case .album(let album): append(album)
+        case .artist(let artist): append(artist)
+        }
+    }
+
+    private func append<V: Hashable>(_ value: V) {
+        switch tab {
+        case .home: homePath.append(value)
+        case .search: searchPath.append(value)
+        case .library, .account: libraryPath.append(value)
         }
     }
 }

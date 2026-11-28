@@ -5,6 +5,7 @@ struct AlbumDetailView: View {
     @Environment(AppModel.self) private var model
     let album: AlbumRecord
     @State private var tracks: [TrackRecord] = []
+    @State private var artist: ArtistRecord?
 
     private var hasDiscs: Bool { Set(tracks.compactMap(\.discNumber)).count > 1 }
 
@@ -18,8 +19,14 @@ struct AlbumDetailView: View {
                     Text(album.name)
                         .font(.title2.bold())
                         .multilineTextAlignment(.center)
-                    if let artist = album.albumArtistName {
-                        Text(artist).font(.title3).foregroundStyle(Color.accentColor)
+                    if let artist {
+                        NavigationLink(value: artist) {
+                            Text(album.albumArtistName ?? artist.name).font(.title3).foregroundStyle(Color.accentColor)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Apre la pagina dell'artista")
+                    } else if let name = album.albumArtistName {
+                        Text(name).font(.title3).foregroundStyle(Color.accentColor)
                     }
                     Text(subtitle).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -35,8 +42,21 @@ struct AlbumDetailView: View {
         }
         .listStyle(.plain)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { DownloadButton(tracks: tracks) }
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button("Riproduci dopo", systemImage: "text.line.first.and.arrowtriangle.forward") { model.playNext(tracks) }
+                    Button("Aggiungi in coda", systemImage: "text.line.last.and.arrowtriangle.forward") { model.addToQueue(tracks) }
+                } label: {
+                    Label("Altro", systemImage: "ellipsis")
+                }
+                .disabled(tracks.isEmpty)
+            }
+        }
         .task(id: album.id) {
             guard let database = model.database else { return }
+            artist = try? database.artist(forAlbum: album.id)
             do {
                 for try await value in database.observeTracks(ofAlbum: album.id) { tracks = value }
             } catch {}

@@ -92,17 +92,23 @@ struct AlbumShelf: View {
     }
 }
 
-/// One song in a list: tap plays it within `queue`.
+/// One song in a list: tap plays it within `queue`. Long press for every action;
+/// in lists, swipe left to like and swipe right to play it next or add it to the queue.
 struct TrackRow: View {
     @Environment(AppModel.self) private var model
     let track: TrackRecord
     let queue: [TrackRecord]
     var showsCover = false
     var leading: String?
+    /// Swipe to like / queue. Off in the queue itself, where swiping removes.
+    var swipes = true
+    /// Tapping the row: plays `queue` from this song unless set.
+    var onTap: (() -> Void)?
 
     var body: some View {
+        let downloadState = model.downloads.states[track.id]
         Button {
-            model.play(queue, startAt: queue.firstIndex(of: track) ?? 0)
+            if let onTap { onTap() } else { model.play(queue, startAt: queue.firstIndex(of: track) ?? 0) }
         } label: {
             HStack(spacing: 12) {
                 if showsCover {
@@ -126,6 +132,14 @@ struct TrackRow: View {
                     Image(systemName: "heart.fill").font(.caption).foregroundStyle(Color.accentColor)
                         .accessibilityLabel("Piaciuto")
                 }
+                if downloadState == .done {
+                    Image(systemName: "arrow.down.circle.fill").font(.caption).foregroundStyle(.secondary)
+                        .accessibilityLabel("Scaricato")
+                } else if downloadState == .queued {
+                    ProgressView(value: model.downloads.progress[track.id] ?? 0)
+                        .progressViewStyle(.circular).controlSize(.mini)
+                        .accessibilityLabel("In download")
+                }
                 Text(Format.duration(track.durationSeconds))
                     .font(.footnote)
                     .monospacedDigit()
@@ -134,9 +148,97 @@ struct TrackRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .contextMenu {
+        .contextMenu { TrackActions(track: track) }
+        .modifier(TrackSwipes(track: track, enabled: swipes))
+    }
+}
+
+private struct TrackSwipes: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let track: TrackRecord
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            swiping(content)
+        } else {
+            content
+        }
+    }
+
+    private func swiping(_ content: Content) -> some View {
+        content
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            Button { model.playNext([track]) } label: { Label("Riproduci dopo", systemImage: "text.line.first.and.arrowtriangle.forward") }
+                .tint(.jade)
+            Button { model.addToQueue([track]) } label: { Label("In coda", systemImage: "text.line.last.and.arrowtriangle.forward") }
+                .tint(.indigo)
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button { Task { await model.toggleFavorite(track) } } label: {
+                Label(track.isFavorite ? "Non mi piace più" : "Mi piace", systemImage: track.isFavorite ? "heart.slash.fill" : "heart.fill")
+            }
+            .tint(.pink)
+        }
+    }
+}
+
+/// Everything you can do with a song: the long-press menu, also used by the player.
+struct TrackActions: View {
+    @Environment(AppModel.self) private var model
+    let track: TrackRecord
+    var showsNavigation = true
+
+    var body: some View {
+        let state = model.downloads.states[track.id]
+        Section {
+            Button("Riproduci dopo", systemImage: "text.line.first.and.arrowtriangle.forward") { model.playNext([track]) }
+            Button("Aggiungi in coda", systemImage: "text.line.last.and.arrowtriangle.forward") { model.addToQueue([track]) }
+        }
+        Section {
             Button(track.isFavorite ? "Non mi piace più" : "Mi piace", systemImage: track.isFavorite ? "heart.slash" : "heart") {
                 Task { await model.toggleFavorite(track) }
+            }
+            if state == nil || state == .failed {
+                Button("Scarica", systemImage: "arrow.down.circle") { model.downloads.download([track]) }
+            } else {
+                Button(state == .done ? "Rimuovi download" : "Annulla download", systemImage: "trash", role: .destructive) {
+                    model.downloads.remove([track])
+                }
+            }
+        }
+        if showsNavigation {
+            Section {
+                if track.albumId != nil {
+                    Button("Vai all'album", systemImage: "square.stack") { model.openAlbum(of: track) }
+                }
+                Button("Vai all'artista", systemImage: "music.mic") { model.openArtist(of: track) }
+            }
+        }
+    }
+}
+
+/// Download control for a group of songs (album, playlist, liked songs).
+struct DownloadButton: View {
+    @Environment(AppModel.self) private var model
+    let tracks: [TrackRecord]
+
+    var body: some View {
+        switch model.downloads.state(of: tracks) {
+        case .none:
+            Button { model.downloads.download(tracks) } label: { Label("Scarica", systemImage: "arrow.down.circle") }
+                .disabled(tracks.isEmpty)
+        case .downloading:
+            Menu {
+                Button("Annulla download", systemImage: "xmark", role: .destructive) { model.downloads.remove(tracks) }
+            } label: {
+                Label("Download in corso", systemImage: "arrow.down.circle.dotted")
+            }
+        case .done:
+            Menu {
+                Button("Rimuovi download", systemImage: "trash", role: .destructive) { model.downloads.remove(tracks) }
+            } label: {
+                Label("Scaricato", systemImage: "arrow.down.circle.fill")
             }
         }
     }
@@ -161,18 +263,21 @@ struct LibraryDestinations: ViewModifier {
         content
             .navigationDestination(for: AlbumRecord.self) { AlbumDetailView(album: $0) }
             .navigationDestination(for: ArtistRecord.self) { ArtistDetailView(artist: $0) }
+            .navigationDestination(for: PlaylistRecord.self) { PlaylistDetailView(playlist: $0) }
             .navigationDestination(for: LibraryRoute.self) { route in
                 switch route {
                 case .artists: ArtistsView()
                 case .albums: AlbumsGridView()
                 case .liked: LikedSongsView()
+                case .playlists: PlaylistsView()
+                case .downloads: DownloadsView()
                 }
             }
     }
 }
 
 enum LibraryRoute: Hashable {
-    case artists, albums, liked
+    case artists, albums, liked, playlists, downloads
 }
 
 extension View {

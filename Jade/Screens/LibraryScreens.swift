@@ -7,6 +7,7 @@ struct LibraryHomeView: View {
     @State private var albums: [AlbumRecord] = []
     @State private var artistCount = 0
     @State private var likedCount = 0
+    @State private var playlistCount = 0
 
     private let columns = [GridItem(.adaptive(minimum: 150), spacing: 14, alignment: .top)]
 
@@ -14,11 +15,16 @@ struct LibraryHomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(spacing: 0) {
+                    shortcut("Playlist", systemImage: "music.note.list", count: playlistCount, route: .playlists)
+                    Divider().padding(.leading, 52)
                     shortcut("Brani piaciuti", systemImage: "heart.fill", count: likedCount, route: .liked)
                     Divider().padding(.leading, 52)
                     shortcut("Artisti", systemImage: "music.mic", count: artistCount, route: .artists)
                     Divider().padding(.leading, 52)
                     shortcut("Album", systemImage: "square.stack.fill", count: albums.count, route: .albums)
+                    Divider().padding(.leading, 52)
+                    shortcut("Scaricati", systemImage: "arrow.down.circle.fill",
+                             count: model.downloads.states.values.filter { $0 == .done }.count, route: .downloads)
                 }
                 .background(.fill.quaternary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
@@ -42,6 +48,12 @@ struct LibraryHomeView: View {
                     artistCount = (try? database.artistCount()) ?? 0
                     likedCount = (try? database.likedCount()) ?? 0
                 }
+            } catch {}
+        }
+        .task {
+            guard let database = model.database else { return }
+            do {
+                for try await value in database.observePlaylists() { playlistCount = value.count }
             } catch {}
         }
     }
@@ -179,6 +191,7 @@ struct LikedSongsView: View {
             }
         }
         .navigationTitle("Brani piaciuti")
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { DownloadButton(tracks: tracks) } }
         .task {
             guard let database = model.database else { return }
             do {

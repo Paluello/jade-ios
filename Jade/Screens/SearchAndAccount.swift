@@ -62,6 +62,13 @@ struct SearchView: View {
                         }
                     }
                 }
+                if !results.playlists.isEmpty {
+                    Section("Playlist") {
+                        ForEach(results.playlists) { playlist in
+                            NavigationLink(value: playlist) { PlaylistRow(playlist: playlist) }
+                        }
+                    }
+                }
                 if !results.tracks.isEmpty {
                     Section("Brani") {
                         ForEach(results.tracks) { track in
@@ -73,7 +80,7 @@ struct SearchView: View {
         }
         .listStyle(.plain)
         .navigationTitle("Ricerca")
-        .searchable(text: $text, prompt: "Artisti, album, brani")
+        .searchable(text: $text, prompt: "Artisti, album, brani, playlist")
         .onSubmit(of: .search) { remember(text) }
         .task(id: text) {
             try? await Task.sleep(for: .milliseconds(150))
@@ -93,6 +100,7 @@ struct SearchView: View {
 /// Every setting lives here, not scattered across the other tabs.
 struct AccountView: View {
     @Environment(AppModel.self) private var model
+    @State private var confirmsDeleteDownloads = false
 
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -105,7 +113,7 @@ struct AccountView: View {
                     HStack(spacing: 14) {
                         Text(String(session.userName.prefix(1)).uppercased())
                             .font(.title2.bold())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(.black)
                             .frame(width: 52, height: 52)
                             .background(Color.accentColor, in: Circle())
                         VStack(alignment: .leading, spacing: 2) {
@@ -138,7 +146,25 @@ struct AccountView: View {
             }
 
             Section {
-                LabeledContent("Download offline", value: "In arrivo")
+                LabeledContent("Spazio usato", value: ByteCountFormatter.string(fromByteCount: model.downloads.downloadedBytes, countStyle: .file))
+                if model.downloads.activeCount > 0 {
+                    LabeledContent("In download", value: "\(model.downloads.activeCount)")
+                }
+                if model.downloads.failedCount > 0 {
+                    Button("Riprova i \(model.downloads.failedCount) non riusciti", systemImage: "arrow.clockwise") { model.downloads.retryFailed() }
+                }
+                Button("Elimina tutti i download", systemImage: "trash", role: .destructive) { confirmsDeleteDownloads = true }
+                    .disabled(model.downloads.states.isEmpty)
+            } header: {
+                Text("Download")
+            } footer: {
+                Text("I brani scaricati si ascoltano anche senza connessione. Si scarica il file originale, nella qualità del server.")
+            }
+            .confirmationDialog("Eliminare tutti i brani scaricati?", isPresented: $confirmsDeleteDownloads, titleVisibility: .visible) {
+                Button("Elimina", role: .destructive) { Task { await model.downloads.removeAll() } }
+            }
+
+            Section {
                 LabeledContent("Jade-Server", value: "Non collegato")
             } header: {
                 Text("Prossimamente")

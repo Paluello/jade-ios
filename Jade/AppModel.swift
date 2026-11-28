@@ -22,6 +22,10 @@ final class AppModel {
     private(set) var session: JellyfinSession?
 
     let player = PlayerModel()
+    let downloads = DownloadManager()
+
+    /// A page to open in the current tab, asked for from outside it (player, song menus).
+    var pendingRoute: AppRoute?
 
     /// The local library while signed in.
     var database: AppDatabase? {
@@ -68,7 +72,9 @@ final class AppModel {
         do {
             if let saved = try sessionStore.load() {
                 session = saved
-                phase = .signedIn(try await Self.openDatabase(for: saved))
+                let database = try await Self.openDatabase(for: saved)
+                phase = .signedIn(database)
+                downloads.start(database: database, session: saved)
                 syncInBackground()
             } else {
                 phase = .signedOut
@@ -84,7 +90,9 @@ final class AppModel {
         let newSession = try await client.authenticate(username: username, password: password)
         try sessionStore.save(newSession)
         session = newSession
-        phase = .signedIn(try await Self.openDatabase(for: newSession))
+        let database = try await Self.openDatabase(for: newSession)
+        phase = .signedIn(database)
+        downloads.start(database: database, session: newSession)
         syncInBackground()
     }
 
@@ -92,6 +100,7 @@ final class AppModel {
     /// that task would cancel itself and the erase with it.
     func signOut() async {
         player.stop()
+        await downloads.reset()
         let running = syncTask
         running?.cancel()
         await running?.value
@@ -112,9 +121,36 @@ final class AppModel {
     }
 
     func play(_ tracks: [TrackRecord], startAt index: Int = 0, shuffled: Bool = false) {
-        guard let session, let database else { return }
-        player.configure(session: session, deviceId: identity.deviceId, database: database)
+        guard configurePlayer() else { return }
         player.play(shuffled ? tracks.shuffled() : tracks, startAt: shuffled ? 0 : index)
+    }
+
+    func playNext(_ tracks: [TrackRecord]) {
+        guard configurePlayer() else { return }
+        player.playNext(tracks)
+    }
+
+    func addToQueue(_ tracks: [TrackRecord]) {
+        guard configurePlayer() else { return }
+        player.addToQueue(tracks)
+    }
+
+    private func configurePlayer() -> Bool {
+        guard let session, let database else { return false }
+        let downloads = self.downloads
+        player.configure(session: session, deviceId: identity.deviceId, database: database,
+                         localFile: { downloads.localURL(for: $0) })
+        return true
+    }
+
+    func openAlbum(of track: TrackRecord) {
+        guard let id = track.albumId, let album = try? database?.album(id: id) else { return }
+        pendingRoute = .album(album)
+    }
+
+    func openArtist(of track: TrackRecord) {
+        guard let artist = try? database?.artist(forTrack: track.id) else { return }
+        pendingRoute = .artist(artist)
     }
 
     /// Likes or unlikes a song on Jellyfin, then locally. Offline, the local change waits for the next full sync.
@@ -150,6 +186,8 @@ final class AppModel {
             do {
                 try await sync.run(try await sync.recommendedKind())
                 isOffline = false
+                // Playlists after the library, so their songs are already there.
+                try? await PlaylistSync(db: database, source: JellyfinPlaylistSource(client: client, session: session)).run()
             } catch JellyfinError.serverUnreachable {
                 isOffline = true
             } catch JellyfinError.invalidCredentials {
@@ -173,6 +211,11 @@ final class AppModel {
         try await database.claim(owner: "\(session.serverId)/\(session.userId)")
         return database
     }
+}
+
+enum AppRoute: Hashable {
+    case album(AlbumRecord)
+    case artist(ArtistRecord)
 }
 
 extension JellyfinError {

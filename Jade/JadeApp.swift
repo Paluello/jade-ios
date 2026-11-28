@@ -1,7 +1,26 @@
 import SwiftUI
+import UIKit
+
+/// Background downloads wake the app when they finish; iOS hands over a completion handler for that.
+@MainActor
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    static var backgroundCompletion: (() -> Void)?
+
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // Covers stay on disk, so albums seen once keep their artwork offline.
+        URLCache.shared = URLCache(memoryCapacity: 64 << 20, diskCapacity: 1 << 30)
+        return true
+    }
+
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
+                     completionHandler: @escaping () -> Void) {
+        Self.backgroundCompletion = completionHandler
+    }
+}
 
 @main
 struct JadeApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var scenePhase
 

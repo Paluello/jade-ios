@@ -5,12 +5,15 @@ import UIKit
 import JadeCore
 import JellyfinKit
 
-/// Plays a queue of tracks by streaming them from Jellyfin, with lock screen and Control Center controls.
-/// Offline playback of downloaded files comes with the downloads phase.
+/// Plays a queue of tracks, from the downloaded file when there is one, else streaming from Jellyfin,
+/// with lock screen and Control Center controls.
 @Observable @MainActor
 final class PlayerModel {
-    private(set) var queue: [TrackRecord] = []
-    private(set) var index = 0
+    private(set) var playQueue = PlayQueue<TrackRecord>()
+    var queue: [TrackRecord] { playQueue.items }
+    var index: Int { playQueue.index }
+    /// Whether the current song plays from the device.
+    private(set) var isLocal = false
     private(set) var isPlaying = false
     private(set) var currentTime: Double = 0
     private(set) var duration: Double = 0
@@ -19,8 +22,8 @@ final class PlayerModel {
     /// Whether the current song is liked; kept here so the heart updates at once.
     var currentLiked = false
 
-    var current: TrackRecord? { queue.indices.contains(index) ? queue[index] : nil }
-    var hasNext: Bool { index + 1 < queue.count }
+    var current: TrackRecord? { playQueue.current }
+    var hasNext: Bool { playQueue.hasNext }
 
     @ObservationIgnored private let player = AVPlayer()
     @ObservationIgnored private var session: JellyfinSession?
@@ -29,8 +32,10 @@ final class PlayerModel {
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var endObserver: NSObjectProtocol?
     @ObservationIgnored private var remoteConfigured = false
+    @ObservationIgnored private var localFile: @MainActor (String) -> URL? = { _ in nil }
 
-    func configure(session: JellyfinSession, deviceId: String, database: AppDatabase) {
+    func configure(session: JellyfinSession, deviceId: String, database: AppDatabase, localFile: @escaping @MainActor (String) -> URL?) {
+        self.localFile = localFile
         self.session = session
         self.deviceId = deviceId
         self.database = database
@@ -50,15 +55,39 @@ final class PlayerModel {
 
     func play(_ tracks: [TrackRecord], startAt start: Int) {
         guard !tracks.isEmpty else { return }
-        queue = tracks
-        index = min(max(start, 0), tracks.count - 1)
+        playQueue = PlayQueue(items: tracks, index: start)
         loadCurrent(autoplay: true)
     }
 
+    /// "Riproduci dopo". With nothing playing, starts playing them.
+    func playNext(_ tracks: [TrackRecord]) {
+        guard !tracks.isEmpty else { return }
+        let wasEmpty = current == nil
+        playQueue.insertNext(tracks)
+        if wasEmpty { loadCurrent(autoplay: true) }
+    }
+
+    /// "Aggiungi in coda". With nothing playing, starts playing them.
+    func addToQueue(_ tracks: [TrackRecord]) {
+        guard !tracks.isEmpty else { return }
+        let wasEmpty = current == nil
+        playQueue.append(tracks)
+        if wasEmpty { loadCurrent(autoplay: true) }
+    }
+
+    func jump(to position: Int) {
+        guard position != index, queue.indices.contains(position) else { return }
+        playQueue.select(position)
+        loadCurrent(autoplay: true)
+    }
+
+    func removeFromQueue(at position: Int) { playQueue.remove(at: position) }
+
+    func moveUpcoming(from source: IndexSet, to destination: Int) { playQueue.moveUpcoming(from: source, to: destination) }
+
     /// Fills the player without streaming anything (demo screenshots).
     func showPreview(_ tracks: [TrackRecord], at start: Int, album: AlbumRecord?) {
-        queue = tracks
-        index = min(start, tracks.count - 1)
+        playQueue = PlayQueue(items: tracks, index: start)
         currentAlbum = album
         duration = current?.durationSeconds ?? 0
         currentTime = duration * 0.38
@@ -75,7 +104,7 @@ final class PlayerModel {
 
     func next() {
         guard hasNext else { return }
-        index += 1
+        playQueue.select(index + 1)
         loadCurrent(autoplay: true)
     }
 
@@ -84,7 +113,7 @@ final class PlayerModel {
         if currentTime > 3 || index == 0 {
             seek(to: 0)
         } else {
-            index -= 1
+            playQueue.select(index - 1)
             loadCurrent(autoplay: true)
         }
     }
@@ -98,8 +127,7 @@ final class PlayerModel {
     func stop() {
         player.pause()
         player.replaceCurrentItem(with: nil)
-        queue = []
-        index = 0
+        playQueue = PlayQueue()
         isPlaying = false
         currentTime = 0
         duration = 0
@@ -113,7 +141,9 @@ final class PlayerModel {
         guard let track = current, let session else { return }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         try? AVAudioSession.sharedInstance().setActive(true)
-        let url = JellyfinURLs.audioStream(session: session, deviceId: deviceId, itemId: track.id)
+        let local = localFile(track.id)
+        isLocal = local != nil
+        let url = local ?? JellyfinURLs.audioStream(session: session, deviceId: deviceId, itemId: track.id)
         player.replaceCurrentItem(with: AVPlayerItem(url: url))
         currentTime = 0
         duration = track.durationSeconds ?? 0
@@ -157,7 +187,8 @@ final class PlayerModel {
         let url = JellyfinURLs.image(session: session, itemId: album.id, tag: album.imageTag, maxWidth: 600)
         let trackId = current?.id
         Task {
-            guard let (data, _) = try? await URLSession.shared.data(from: url), let image = UIImage(data: data) else { return }
+            // The shared URL cache keeps covers already seen, so this works offline too.
+            guard let (data, _) = try? await URLSession.shared.data(for: URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad)), let image = UIImage(data: data) else { return }
             guard self.current?.id == trackId else { return }
             let artwork = MPMediaItemArtwork(boundsSize: image.size) { @Sendable _ in image }
             var info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]

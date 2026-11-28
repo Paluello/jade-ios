@@ -1,5 +1,19 @@
 import SwiftUI
+import AVKit
 import JadeCore
+
+/// The system AirPlay button: pick AirPods, speakers, Apple TV…
+struct AirPlayButton: UIViewRepresentable {
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let view = AVRoutePickerView()
+        view.activeTintColor = UIColor(Color.jade)
+        view.tintColor = .label
+        view.prioritizesVideoDevices = false
+        return view
+    }
+
+    func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
+}
 
 /// Lives in the tab bar's accessory slot (Liquid Glass). Tap opens the full player.
 struct MiniPlayerView: View {
@@ -75,16 +89,31 @@ struct PlayerView: View {
                 .animation(.spring(duration: 0.45), value: player.isPlaying)
 
             HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(player.current?.name ?? "Niente in riproduzione")
-                        .font(.title2.bold())
-                        .lineLimit(1)
-                    Text(player.current?.artistNames ?? player.current?.albumArtistName ?? "")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                // Tap the title for the song's menu: album, artist and the rest.
+                Menu {
+                    if let track = player.current {
+                        if track.albumId != nil {
+                            Button("Vai all'album", systemImage: "square.stack") { model.openAlbum(of: track) }
+                        }
+                        Button("Vai all'artista", systemImage: "music.mic") { model.openArtist(of: track) }
+                        TrackActions(track: track, showsNavigation: false)
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(player.current?.name ?? "Niente in riproduzione")
+                            .font(.title2.bold())
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        Text(player.current?.artistNames ?? player.current?.albumArtistName ?? "")
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                Spacer()
+                .disabled(player.current == nil)
+                .accessibilityHint("Apre il menu del brano")
                 if let track = player.current {
                     let liked = player.currentLiked
                     Button {
@@ -142,10 +171,14 @@ struct PlayerView: View {
             Spacer(minLength: 12)
 
             HStack {
-                Label("Streaming", systemImage: "dot.radiowaves.left.and.right")
+                Label(player.isLocal ? "Sul dispositivo" : "Streaming",
+                      systemImage: player.isLocal ? "arrow.down.circle.fill" : "dot.radiowaves.left.and.right")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Spacer()
+                AirPlayButton()
+                    .frame(width: 44, height: 44)
+                    .accessibilityLabel("AirPlay")
                 Button {
                     showsQueue = true
                 } label: {
@@ -177,10 +210,21 @@ struct QueueView: View {
         let player = model.player
         NavigationStack {
             List {
-                ForEach(Array(player.queue.enumerated()), id: \.offset) { offset, track in
-                    if offset >= player.index {
-                        TrackRow(track: track, queue: player.queue, showsCover: true)
+                if let current = player.current {
+                    Section("In riproduzione") {
+                        TrackRow(track: current, queue: player.queue, showsCover: true, swipes: false) {}
                     }
+                }
+                Section("Prossimi brani") {
+                    ForEach(Array(player.playQueue.upcoming.enumerated()), id: \.offset) { offset, track in
+                        TrackRow(track: track, queue: player.queue, showsCover: true, swipes: false) {
+                            player.jump(to: player.index + 1 + offset)
+                        }
+                    }
+                    .onDelete { offsets in
+                        for offset in offsets.sorted(by: >) { player.removeFromQueue(at: player.index + 1 + offset) }
+                    }
+                    .onMove { source, destination in player.moveUpcoming(from: source, to: destination) }
                 }
             }
             .listStyle(.plain)
