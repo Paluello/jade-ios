@@ -184,6 +184,8 @@ struct ArtistDetailView: View {
                 AsyncImage(url: model.coverURL(itemId: artist.id, tag: artist.imageTag, size: 1200)) { phase in
                     if let image = phase.image {
                         image.resizable().scaledToFill()
+                    } else if AppModel.isDemo {
+                        DemoArt(id: artist.id)
                     } else {
                         Image(systemName: "music.mic").font(.system(size: 60)).foregroundStyle(.white.opacity(0.3))
                             .frame(maxWidth: .infinity, maxHeight: .infinity)

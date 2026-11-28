@@ -16,6 +16,8 @@ struct Artwork: View {
                 AsyncImage(url: model.coverURL(itemId: itemId, tag: tag, size: pixelSize)) { phase in
                     if let image = phase.image {
                         image.resizable().scaledToFill()
+                    } else if AppModel.isDemo {
+                        DemoArt(id: itemId ?? "")
                     } else {
                         Image(systemName: "music.note")
                             .font(.title2)
@@ -28,15 +30,38 @@ struct Artwork: View {
     }
 
     /// A muted colour picked from the id, so covers stay distinguishable while loading or when missing.
-    private var placeholderColor: Color {
+    private var placeholderColor: Color { Self.color(for: itemId ?? "") }
+
+    static func color(for id: String, offset: Int = 0) -> Color {
         let palette: [Color] = [
             Color(red: 0.31, green: 0.43, blue: 0.48), Color(red: 0.79, green: 0.64, blue: 0.15),
             Color(red: 0.71, green: 0.33, blue: 0.24), Color(red: 0.18, green: 0.24, blue: 0.27),
             Color(red: 0.85, green: 0.70, blue: 0.43), Color(red: 0.63, green: 0.32, blue: 0.18),
             Color(red: 0.42, green: 0.31, blue: 0.44), Color(red: 0.05, green: 0.42, blue: 0.32),
         ]
-        let sum = (itemId ?? "").unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
-        return palette[sum % palette.count]
+        let sum = id.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
+        return palette[(sum + offset) % palette.count]
+    }
+}
+
+/// Abstract cover art for the demo library (screenshots), so no real artwork is needed.
+struct DemoArt: View {
+    let id: String
+
+    var body: some View {
+        let seed = id.unicodeScalars.reduce(0) { ($0 &* 17 &+ Int($1.value)) & 0xFFFF }
+        GeometryReader { geo in
+            ZStack {
+                LinearGradient(colors: [Artwork.color(for: id), Artwork.color(for: id, offset: 3)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                Circle()
+                    .fill(Artwork.color(for: id, offset: 5).opacity(0.85))
+                    .frame(width: geo.size.width * 0.62)
+                    .offset(x: geo.size.width * (CGFloat(seed % 5) - 2) * 0.08,
+                            y: geo.size.height * (CGFloat(seed % 3) - 1) * 0.12)
+                    .blur(radius: geo.size.width * 0.02)
+            }
+        }
     }
 }
 

@@ -93,8 +93,19 @@ struct PlayerView: View {
 
     @Environment(AppModel.self) private var model
     @State private var scrubbing: Double?
-    @State private var mode: Mode = .song
+    @State private var mode: Mode = Self.initialMode
     @Namespace private var space
+
+    /// `-JadeDemoPlayerMode queue|lyrics` opens the player on that view (screenshots).
+    private static var initialMode: Mode {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-JadeDemoPlayerMode"), i + 1 < args.count else { return .song }
+        switch args[i + 1] {
+        case "queue": return .queue
+        case "lyrics": return .lyrics
+        default: return .song
+        }
+    }
 
     var body: some View {
         let player = model.player
