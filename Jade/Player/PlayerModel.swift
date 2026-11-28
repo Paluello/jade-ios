@@ -55,6 +55,17 @@ final class PlayerModel {
         loadCurrent(autoplay: true)
     }
 
+    /// Fills the player without streaming anything (demo screenshots).
+    func showPreview(_ tracks: [TrackRecord], at start: Int, album: AlbumRecord?) {
+        queue = tracks
+        index = min(start, tracks.count - 1)
+        currentAlbum = album
+        duration = current?.durationSeconds ?? 0
+        currentTime = duration * 0.38
+        isPlaying = true
+        currentLiked = true
+    }
+
     func togglePlayPause() {
         guard current != nil else { return }
         isPlaying ? player.pause() : player.play()

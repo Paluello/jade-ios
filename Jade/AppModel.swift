@@ -44,8 +44,27 @@ final class AppModel {
         return ClientIdentity(deviceName: UIDevice.current.model, deviceId: deviceId, appVersion: version)
     }()
 
+    /// `-JadeDemo` launch argument: a sample library, no server. For screenshots.
+    static let isDemo = ProcessInfo.processInfo.arguments.contains("-JadeDemo")
+
     func start() async {
         guard case .starting = phase else { return }
+        if Self.isDemo {
+            do {
+                let database = try AppDatabase.inMemory()
+                try await database.seedDemoLibrary()
+                session = JellyfinSession(baseURL: URL(string: "https://demo.invalid")!, serverId: "demo", userId: "demo",
+                                          userName: "mattia", accessToken: "demo")
+                phase = .signedIn(database)
+                if ProcessInfo.processInfo.arguments.contains("-JadeDemoPlayer"),
+                   let tracks = try? database.tracks(ofAlbum: "demo-al-bigthief") {
+                    player.showPreview(tracks, at: 4, album: try? database.album(id: "demo-al-bigthief"))
+                }
+            } catch {
+                phase = .failed(error.localizedDescription)
+            }
+            return
+        }
         do {
             if let saved = try sessionStore.load() {
                 session = saved
@@ -115,7 +134,7 @@ final class AppModel {
 
     /// Starts a sync unless one is running. Never awaited by the UI.
     func syncInBackground() {
-        guard syncTask == nil, let session, case .signedIn(let database) = phase else { return }
+        guard !Self.isDemo, syncTask == nil, let session, case .signedIn(let database) = phase else { return }
         let client = JellyfinClient(session: session, identity: identity, transport: transport)
         let source = JellyfinLibrarySource(client: client, session: session)
         let sync = LibrarySync(db: database, source: source, onProgress: { [weak self] progress in

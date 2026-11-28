@@ -10,7 +10,7 @@ struct Artwork: View {
     var pixelSize = 400
 
     var body: some View {
-        Color.secondary.opacity(0.12)
+        placeholderColor
             .aspectRatio(1, contentMode: .fit)
             .overlay {
                 AsyncImage(url: model.coverURL(itemId: itemId, tag: tag, size: pixelSize)) { phase in
@@ -19,12 +19,24 @@ struct Artwork: View {
                     } else {
                         Image(systemName: "music.note")
                             .font(.title2)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.white.opacity(0.6))
                     }
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .accessibilityHidden(true)
+    }
+
+    /// A muted colour picked from the id, so covers stay distinguishable while loading or when missing.
+    private var placeholderColor: Color {
+        let palette: [Color] = [
+            Color(red: 0.31, green: 0.43, blue: 0.48), Color(red: 0.79, green: 0.64, blue: 0.15),
+            Color(red: 0.71, green: 0.33, blue: 0.24), Color(red: 0.18, green: 0.24, blue: 0.27),
+            Color(red: 0.85, green: 0.70, blue: 0.43), Color(red: 0.63, green: 0.32, blue: 0.18),
+            Color(red: 0.42, green: 0.31, blue: 0.44), Color(red: 0.05, green: 0.42, blue: 0.32),
+        ]
+        let sum = (itemId ?? "").unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
+        return palette[sum % palette.count]
     }
 }
 

@@ -91,3 +91,16 @@ final class BrowseQueriesTests: XCTestCase {
         XCTAssertEqual(Set(try db.randomTracks(limit: 10).map(\.id)), ["t1", "t2", "t3"])
     }
 }
+
+final class DemoLibraryTests: XCTestCase {
+    func testDemoLibraryFillsEveryScreen() async throws {
+        let db = try AppDatabase.inMemory()
+        try await db.seedDemoLibrary()
+        XCTAssertEqual(try db.albumCount(), 6)
+        XCTAssertEqual(try db.artistCount(), 6)
+        XCTAssertGreaterThan(try db.likedCount(), 0)
+        var played = db.observeRecentlyPlayedAlbums(limit: 10).makeAsyncIterator()
+        let count = try await played.next()?.count
+        XCTAssertGreaterThanOrEqual(count ?? 0, 3)
+    }
+}

@@ -9,13 +9,33 @@ enum AppTab: Hashable {
 /// On iPad the tabs become a sidebar.
 struct RootTabView: View {
     @Environment(AppModel.self) private var model
-    @State private var tab: AppTab = .home
-    @State private var showsPlayer = false
+    @State private var tab: AppTab = Self.initialTab
+    @State private var homePath = NavigationPath()
+    @State private var showsPlayer = ProcessInfo.processInfo.arguments.contains("-JadeDemoPlayer")
+
+    /// `-JadeDemoTab library|search|account` picks the first tab (screenshots).
+    private static var initialTab: AppTab {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-JadeDemoTab"), i + 1 < args.count else { return .home }
+        switch args[i + 1] {
+        case "library": return .library
+        case "search": return .search
+        case "account": return .account
+        default: return .home
+        }
+    }
 
     var body: some View {
         TabView(selection: $tab) {
             Tab("Home", systemImage: "house.fill", value: AppTab.home) {
-                NavigationStack { HomeView().libraryDestinations() }
+                NavigationStack(path: $homePath) { HomeView().libraryDestinations() }
+                    .task {
+                        // `-JadeDemoAlbum`: open an album page (screenshots).
+                        if ProcessInfo.processInfo.arguments.contains("-JadeDemoAlbum"), homePath.isEmpty,
+                           let album = try? model.database?.album(id: "demo-al-smiths") {
+                            homePath.append(album)
+                        }
+                    }
             }
             Tab("Libreria", systemImage: "square.stack.fill", value: AppTab.library) {
                 NavigationStack { LibraryHomeView().libraryDestinations() }
