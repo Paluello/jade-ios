@@ -16,7 +16,7 @@
   &nbsp;·&nbsp;
   <a href="https://jade.paluello.me"><b>🌐 jade.paluello.me</b></a>
   <br>
-  <sub>Versione 1.0.0 · iPhone e iPad con iOS 26 · Jellyfin 10.10 o successivo · gratuita e open source (MPL-2.0)</sub>
+  <sub>Versione 1.1.0 · iPhone e iPad con iOS 26 · Jellyfin 10.10 o successivo · gratuita e open source (MPL-2.0)</sub>
 </p>
 
 <p align="center">
