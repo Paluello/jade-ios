@@ -16,8 +16,10 @@ public struct NameIdPair: Codable, Sendable, Equatable {
 /// Per-user state Jellyfin attaches to an item.
 public struct UserItemData: Codable, Sendable, Equatable {
     public let isFavorite: Bool?
-    public init(isFavorite: Bool?) { self.isFavorite = isFavorite }
-    enum CodingKeys: String, CodingKey { case isFavorite = "IsFavorite" }
+    /// How many times this user played it, on any client.
+    public let playCount: Int?
+    public init(isFavorite: Bool?, playCount: Int? = nil) { self.isFavorite = isFavorite; self.playCount = playCount }
+    enum CodingKeys: String, CodingKey { case isFavorite = "IsFavorite", playCount = "PlayCount" }
 }
 
 /// The subset of Jellyfin's `BaseItemDto` that Jade stores.

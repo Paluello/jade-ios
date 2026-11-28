@@ -25,6 +25,7 @@ extension TrackRecord {
         self.init(id: dto.id, name: dto.name ?? "", albumId: dto.albumId, albumArtistName: dto.albumArtist,
                   artistNames: artists?.isEmpty == false ? artists : nil, discNumber: dto.parentIndexNumber,
                   trackNumber: dto.indexNumber, durationSeconds: dto.durationSeconds, container: dto.container,
-                  dateCreated: dto.dateCreated, isFavorite: dto.isFavorite)
+                  dateCreated: dto.dateCreated, isFavorite: dto.isFavorite,
+                  playCount: dto.userData?.playCount ?? 0)
     }
 }

@@ -6,14 +6,24 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @State private var recentlyPlayed: [AlbumRecord] = []
     @State private var recentlyAdded: [AlbumRecord] = []
+    @State private var downloadedAlbums: [AlbumRecord] = []
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                shortcuts
-                AlbumShelf(title: "Ascoltati di recente", albums: recentlyPlayed, cardWidth: 160)
-                AlbumShelf(title: "Aggiunti di recente", albums: recentlyAdded, cardWidth: 130)
-                if recentlyPlayed.isEmpty && recentlyAdded.isEmpty {
+                if model.isOffline {
+                    offlineBanner
+                    AlbumShelf(title: "Sul dispositivo", albums: downloadedAlbums, cardWidth: 160)
+                    if downloadedAlbums.isEmpty {
+                        ContentUnavailableView("Niente da ascoltare offline", systemImage: "wifi.slash",
+                                               description: Text("Quando torni online, scarica album e playlist con il tasto Scarica: qui li ritrovi anche senza connessione."))
+                    }
+                } else {
+                    shortcuts
+                    AlbumShelf(title: "Ascoltati di recente", albums: recentlyPlayed, cardWidth: 160)
+                    AlbumShelf(title: "Aggiunti di recente", albums: recentlyAdded, cardWidth: 130)
+                }
+                if !model.isOffline && recentlyPlayed.isEmpty && recentlyAdded.isEmpty {
                     ContentUnavailableView("La libreria si sta caricando", systemImage: "music.note.house",
                                            description: Text("Gli album compaiono qui appena finisce la prima sincronizzazione."))
                 }
@@ -21,8 +31,17 @@ struct HomeView: View {
             .padding(.vertical)
         }
         .navigationTitle(greeting)
-        .toolbar { SyncStatusItem() }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { DownloadsToolbarButton() }
+        }
         .refreshable { model.syncInBackground() }
+        .animation(.default, value: model.isOffline)
+        .task {
+            guard let database = model.database else { return }
+            do {
+                for try await value in database.observeDownloadedAlbums() { downloadedAlbums = value }
+            } catch {}
+        }
         .task {
             guard let database = model.database else { return }
             do {
@@ -35,6 +54,23 @@ struct HomeView: View {
                 for try await value in database.observeRecentlyAddedAlbums(limit: 16) { recentlyAdded = value }
             } catch {}
         }
+    }
+
+    private var offlineBanner: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "airplane").font(.title3).foregroundStyle(Color.accentColor)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Sei offline").font(.headline)
+                Text("Ascolti la musica scaricata sul dispositivo.").font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            NavigationLink(value: LibraryRoute.downloads) {
+                Text("Tutti").font(.subheadline.weight(.semibold))
+            }
+        }
+        .padding(14)
+        .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .padding(.horizontal)
     }
 
     private var shortcuts: some View {

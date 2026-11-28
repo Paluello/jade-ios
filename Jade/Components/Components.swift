@@ -107,7 +107,9 @@ struct TrackRow: View {
 
     var body: some View {
         let downloadState = model.downloads.states[track.id]
+        let playable = model.isPlayable(track)
         Button {
+            guard playable else { return }
             if let onTap { onTap() } else { model.play(queue, startAt: queue.firstIndex(of: track) ?? 0) }
         } label: {
             HStack(spacing: 12) {
@@ -146,6 +148,8 @@ struct TrackRow: View {
                     .foregroundStyle(.secondary)
             }
             .contentShape(Rectangle())
+            // Offline, songs not on the device are greyed out.
+            .opacity(playable ? 1 : 0.4)
         }
         .buttonStyle(.plain)
         .contextMenu { TrackActions(track: track) }
@@ -264,6 +268,7 @@ struct LibraryDestinations: ViewModifier {
             .navigationDestination(for: AlbumRecord.self) { AlbumDetailView(album: $0) }
             .navigationDestination(for: ArtistRecord.self) { ArtistDetailView(artist: $0) }
             .navigationDestination(for: PlaylistRecord.self) { PlaylistDetailView(playlist: $0) }
+            .navigationDestination(for: DiscographyRoute.self) { ArtistDiscographyView(artist: $0.artist) }
             .navigationDestination(for: LibraryRoute.self) { route in
                 switch route {
                 case .artists: ArtistsView()
@@ -271,13 +276,14 @@ struct LibraryDestinations: ViewModifier {
                 case .liked: LikedSongsView()
                 case .playlists: PlaylistsView()
                 case .downloads: DownloadsView()
+                case .downloadQueue: DownloadQueueView()
                 }
             }
     }
 }
 
 enum LibraryRoute: Hashable {
-    case artists, albums, liked, playlists, downloads
+    case artists, albums, liked, playlists, downloads, downloadQueue
 }
 
 extension View {

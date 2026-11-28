@@ -129,6 +129,11 @@ public final class AppDatabase: Sendable {
                 t.column("error", .text)
             }
         }
+        // Play counts from Jellyfin, for an artist's most played songs. Full sync to fill them.
+        migrator.registerMigration("v6-play-counts") { db in
+            try db.alter(table: "track") { t in t.add(column: "playCount", .integer).notNull().defaults(to: 0) }
+            try db.execute(sql: "UPDATE syncState SET lastFullSync = NULL")
+        }
         return migrator
     }
 

@@ -75,3 +75,36 @@ final class DownloadQueriesTests: XCTestCase {
         XCTAssertEqual(DownloadNaming.fileName(trackId: "../x", suggested: nil, container: "flac"), "x.flac")
     }
 }
+
+final class DownloadQueueTests: XCTestCase {
+    func testQueueListsQueuedThenFailedWithTracks() async throws {
+        let db = try AppDatabase.inMemory()
+        try await db.writer.write { db in
+            for i in 1...3 { try TrackRecord(id: "t\(i)", name: "Song \(i)").insert(db) }
+        }
+        try await db.enqueueDownloads(trackIds: ["t1", "t2", "t3"])
+        try await db.markDownloaded(trackId: "t2", fileName: "t2.mp3", bytes: 1)
+        try await db.markDownloadFailed(trackId: "t1", error: "x")
+        var it = db.observeDownloadQueue().makeAsyncIterator()
+        let items = try await it.next()
+        XCTAssertEqual(items?.map(\.track.id), ["t3", "t1"])
+        XCTAssertEqual(items?.map(\.download.state), [.queued, .failed])
+    }
+}
+
+final class DownloadedAlbumsTests: XCTestCase {
+    func testAlbumsWithDownloadedSongs() async throws {
+        let db = try AppDatabase.inMemory()
+        try await db.writer.write { db in
+            try AlbumRecord(id: "al1", name: "B", sortName: "b").insert(db)
+            try AlbumRecord(id: "al2", name: "A", sortName: "a").insert(db)
+            try TrackRecord(id: "t1", name: "x", albumId: "al1").insert(db)
+            try TrackRecord(id: "t2", name: "y", albumId: "al2").insert(db)
+        }
+        try await db.enqueueDownloads(trackIds: ["t1", "t2"])
+        try await db.markDownloaded(trackId: "t1", fileName: "t1.mp3", bytes: 1)
+        var it = db.observeDownloadedAlbums().makeAsyncIterator()
+        let ids = try await it.next()?.map(\.id)
+        XCTAssertEqual(ids, ["al1"])
+    }
+}

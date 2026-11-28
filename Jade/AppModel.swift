@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import Observation
 import UIKit
 import JadeCore
@@ -16,7 +17,10 @@ final class AppModel {
     }
 
     private(set) var phase: Phase = .starting
-    private(set) var isOffline = false
+    /// No network (airplane mode) or the server can't be reached: the app shows what is on the device.
+    var isOffline: Bool { !hasNetwork || serverUnreachable }
+    private(set) var hasNetwork = true
+    private var serverUnreachable = false
     private(set) var isSyncing = false
     private(set) var syncProgress: SyncProgress?
     private(set) var session: JellyfinSession?
@@ -51,8 +55,23 @@ final class AppModel {
     /// `-JadeDemo` launch argument: a sample library, no server. For screenshots.
     static let isDemo = ProcessInfo.processInfo.arguments.contains("-JadeDemo")
 
+    @ObservationIgnored private let pathMonitor = NWPathMonitor()
+
+    private func watchNetwork() {
+        pathMonitor.pathUpdateHandler = { [weak self] path in
+            let available = path.status == .satisfied
+            Task { @MainActor in
+                guard let self, self.hasNetwork != available else { return }
+                self.hasNetwork = available
+                if available { self.serverUnreachable = false; self.syncInBackground() }
+            }
+        }
+        pathMonitor.start(queue: DispatchQueue(label: "jade.network"))
+    }
+
     func start() async {
         guard case .starting = phase else { return }
+        watchNetwork()
         if Self.isDemo {
             do {
                 let database = try AppDatabase.inMemory()
@@ -111,7 +130,7 @@ final class AppModel {
             }
         }
         session = nil
-        isOffline = false
+        serverUnreachable = false
         phase = .signedOut
     }
 
@@ -120,19 +139,32 @@ final class AppModel {
         return JellyfinURLs.image(session: session, itemId: itemId, tag: tag, maxWidth: size)
     }
 
+    /// Offline, only songs on the device can play: the others are skipped.
     func play(_ tracks: [TrackRecord], startAt index: Int = 0, shuffled: Bool = false) {
         guard configurePlayer() else { return }
-        player.play(shuffled ? tracks.shuffled() : tracks, startAt: shuffled ? 0 : index)
+        var list = tracks
+        var start = index
+        if isOffline {
+            let chosen = tracks.indices.contains(index) ? tracks[index].id : nil
+            list = tracks.filter(isPlayable)
+            start = chosen.flatMap { id in list.firstIndex { $0.id == id } } ?? 0
+        }
+        guard !list.isEmpty else { return }
+        player.play(shuffled ? list.shuffled() : list, startAt: shuffled ? 0 : start)
+    }
+
+    func isPlayable(_ track: TrackRecord) -> Bool {
+        !isOffline || downloads.states[track.id] == .done
     }
 
     func playNext(_ tracks: [TrackRecord]) {
         guard configurePlayer() else { return }
-        player.playNext(tracks)
+        player.playNext(tracks.filter(isPlayable))
     }
 
     func addToQueue(_ tracks: [TrackRecord]) {
         guard configurePlayer() else { return }
-        player.addToQueue(tracks)
+        player.addToQueue(tracks.filter(isPlayable))
     }
 
     private func configurePlayer() -> Bool {
@@ -170,7 +202,7 @@ final class AppModel {
 
     /// Starts a sync unless one is running. Never awaited by the UI.
     func syncInBackground() {
-        guard !Self.isDemo, syncTask == nil, let session, case .signedIn(let database) = phase else { return }
+        guard !Self.isDemo, hasNetwork, syncTask == nil, let session, case .signedIn(let database) = phase else { return }
         let client = JellyfinClient(session: session, identity: identity, transport: transport)
         let source = JellyfinLibrarySource(client: client, session: session)
         let sync = LibrarySync(db: database, source: source, onProgress: { [weak self] progress in
@@ -185,11 +217,11 @@ final class AppModel {
             }
             do {
                 try await sync.run(try await sync.recommendedKind())
-                isOffline = false
+                serverUnreachable = false
                 // Playlists after the library, so their songs are already there.
                 try? await PlaylistSync(db: database, source: JellyfinPlaylistSource(client: client, session: session)).run()
             } catch JellyfinError.serverUnreachable {
-                isOffline = true
+                serverUnreachable = true
             } catch JellyfinError.invalidCredentials {
                 // Sign out from outside this task, once it has finished (see `signOut`).
                 Task { @MainActor [weak self] in await self?.signOut() }

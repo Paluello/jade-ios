@@ -19,14 +19,18 @@ struct AlbumDetailView: View {
                     Text(album.name)
                         .font(.title2.bold())
                         .multilineTextAlignment(.center)
+                    // Looks like plain text; tapping it opens the artist.
                     if let artist {
-                        NavigationLink(value: artist) {
-                            Text(album.albumArtistName ?? artist.name).font(.title3).foregroundStyle(Color.accentColor)
+                        Button {
+                            model.pendingRoute = .artist(artist)
+                        } label: {
+                            Text(album.albumArtistName ?? artist.name).font(.title3)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(.isLink)
                         .accessibilityHint("Apre la pagina dell'artista")
                     } else if let name = album.albumArtistName {
-                        Text(name).font(.title3).foregroundStyle(Color.accentColor)
+                        Text(name).font(.title3)
                     }
                     Text(subtitle).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -80,13 +84,20 @@ struct AlbumDetailView: View {
     }
 }
 
+/// Artist: your most played songs first, then four albums, then the whole discography.
 struct ArtistDetailView: View {
     @Environment(AppModel.self) private var model
     let artist: ArtistRecord
     @State private var albums: [AlbumRecord] = []
     @State private var looseTracks: [TrackRecord] = []
+    @State private var topTracks: [TrackRecord] = []
 
     private let columns = [GridItem(.adaptive(minimum: 150), spacing: 14, alignment: .top)]
+
+    /// Newest first, like the artist page in Apple Music.
+    private var latestAlbums: [AlbumRecord] {
+        albums.sorted { ($0.year ?? 0) > ($1.year ?? 0) }
+    }
 
     var body: some View {
         ScrollView {
@@ -100,20 +111,36 @@ struct ArtistDetailView: View {
                         } label: {
                             Label("Casuale", systemImage: "shuffle")
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.bordered)
+                    }
+                }
+
+                if !topTracks.isEmpty {
+                    Text("I tuoi più ascoltati").font(.title3.bold())
+                    VStack(spacing: 14) {
+                        ForEach(Array(topTracks.enumerated()), id: \.element.id) { offset, track in
+                            TrackRow(track: track, queue: topTracks, leading: String(offset + 1))
+                        }
                     }
                 }
 
                 if !albums.isEmpty {
-                    Text("Album").font(.title3.bold())
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Album").font(.title3.bold())
+                        Spacer()
+                        if albums.count > 4 || !looseTracks.isEmpty {
+                            NavigationLink("Vedi tutto", value: DiscographyRoute(artist: artist))
+                                .font(.subheadline.weight(.semibold))
+                        }
+                    }
                     LazyVGrid(columns: columns, spacing: 18) {
-                        ForEach(albums) { album in
+                        ForEach(latestAlbums.prefix(4)) { album in
                             NavigationLink(value: album) { AlbumCard(album: album, showsArtist: false) }.buttonStyle(.plain)
                         }
                     }
                 }
 
-                if !looseTracks.isEmpty {
+                if albums.isEmpty && !looseTracks.isEmpty {
                     Text("Brani").font(.title3.bold())
                     VStack(spacing: 14) {
                         ForEach(looseTracks) { track in
@@ -134,7 +161,10 @@ struct ArtistDetailView: View {
             guard let database = model.database else { return }
             looseTracks = (try? database.looseTracks(ofArtist: artist.id)) ?? []
             do {
-                for try await value in database.observeAlbums(ofArtist: artist.id) { albums = value }
+                for try await value in database.observeAlbums(ofArtist: artist.id) {
+                    albums = value
+                    topTracks = (try? database.topTracks(ofArtist: artist.id, limit: 10)) ?? []
+                }
             } catch {}
         }
     }
@@ -146,5 +176,44 @@ struct ArtistDetailView: View {
         for album in albums { all += (try? database.tracks(ofAlbum: album.id)) ?? [] }
         all += looseTracks
         model.play(all, shuffled: shuffled)
+    }
+}
+
+struct DiscographyRoute: Hashable { let artist: ArtistRecord }
+
+/// Every album of the artist, then songs that belong to no album.
+struct ArtistDiscographyView: View {
+    @Environment(AppModel.self) private var model
+    let artist: ArtistRecord
+    @State private var albums: [AlbumRecord] = []
+    @State private var looseTracks: [TrackRecord] = []
+
+    private let columns = [GridItem(.adaptive(minimum: 150), spacing: 14, alignment: .top)]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                LazyVGrid(columns: columns, spacing: 18) {
+                    ForEach(albums.sorted { ($0.year ?? 0) > ($1.year ?? 0) }) { album in
+                        NavigationLink(value: album) { AlbumCard(album: album, showsArtist: false) }.buttonStyle(.plain)
+                    }
+                }
+                if !looseTracks.isEmpty {
+                    Text("Brani").font(.title3.bold())
+                    VStack(spacing: 14) {
+                        ForEach(looseTracks) { track in
+                            TrackRow(track: track, queue: looseTracks, showsCover: true)
+                        }
+                    }
+                }
+            }
+            .padding()
+        }
+        .navigationTitle("Discografia")
+        .task(id: artist.id) {
+            guard let database = model.database else { return }
+            looseTracks = (try? database.looseTracks(ofArtist: artist.id)) ?? []
+            albums = (try? database.albums(ofArtist: artist.id)) ?? []
+        }
     }
 }

@@ -139,3 +139,123 @@ struct DownloadsView: View {
         }
     }
 }
+
+/// Top-right on Home: opens the download progress. Shows a ring while songs are coming down.
+struct DownloadsToolbarButton: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let downloads = model.downloads
+        NavigationLink(value: LibraryRoute.downloadQueue) {
+            ZStack {
+                if downloads.activeCount > 0 {
+                    ProgressView(value: downloads.overallProgress)
+                        .progressViewStyle(.circular)
+                        .tint(Color.accentColor)
+                        .frame(width: 26, height: 26)
+                    Image(systemName: "arrow.down").font(.caption.weight(.bold))
+                } else {
+                    Image(systemName: model.isOffline ? "arrow.down.circle.fill" : "arrow.down.circle")
+                }
+            }
+        }
+        .accessibilityLabel(downloads.activeCount > 0 ? "Download, \(downloads.activeCount) in corso" : "Download")
+    }
+}
+
+/// Download progress: what is coming down now, what waits, what failed. Finished songs are in Scaricati.
+struct DownloadQueueView: View {
+    @Environment(AppModel.self) private var model
+    @State private var items: [DownloadQueueItem] = []
+
+    var body: some View {
+        let downloads = model.downloads
+        let queued = items.filter { $0.download.state == .queued }
+        let failed = items.filter { $0.download.state == .failed }
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text(queued.isEmpty ? "Nessun download in corso" : "\(queued.count) da scaricare")
+                            .font(.headline)
+                        Spacer()
+                        Text(ByteCountFormatter.string(fromByteCount: downloads.downloadedBytes, countStyle: .file))
+                            .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                    }
+                    if !queued.isEmpty {
+                        ProgressView(value: downloads.overallProgress)
+                        if model.isOffline {
+                            Label("In pausa: riprende da solo quando torni online", systemImage: "wifi.slash")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+                NavigationLink(value: LibraryRoute.downloads) {
+                    Label("Scaricati (\(downloads.doneCount))", systemImage: "arrow.down.circle.fill")
+                }
+            }
+
+            if !queued.isEmpty {
+                Section("In corso") {
+                    ForEach(queued, id: \.track.id) { item in
+                        DownloadQueueRow(track: item.track, progress: downloads.progress[item.track.id])
+                            .swipeActions {
+                                Button("Annulla", role: .destructive) { downloads.remove([item.track]) }
+                            }
+                    }
+                }
+            }
+
+            if !failed.isEmpty {
+                Section {
+                    ForEach(failed, id: \.track.id) { item in
+                        DownloadQueueRow(track: item.track, progress: nil, error: item.download.error)
+                            .swipeActions {
+                                Button("Rimuovi", role: .destructive) { downloads.remove([item.track]) }
+                            }
+                    }
+                } header: {
+                    HStack {
+                        Text("Non riusciti")
+                        Spacer()
+                        Button("Riprova tutti") { downloads.retryFailed() }.font(.footnote)
+                    }
+                }
+            }
+        }
+        .navigationTitle("Download")
+        .task {
+            guard let database = model.database else { return }
+            do {
+                for try await value in database.observeDownloadQueue() { items = value }
+            } catch {}
+        }
+    }
+}
+
+struct DownloadQueueRow: View {
+    let track: TrackRecord
+    let progress: Double?
+    var error: String?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Artwork(itemId: track.albumId, tag: nil, cornerRadius: 4, pixelSize: 120).frame(width: 44)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(track.name).lineLimit(1)
+                if let error {
+                    Text(error).font(.caption).foregroundStyle(.red).lineLimit(1)
+                } else if let progress {
+                    ProgressView(value: progress)
+                } else {
+                    Text(track.artistNames ?? track.albumArtistName ?? "In attesa")
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            if let progress, error == nil {
+                Text("\(Int(progress * 100))%").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            }
+        }
+    }
+}

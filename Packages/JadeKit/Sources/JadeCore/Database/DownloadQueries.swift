@@ -61,6 +61,15 @@ extension AppDatabase {
             """) }
     }
 
+    /// Albums with at least one song on the device: what Home shows offline.
+    public func observeDownloadedAlbums() -> AsyncThrowingStream<[AlbumRecord], Error> {
+        observe { try AlbumRecord.fetchAll($0, sql: """
+            SELECT * FROM album WHERE id IN (
+                SELECT track.albumId FROM track JOIN download ON download.trackId = track.id WHERE download.state = 'done')
+            ORDER BY sortName
+            """) }
+    }
+
     /// Download state of every song that has one: drives the little badges in lists.
     public func observeDownloadStates() -> AsyncThrowingStream<[String: DownloadRecord.State], Error> {
         observe { db in
@@ -91,6 +100,29 @@ extension AppDatabase {
             return files
         }
     }
+}
+
+/// A song waiting or failed in the download queue.
+public struct DownloadQueueItem: Sendable, Hashable, FetchableRecord, Decodable {
+    public var download: DownloadRecord
+    public var track: TrackRecord
+}
+
+extension AppDatabase {
+    /// What still has to come down (queued first, in order), then what failed.
+    public func observeDownloadQueue() -> AsyncThrowingStream<[DownloadQueueItem], Error> {
+        observe { db in
+            let request = DownloadRecord
+                .filter(Column("state") != DownloadRecord.State.done.rawValue)
+                .including(required: DownloadRecord.track)
+                .order(sql: "CASE download.state WHEN 'queued' THEN 0 ELSE 1 END, download.addedAt, download.rowid")
+            return try DownloadQueueItem.fetchAll(db, request)
+        }
+    }
+}
+
+extension DownloadRecord {
+    static let track = belongsTo(TrackRecord.self, using: ForeignKey(["trackId"], to: ["id"]))
 }
 
 public enum DownloadNaming {

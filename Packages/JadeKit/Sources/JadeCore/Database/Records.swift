@@ -46,11 +46,14 @@ public struct TrackRecord: Codable, FetchableRecord, PersistableRecord, Sendable
     public var container: String?
     public var dateCreated: Date?
     public var isFavorite: Bool = false
+    /// Plays recorded by Jellyfin (all clients). Jade's own plays are in the `play` table too.
+    public var playCount: Int = 0
 
     public init(id: String, name: String, albumId: String? = nil, albumArtistName: String? = nil, artistNames: String? = nil,
                 discNumber: Int? = nil, trackNumber: Int? = nil, durationSeconds: Double? = nil, container: String? = nil,
-                dateCreated: Date? = nil, isFavorite: Bool = false) {
+                dateCreated: Date? = nil, isFavorite: Bool = false, playCount: Int = 0) {
         self.isFavorite = isFavorite
+        self.playCount = playCount
         self.id = id; self.name = name; self.albumId = albumId; self.albumArtistName = albumArtistName
         self.artistNames = artistNames; self.discNumber = discNumber; self.trackNumber = trackNumber
         self.durationSeconds = durationSeconds; self.container = container; self.dateCreated = dateCreated

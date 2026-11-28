@@ -54,6 +54,19 @@ struct MiniPlayerView: View {
             .disabled(player.current == nil)
             .accessibilityLabel(player.isPlaying ? "Pausa" : "Riproduci")
 
+            if placement != .inline, let track = player.current {
+                Button {
+                    Task { await model.toggleFavorite(track) }
+                } label: {
+                    Image(systemName: player.currentLiked ? "heart.fill" : "heart")
+                        .font(.title3)
+                        .foregroundStyle(player.currentLiked ? Color.accentColor : .primary)
+                        .frame(width: 36, height: 36)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(player.currentLiked ? "Non mi piace più" : "Mi piace")
+            }
+
             if placement != .inline {
                 Button {
                     player.next()
@@ -112,6 +125,8 @@ struct PlayerView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .tint(.primary)
                 .disabled(player.current == nil)
                 .accessibilityHint("Apre il menu del brano")
                 if let track = player.current {
@@ -121,9 +136,11 @@ struct PlayerView: View {
                     } label: {
                         Image(systemName: liked ? "heart.fill" : "heart")
                             .font(.title2)
+                            .foregroundStyle(liked ? Color.accentColor : .primary)
+                            .contentTransition(.symbolEffect(.replace))
                             .frame(width: 44, height: 44)
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.plain)
                     .accessibilityLabel(liked ? "Non mi piace più" : "Mi piace")
                 }
             }
@@ -170,22 +187,27 @@ struct PlayerView: View {
 
             Spacer(minLength: 12)
 
-            HStack {
-                Label(player.isLocal ? "Sul dispositivo" : "Streaming",
-                      systemImage: player.isLocal ? "arrow.down.circle.fill" : "dot.radiowaves.left.and.right")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                AirPlayButton()
-                    .frame(width: 44, height: 44)
-                    .accessibilityLabel("AirPlay")
-                Button {
-                    showsQueue = true
-                } label: {
-                    Image(systemName: "list.bullet").font(.title3).frame(width: 44, height: 44)
+            // AirPlay in the middle with the source above it; the queue on the right.
+            ZStack {
+                VStack(spacing: 2) {
+                    Label(player.isLocal ? "Sul dispositivo" : "Streaming",
+                          systemImage: player.isLocal ? "arrow.down.circle.fill" : "dot.radiowaves.left.and.right")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    AirPlayButton()
+                        .frame(width: 44, height: 44)
+                        .accessibilityLabel("AirPlay")
                 }
-                .buttonStyle(.glass)
-                .accessibilityLabel("In coda")
+                HStack {
+                    Spacer()
+                    Button {
+                        showsQueue = true
+                    } label: {
+                        Image(systemName: "list.bullet").font(.title3).frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityLabel("In coda")
+                }
             }
         }
         .padding(.horizontal, 28)

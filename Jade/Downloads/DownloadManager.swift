@@ -20,6 +20,16 @@ final class DownloadManager {
     private(set) var downloadedBytes: Int64 = 0
 
     var activeCount: Int { states.values.filter { $0 == .queued }.count }
+    var doneCount: Int { states.values.filter { $0 == .done }.count }
+    /// Songs finished in the current batch (since the queue was last empty).
+    @ObservationIgnored private var batchDone = 0
+    /// Share of the current batch that is done, counting partial songs.
+    var overallProgress: Double {
+        let active = activeCount
+        guard active > 0 else { return 1 }
+        let partial = progress.values.reduce(0, +)
+        return min((Double(batchDone) + partial) / Double(batchDone + active), 1)
+    }
     var failedCount: Int { states.values.filter { $0 == .failed }.count }
 
     @ObservationIgnored private var database: AppDatabase?
@@ -57,6 +67,7 @@ final class DownloadManager {
             do {
                 for try await value in database.observeDownloadStates() {
                     self?.states = value
+                    if !value.values.contains(.queued) { self?.batchDone = 0 }
                     self?.downloadedBytes = (try? database.downloadedBytes()) ?? 0
                 }
             } catch {}
@@ -176,6 +187,7 @@ final class DownloadManager {
                 // Removed while it was finishing: drop the file.
                 guard (try? database.download(trackId: trackId)) != nil else { deleteFiles([name]); return }
                 try? await database.markDownloaded(trackId: trackId, fileName: name, bytes: bytes)
+                batchDone = activeCount == 0 ? 0 : batchDone + 1
             case .failure(.cancelled):
                 break
             case .failure(.failed(let message)):

@@ -85,6 +85,28 @@ extension AppDatabase {
         }
     }
 
+    /// The artist's songs you listen to most: Jellyfin's play count plus plays in Jade, then liked songs.
+    public func topTracks(ofArtist artistId: String, limit: Int) throws -> [TrackRecord] {
+        let albumIds = try albums(ofArtist: artistId).map(\.id)
+        let loose = try looseTracks(ofArtist: artistId).map(\.id)
+        return try writer.read { db in
+            let ids = albumIds + loose
+            guard !ids.isEmpty else { return [] }
+            let marks = Array(repeating: "?", count: albumIds.count).joined(separator: ",")
+            let looseMarks = Array(repeating: "?", count: loose.count).joined(separator: ",")
+            var conditions: [String] = []
+            if !albumIds.isEmpty { conditions.append("track.albumId IN (\(marks))") }
+            if !loose.isEmpty { conditions.append("track.id IN (\(looseMarks))") }
+            return try TrackRecord.fetchAll(db, sql: """
+                SELECT track.* FROM track
+                LEFT JOIN (SELECT trackId, COUNT(*) AS n FROM play GROUP BY trackId) local ON local.trackId = track.id
+                WHERE \(conditions.joined(separator: " OR "))
+                ORDER BY track.playCount + COALESCE(local.n, 0) DESC, track.isFavorite DESC, track.name
+                LIMIT ?
+                """, arguments: StatementArguments(ids + [String(limit)]))
+        }
+    }
+
     static func artist(id: String?, name: String?, _ db: Database) throws -> ArtistRecord? {
         if let id, let artist = try ArtistRecord.fetchOne(db, key: id) { return artist }
         guard let name else { return nil }
