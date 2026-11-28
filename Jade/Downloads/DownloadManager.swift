@@ -122,8 +122,12 @@ final class DownloadManager {
         urlSession?.getAllTasks { tasks in tasks.forEach { $0.cancel() } }
         inFlight = []
         _ = try? await database.removeAllDownloads()
-        try? FileManager.default.removeItem(at: Self.folder)
-        try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
+        // Gigabytes of files: delete them off the main thread so the app never freezes.
+        let folder = Self.folder
+        await Task.detached(priority: .utility) {
+            try? FileManager.default.removeItem(at: folder)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }.value
     }
 
     func retryFailed() {
@@ -136,8 +140,8 @@ final class DownloadManager {
 
     /// Signing out: stop everything and delete the files (they belong to that account).
     func reset() async {
-        await removeAll()
         observeTask?.cancel()
+        await removeAll()
         states = [:]
         progress = [:]
         downloadedBytes = 0
@@ -168,7 +172,10 @@ final class DownloadManager {
     }
 
     private func deleteFiles(_ names: [String]) {
-        for name in names { try? FileManager.default.removeItem(at: Self.folder.appendingPathComponent(name)) }
+        let urls = names.map { Self.folder.appendingPathComponent($0) }
+        Task.detached(priority: .utility) {
+            for url in urls { try? FileManager.default.removeItem(at: url) }
+        }
     }
 
     // MARK: - Delegate callbacks (already on the main actor)

@@ -305,6 +305,8 @@ struct QueueContent: View {
                     TrackRow(track: track, queue: player.queue, showsCover: true, swipes: false, showsMore: true) {
                         player.jump(to: player.index + 1 + offset)
                     }
+                    .padding(.vertical, 6)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
                     .listRowBackground(Color.clear)
                 }
                 .onDelete { offsets in

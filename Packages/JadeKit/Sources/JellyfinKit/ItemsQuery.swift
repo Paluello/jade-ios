@@ -88,6 +88,10 @@ public enum JellyfinURLs {
         build(session, "Items/\(itemId)/Download", [("api_key", session.accessToken)])
     }
 
+    public static func userImage(session: JellyfinSession, maxWidth: Int) -> URL {
+        build(session, "Users/\(session.userId)/Images/Primary", [("maxWidth", String(maxWidth)), ("quality", "90")])
+    }
+
     public static func image(session: JellyfinSession, itemId: String, tag: String?, maxWidth: Int) -> URL {
         var query = [("maxWidth", String(maxWidth)), ("quality", "90")]
         if let tag { query.insert(("tag", tag), at: 0) }

@@ -140,28 +140,24 @@ struct DownloadsView: View {
     }
 }
 
-/// Top-right on Home: opens the download progress. While songs are coming down, a yellow badge counts them
-/// (no ring, so it never looks like a loading spinner).
+/// Top-right on Home: opens the download progress, with the number of songs still coming down.
 struct DownloadsToolbarButton: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let downloads = model.downloads
         NavigationLink(value: LibraryRoute.downloadQueue) {
-            Image(systemName: "arrow.down.to.line")
-                .font(.body.weight(.semibold))
-                .overlay(alignment: .topTrailing) {
-                    if downloads.activeCount > 0 {
-                        Text(downloads.activeCount > 99 ? "99+" : "\(downloads.activeCount)")
-                            .font(.system(size: 10, weight: .bold))
-                            .monospacedDigit()
-                            .foregroundStyle(.black)
-                            .padding(.horizontal, 4)
-                            .frame(minWidth: 16, minHeight: 16)
-                            .background(Capsule().fill(Color.jade))
-                            .offset(x: 10, y: -8)
-                    }
+            // The count sits inside the button, next to the arrow, so nothing hangs off the glass.
+            HStack(spacing: 5) {
+                Image(systemName: "arrow.down.to.line").font(.body.weight(.semibold))
+                if downloads.activeCount > 0 {
+                    Text(downloads.activeCount > 999 ? "999+" : "\(downloads.activeCount)")
+                        .font(.subheadline.weight(.bold))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
                 }
+            }
+            .foregroundStyle(downloads.activeCount > 0 ? Color.jade : .primary)
         }
         .accessibilityLabel(downloads.activeCount > 0 ? "Download, \(downloads.activeCount) in corso" : "Download")
     }

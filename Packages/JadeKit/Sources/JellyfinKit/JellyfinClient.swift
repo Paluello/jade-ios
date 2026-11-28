@@ -70,8 +70,8 @@ public actor JellyfinClient {
         return true
     }
 
-    public func publicInfo() async throws -> PublicServerInfo {
-        try await get("System/Info/Public")
+    public func publicInfo(timeout: TimeInterval = 15) async throws -> PublicServerInfo {
+        try await get("System/Info/Public", timeout: timeout)
     }
 
     // MARK: - Request plumbing

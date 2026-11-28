@@ -103,6 +103,12 @@ final class AppModel {
         }
     }
 
+    /// Checks that a Jellyfin server answers at `address`; returns its name.
+    func checkServer(address: String) async throws -> String {
+        let (_, info) = try await JellyfinClient.connect(input: address, identity: identity, transport: transport)
+        return info.serverName
+    }
+
     /// Connects, signs in and stores the session. Throws `JellyfinError` for the login form to show.
     func signIn(address: String, username: String, password: String) async throws {
         let (client, _) = try await JellyfinClient.connect(input: address, identity: identity, transport: transport)
@@ -115,23 +121,37 @@ final class AppModel {
         syncInBackground()
     }
 
-    /// Stops the sync and waits for it, then erases the library. Must not run inside the sync task:
-    /// that task would cancel itself and the erase with it.
+    /// Signs out at once (the login screen shows right away), then cleans up: stops the sync,
+    /// deletes the downloaded files and erases the library. Nothing heavy runs on the main thread.
     func signOut() async {
         player.stop()
-        await downloads.reset()
         let running = syncTask
         running?.cancel()
-        await running?.value
+        let database = self.database
         try? sessionStore.clear()
-        if case .signedIn(let database) = phase {
-            do { try await database.eraseLibrary() } catch {
-                // `claim(owner:)` at the next sign-in still erases a library left behind.
-            }
-        }
         session = nil
         serverUnreachable = false
+        lyricsCache = [:]
         phase = .signedOut
+        await downloads.reset()
+        await running?.value
+        if let database {
+            // If this fails, `claim(owner:)` at the next sign-in still erases what is left.
+            try? await database.eraseLibrary()
+        }
+    }
+
+    /// Jellyfin profile picture of the signed-in user.
+    var avatarURL: URL? {
+        guard let session else { return nil }
+        return JellyfinURLs.userImage(session: session, maxWidth: 200)
+    }
+
+    /// Looks for Jellyfin servers on the Wi-Fi network.
+    func discoverServers() async -> [DiscoveredServer] {
+        var hosts = ["jellyfin.local"]
+        if let (ip, mask) = LocalNetwork.wifiAddress() { hosts += ServerDiscovery.subnetHosts(ip: ip, netmask: mask) }
+        return await ServerDiscovery.discover(hosts: hosts, identity: identity, transport: transport)
     }
 
     func coverURL(itemId: String?, tag: String?, size: Int) -> URL? {

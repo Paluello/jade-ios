@@ -101,6 +101,7 @@ struct SearchView: View {
 struct AccountView: View {
     @Environment(AppModel.self) private var model
     @State private var confirmsDeleteDownloads = false
+    @State private var confirmsSignOut = false
 
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -111,11 +112,19 @@ struct AccountView: View {
             if let session = model.session {
                 Section {
                     HStack(spacing: 14) {
-                        Text(String(session.userName.prefix(1)).uppercased())
-                            .font(.title2.bold())
-                            .foregroundStyle(.black)
-                            .frame(width: 52, height: 52)
-                            .background(Color.accentColor, in: Circle())
+                        AsyncImage(url: model.avatarURL) { phase in
+                            if let image = phase.image {
+                                image.resizable().scaledToFill()
+                            } else {
+                                Text(String(session.userName.prefix(1)).uppercased())
+                                    .font(.title2.bold())
+                                    .foregroundStyle(.black)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    .background(Color.jade)
+                            }
+                        }
+                        .frame(width: 56, height: 56)
+                        .clipShape(Circle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(session.userName).font(.headline)
                             Text(session.baseURL.host() ?? session.baseURL.absoluteString)
@@ -123,10 +132,11 @@ struct AccountView: View {
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
+                        // Status colours, not the app's yellow.
                         Label(model.isOffline ? "Offline" : "Online", systemImage: "circle.fill")
                             .labelStyle(.titleAndIcon)
                             .font(.caption)
-                            .foregroundStyle(model.isOffline ? Color.secondary : Color.accentColor)
+                            .foregroundStyle(model.isOffline ? Color.orange : Color.green)
                     }
                     .padding(.vertical, 4)
                 }
@@ -175,9 +185,18 @@ struct AccountView: View {
             }
 
             Section {
-                Button("Esci", role: .destructive) {
-                    Task { await model.signOut() }
-                }
+                Button("Esci", role: .destructive) { confirmsSignOut = true }
+                    .confirmationDialog("Uscire da Jade?", isPresented: $confirmsSignOut, titleVisibility: .visible) {
+                        Button(model.downloads.doneCount > 0 ? "Esci ed elimina i download" : "Esci", role: .destructive) {
+                            Task { await model.signOut() }
+                        }
+                    } message: {
+                        if model.downloads.doneCount > 0 {
+                            Text("I \(model.downloads.doneCount) brani scaricati (\(ByteCountFormatter.string(fromByteCount: model.downloads.downloadedBytes, countStyle: .file))) verranno eliminati da questo iPhone. Potrai riscaricarli dopo aver fatto di nuovo l'accesso.")
+                        } else {
+                            Text("La libreria locale viene cancellata; torna al prossimo accesso.")
+                        }
+                    }
             }
         }
         .navigationTitle("Account")
