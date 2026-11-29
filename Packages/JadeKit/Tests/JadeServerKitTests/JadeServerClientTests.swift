@@ -67,6 +67,26 @@ final class JadeServerClientTests: XCTestCase {
         XCTAssertEqual(found?.1.slskdOK, false)
     }
 
+    func testHealthWithSourcesAndCandidateOrigin() throws {
+        let health = try JSONDecoder().decode(ServerHealth.self, from: Data(#"""
+        {"name":"Jade-Server","version":"1.0.0","jellyfin":"ok","slskd":"disabled",
+         "sources":[{"id":"import","name":"Cartella di importazione","ok":true}]}
+        """#.utf8))
+        XCTAssertEqual(health.sources?.map(\.name), ["Cartella di importazione"])
+        XCTAssertNil(try JSONDecoder().decode(ServerHealth.self, from: Data(healthJSON.utf8)).sources)
+
+        let local = try JSONDecoder().decode(RequestCandidate.self, from: Data(#"""
+        {"id":1,"source":"import","sourceName":"Cartella di importazione","username":"","folder":"Romance",
+         "format":"flac","trackCount":11,"sizeBytes":1,"score":90,"autoOk":true,"status":"new"}
+        """#.utf8))
+        XCTAssertEqual(local.origin, "Cartella di importazione")
+        let old = try JSONDecoder().decode(RequestCandidate.self, from: Data(#"""
+        {"id":2,"username":"bob","folder":"Romance","format":"flac","trackCount":11,"sizeBytes":1,
+         "score":90,"autoOk":true,"status":"new"}
+        """#.utf8))
+        XCTAssertEqual(old.origin, "Server · bob")
+    }
+
     func testFindReturnsNilWhenNothingAnswers() async {
         let transport = ScriptedTransport { _ in throw Down() }
         let found = await JadeServerClient.find(among: [URL(string: "http://nas:8484")!], transport: transport)

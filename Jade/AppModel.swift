@@ -27,7 +27,7 @@ final class AppModel {
 
     let player = PlayerModel()
     let downloads = DownloadManager()
-    /// The optional Jade-Server (requests from Soulseek). The app works the same without it.
+    /// The optional Jade-Server (album requests). The app works the same without it.
     let jadeServer = JadeServerModel()
 
     /// A page to open in the current tab, asked for from outside it (player, song menus).

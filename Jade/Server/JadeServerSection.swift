@@ -9,6 +9,7 @@ struct JadeServerSection: View {
     @State private var isConnecting = false
     @State private var error: String?
     @State private var confirmsDisconnect = false
+    @AppStorage("jade.server.responsibleUseSeen") private var responsibleUseSeen = false
 
     private var server: JadeServerModel { model.jadeServer }
 
@@ -22,9 +23,19 @@ struct JadeServerSection: View {
         } header: {
             Text("Jade-Server")
         } footer: {
-            if !server.isConnected {
+            if server.isConnected {
+                Text(Self.responsibleUse)
+            } else {
                 Text("Jade-Server è facoltativo: aggiunge la ricerca online e le richieste di album. Si installa accanto a Jellyfin, e l'accesso è lo stesso di Jellyfin.")
             }
+        }
+        .alert("Prima di richiedere", isPresented: Binding(
+            get: { server.isConnected && !responsibleUseSeen },
+            set: { if !$0 { responsibleUseSeen = true } }
+        )) {
+            Button("Ho capito") { responsibleUseSeen = true }
+        } message: {
+            Text(Self.responsibleUse)
         }
         .task {
             if !server.isConnected, server.discovery == .idle { await server.discover() }
@@ -43,12 +54,19 @@ struct JadeServerSection: View {
         if let health = server.health {
             LabeledContent("Versione", value: health.version)
             statusRow("Jellyfin", ok: health.jellyfinOK)
-            statusRow("Soulseek (slskd)", ok: health.slskdOK)
+            if let sources = health.sources {
+                if sources.isEmpty { statusRow("Sorgenti", ok: false) }
+                ForEach(sources) { statusRow($0.name, ok: $0.ok) }
+            } else {
+                statusRow("Sorgente", ok: health.slskdOK)
+            }
         } else {
             statusRow("Server", ok: false)
         }
         Button("Scollega", role: .destructive) { confirmsDisconnect = true }
     }
+
+    static let responsibleUse = "Richiedi solo musica che hai il diritto di avere, come album che hai comprato o con licenza libera. Da dove arriva la decide il tuo Jade-Server, e chi lo gestisce ne è responsabile."
 
     private func statusRow(_ title: String, ok: Bool) -> some View {
         LabeledContent(title) {

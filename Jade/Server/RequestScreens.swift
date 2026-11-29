@@ -7,7 +7,7 @@ extension AlbumRequest {
     var statusText: String {
         switch status {
         case .queued: return "In coda"
-        case .searching: return "Cerco su Soulseek"
+        case .searching: return "Cerco una copia"
         case .downloading:
             if let detail = stepDetail, detail.hasPrefix("downloading:") {
                 let counts = detail.dropFirst("downloading:".count).split(separator: "/")
@@ -29,7 +29,7 @@ extension AlbumRequest {
 
     static func failureText(_ code: String?) -> String {
         switch code {
-        case "no_results": "Non trovato su Soulseek"
+        case "no_results": "Nessuna copia trovata"
         case "download_failed": "Download non riuscito"
         case "verification_failed": "I file non corrispondono all'album"
         case "already_exists": "Una cartella con questo nome è già in libreria"
@@ -237,9 +237,9 @@ struct RequestDetailView: View {
             }
             if let source = request.source {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Copia scaricata").font(.footnote).foregroundStyle(.secondary)
+                    Text("Copia scelta").font(.footnote).foregroundStyle(.secondary)
                     Text(source.folder).font(.subheadline).lineLimit(2)
-                    Text("da \(source.username) · \(source.format.uppercased())").font(.footnote).foregroundStyle(.secondary)
+                    Text("\(source.origin) · \(source.format.uppercased())").font(.footnote).foregroundStyle(.secondary)
                 }
             }
         }
@@ -294,7 +294,7 @@ struct RequestDetailView: View {
                             Spacer()
                             Text(candidate.format.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                         }
-                        Text("\(candidate.trackCount) di \(request.trackCount) brani · \(ByteCountFormatter.string(fromByteCount: Int64(candidate.sizeBytes), countStyle: .file)) · \(candidate.username)")
+                        Text("\(candidate.trackCount) di \(request.trackCount) brani · \(ByteCountFormatter.string(fromByteCount: Int64(candidate.sizeBytes), countStyle: .file)) · \(candidate.origin)")
                             .font(.footnote).foregroundStyle(candidate.trackCount == request.trackCount ? Color.secondary : Color.orange)
                     }
                 }
@@ -372,7 +372,7 @@ struct RequestStatusCard: View {
     private var title: String {
         switch request.status {
         case .queued: "In coda"
-        case .searching: "Cerco su Soulseek"
+        case .searching: "Cerco una copia"
         case .needsPick: "Scegli tu la copia"
         case .downloading: "Download in corso"
         case .verifying: "Controllo i file"
@@ -456,8 +456,8 @@ struct RequestSteps: View {
     var body: some View {
         let checks = request.checks
         VStack(alignment: .leading, spacing: 0) {
-            step(0, "Trovato su Soulseek", nil)
-            step(1, "Scaricato", nil)
+            step(0, "Copia trovata", request.source.map(\.origin))
+            step(1, "Arrivata sul server", nil)
             step(2, "File controllati",
                  checks?.tracksMatch == true && checks?.durationsOk == true ? "Brani e durate corrispondono all'edizione" : nil)
             step(3, "Messo in libreria",
