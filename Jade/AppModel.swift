@@ -208,6 +208,10 @@ final class AppModel {
                          localFile: { downloads.localURL(for: $0) })
         player.onPlayFinished = { [weak self] in self?.reportPlays() }
         player.onNeedSuggestions = { [weak self] in self?.refillSmartShuffle() }
+        player.onToggleLike = { [weak self] in
+            guard let self, let track = player.current else { return }
+            Task { await self.toggleFavorite(track) }
+        }
         return true
     }
 

@@ -20,7 +20,11 @@ final class PlayerModel {
     /// Album of the current track, for its cover.
     private(set) var currentAlbum: AlbumRecord?
     /// Whether the current song is liked; kept here so the heart updates at once.
-    var currentLiked = false
+    var currentLiked = false {
+        didSet { MPRemoteCommandCenter.shared().likeCommand.isActive = currentLiked }
+    }
+    /// The heart on the lock screen and in Control Center (AppModel saves it to Jellyfin).
+    @ObservationIgnored var onToggleLike: @MainActor () -> Void = {}
 
     var current: TrackRecord? { playQueue.current }
     var hasNext: Bool { playQueue.hasNext }
@@ -29,6 +33,11 @@ final class PlayerModel {
     /// few songs). Kept between launches.
     enum ShuffleMode: String { case off, on, smart }
     private(set) var shuffleMode = ShuffleMode(rawValue: UserDefaults.standard.string(forKey: "jade.shuffle") ?? "") ?? .off
+    /// Repeat: off, the whole queue (an album, a playlist), or the song playing. Kept between launches.
+    enum RepeatMode: String { case off, all, one }
+    private(set) var repeatMode = RepeatMode(rawValue: UserDefaults.standard.string(forKey: "jade.repeat") ?? "") ?? .off
+    /// "Avanti" works at the end of the queue when repeating it.
+    var canGoNext: Bool { hasNext || (repeatMode == .all && !queue.isEmpty) }
     /// Songs smart shuffle added to the queue, shown as "Consigliato".
     private(set) var suggestedIds: Set<String> = []
     /// Smart shuffle wants more suggestions (AppModel asks Jade-Server or Jellyfin and calls `insertSuggestions`).
@@ -89,6 +98,16 @@ final class PlayerModel {
             playQueue = PlayQueue(items: [chosen] + rest.shuffled(), index: 0)
         }
         loadCurrent(autoplay: true)
+    }
+
+    /// The whole queue → the song → off.
+    func cycleRepeat() {
+        switch repeatMode {
+        case .off: repeatMode = .all
+        case .all: repeatMode = .one
+        case .one: repeatMode = .off
+        }
+        UserDefaults.standard.set(repeatMode.rawValue, forKey: "jade.repeat")
     }
 
     /// Off → on → smart → off. Smart only when suggestions can be had (online).
@@ -188,8 +207,13 @@ final class PlayerModel {
     }
 
     func next() {
-        guard hasNext else { return }
-        playQueue.select(index + 1)
+        if hasNext {
+            playQueue.select(index + 1)
+        } else if repeatMode == .all, !queue.isEmpty {
+            playQueue.select(0)
+        } else {
+            return
+        }
         loadCurrent(autoplay: true)
     }
 
@@ -249,7 +273,10 @@ final class PlayerModel {
 
     private func trackEnded() {
         endPlay(endedByUser: false)
-        if hasNext {
+        if repeatMode == .one {
+            // The same song again, counted as a new play.
+            loadCurrent(autoplay: true)
+        } else if canGoNext {
             next()
         } else {
             isPlaying = false
@@ -347,6 +374,15 @@ final class PlayerModel {
         }
         center.previousTrackCommand.addTarget { @Sendable [weak self] _ in
             Task { @MainActor in self?.previous() }
+            return .success
+        }
+        // The heart on the lock screen and in Control Center, as other music apps have.
+        center.likeCommand.localizedTitle = "Mi piace"
+        center.likeCommand.localizedShortTitle = "Mi piace"
+        center.likeCommand.isEnabled = true
+        center.likeCommand.isActive = currentLiked
+        center.likeCommand.addTarget { @Sendable [weak self] _ in
+            Task { @MainActor in self?.onToggleLike() }
             return .success
         }
         center.changePlaybackPositionCommand.addTarget { @Sendable [weak self] event in

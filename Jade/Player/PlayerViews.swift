@@ -142,7 +142,11 @@ struct PlayerView: View {
             }
 
             scrubber.padding(.top, mode == .song ? 0 : 8)
-            controls.padding(.vertical, mode == .song ? 28 : 16)
+            controls.padding(.vertical, mode == .song ? 24 : 16)
+            if mode == .song {
+                // Lifts title, bar and controls a little off the bottom, to balance the screen.
+                Spacer(minLength: 8).frame(maxHeight: 44)
+            }
             bottomBar
         }
         .padding(.horizontal, 28)
@@ -245,11 +249,14 @@ struct PlayerView: View {
 
     private var controls: some View {
         let player = model.player
-        return HStack(spacing: 44) {
+        return HStack(spacing: 0) {
+            ShuffleButton()
+            Spacer(minLength: 8)
             Button { player.previous() } label: {
                 Image(systemName: "backward.fill").font(mode == .song ? .largeTitle : .title)
             }
             .accessibilityLabel("Precedente")
+            Spacer(minLength: 8)
             Button { player.togglePlayPause() } label: {
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: mode == .song ? 44 : 36))
@@ -257,11 +264,14 @@ struct PlayerView: View {
                     .frame(width: 64, height: 56)
             }
             .accessibilityLabel(player.isPlaying ? "Pausa" : "Riproduci")
+            Spacer(minLength: 8)
             Button { player.next() } label: {
                 Image(systemName: "forward.fill").font(mode == .song ? .largeTitle : .title)
             }
-            .disabled(!player.hasNext)
+            .disabled(!player.canGoNext)
             .accessibilityLabel("Successivo")
+            Spacer(minLength: 8)
+            RepeatButton()
         }
         .buttonStyle(.plain)
         .foregroundStyle(.white)
@@ -330,7 +340,6 @@ struct QueueContent: View {
                         Text("Prossimi brani").font(.title3.bold()).foregroundStyle(.white)
                         Spacer()
                         Text(Format.totalMinutes(Array(player.playQueue.upcoming))).foregroundStyle(.secondary)
-                        ShuffleButton()
                     }
                     if player.shuffleMode == .smart {
                         Label("Casuale intelligente: ogni tre brani uno consigliato dalla tua libreria. Scorri per toglierlo.",
@@ -364,18 +373,17 @@ struct ShuffleButton: View {
         } label: {
             ZStack(alignment: .topTrailing) {
                 Image(systemName: "shuffle")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(mode == .off ? Color.jade : Color.black)
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(mode == .off ? Color.clear : Color.jade))
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(mode == .off ? Color.white.opacity(0.55) : Color.jade)
                 if mode == .smart {
                     Image(systemName: "sparkle")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(Color.jade)
-                        .offset(x: 4, y: -4)
+                        .offset(x: 7, y: -7)
                 }
             }
             .frame(width: 44, height: 44)
+            .overlay(alignment: .bottom) { ActiveDot(visible: mode != .off) }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Self.label(mode))
@@ -388,6 +396,44 @@ struct ShuffleButton: View {
         case .on: "Casuale"
         case .smart: "Casuale intelligente"
         }
+    }
+}
+
+/// Repeat the whole queue → the song → off.
+struct RepeatButton: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let mode = model.player.repeatMode
+        Button {
+            model.player.cycleRepeat()
+        } label: {
+            Image(systemName: mode == .one ? "repeat.1" : "repeat")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(mode == .off ? Color.white.opacity(0.55) : Color.jade)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 44, height: 44)
+                .overlay(alignment: .bottom) { ActiveDot(visible: mode != .off) }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Self.label(mode))
+        .accessibilityHint("Tocca per cambiare")
+    }
+
+    static func label(_ mode: PlayerModel.RepeatMode) -> String {
+        switch mode {
+        case .off: "Ripeti disattivato"
+        case .all: "Ripeti tutto"
+        case .one: "Ripeti il brano"
+        }
+    }
+}
+
+/// The small dot under shuffle and repeat when they are on, as on Spotify.
+private struct ActiveDot: View {
+    let visible: Bool
+    var body: some View {
+        Circle().fill(Color.jade).frame(width: 4, height: 4).opacity(visible ? 1 : 0).offset(y: 2)
     }
 }
 
