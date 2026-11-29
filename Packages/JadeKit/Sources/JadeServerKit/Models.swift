@@ -6,7 +6,7 @@ public struct ServerHealth: Decodable, Sendable, Equatable {
     public let version: String
     public let jellyfin: String
     public let slskd: String
-    /// Where the server looks for copies (import folder, Soulseek…). Missing on servers before 1.1.
+    /// Where the server looks for copies (import folder and others). Missing on servers before 1.1.
     public let sources: [Source]?
 
     public struct Source: Decodable, Sendable, Equatable, Identifiable {
@@ -145,7 +145,7 @@ public struct SearchTracksResponse: Decodable, Sendable {
 /// One copy of the album found in one of the server's sources.
 public struct RequestCandidate: Decodable, Sendable, Identifiable, Hashable {
     public let id: Int
-    /// "import", "soulseek"… and its name for people. Missing on servers before 1.1.
+    /// The source id ("import"…) and its name for people. Missing on servers before 1.1.
     public let source: String?
     public let sourceName: String?
     public let username: String
