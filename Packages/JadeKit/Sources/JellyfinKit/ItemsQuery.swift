@@ -41,6 +41,17 @@ extension JellyfinClient {
 }
 
 extension JellyfinClient {
+    /// Tells Jellyfin that `userId` listened to an item at `date`: its play count goes up by one and
+    /// "last played" moves to `date`. Used for plays made in Jade, also those made offline and sent later.
+    public func markPlayed(userId: String, itemId: String, at date: Date) async throws {
+        _ = try await send(request("POST", "UserPlayedItems/\(itemId)", query: [
+            URLQueryItem(name: "userId", value: userId),
+            URLQueryItem(name: "datePlayed", value: JellyfinDate.format(date)),
+        ]))
+    }
+}
+
+extension JellyfinClient {
     /// The user's audio playlists (Jellyfin returns them all at once: there are never many).
     public func playlists(userId: String) async throws -> ItemsPage {
         try await get("Items", query: [

@@ -90,6 +90,11 @@ final class JadeServerModel {
         summary = value
     }
 
+    /// Sends finished plays to the server, signing in again if needed.
+    func sendPlays(_ plays: [PlayUpload]) async throws {
+        _ = try await perform { try await $0.sendPlays(plays) }
+    }
+
     /// Runs a call; if the server's access expired, signs in again with the Jellyfin session and retries once.
     func perform<T: Sendable>(_ call: (JadeServerClient) async throws -> T) async throws -> T {
         guard let client else { throw JadeServerError.unauthorized }

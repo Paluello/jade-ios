@@ -158,6 +158,25 @@ final class JadeServerClientTests: XCTestCase {
         XCTAssertEqual(search?.queryItems?.first { $0.name == "q" }?.value, "sigur rós")
     }
 
+    func testSendPlaysPostsAnArray() async throws {
+        let transport = ScriptedTransport { _ in (200, #"{"accepted":2}"#) }
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, token: "t", transport: transport)
+        let accepted = try await client.sendPlays([
+            PlayUpload(trackId: "t1", startedAt: Date(timeIntervalSince1970: 0), secondsPlayed: 200, durationSeconds: 210, skipped: false),
+            PlayUpload(trackId: "t2", startedAt: Date(timeIntervalSince1970: 60), secondsPlayed: 4, durationSeconds: nil, skipped: true),
+        ])
+        XCTAssertEqual(accepted, 2)
+        let request = try XCTUnwrap(transport.requests.first)
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertEqual(request.url?.path, "/api/v1/plays")
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [[String: Any]])
+        XCTAssertEqual(body.count, 2)
+        XCTAssertEqual(body[0]["trackId"] as? String, "t1")
+        XCTAssertEqual(body[0]["startedAt"] as? String, "1970-01-01T00:00:00Z")
+        XCTAssertEqual(body[0]["source"] as? String, "jade-ios")
+        XCTAssertEqual(body[1]["skipped"] as? Bool, true)
+    }
+
     func testEditionSummary() throws {
         let json = #"{"id":"e","title":"R","date":"2024-08-23","country":"GB","status":"Official","disambiguation":null,"formats":["CD"],"trackCount":11,"tracks":[]}"#
         let edition = try JSONDecoder().decode(Edition.self, from: Data(json.utf8))

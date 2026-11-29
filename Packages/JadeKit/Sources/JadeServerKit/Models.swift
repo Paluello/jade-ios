@@ -259,3 +259,22 @@ struct APIErrorBody: Decodable {
     }
     let error: Detail
 }
+
+/// One play sent to Jade-Server: which song, when, for how long, and whether it was skipped.
+public struct PlayUpload: Encodable, Sendable, Equatable {
+    public let trackId: String
+    public let startedAt: Date
+    public let secondsPlayed: Double
+    public let durationSeconds: Double?
+    public let skipped: Bool
+    public let source: String
+
+    public init(trackId: String, startedAt: Date, secondsPlayed: Double, durationSeconds: Double?, skipped: Bool, source: String = "jade-ios") {
+        self.trackId = trackId; self.startedAt = startedAt; self.secondsPlayed = secondsPlayed
+        self.durationSeconds = durationSeconds; self.skipped = skipped; self.source = source
+    }
+}
+
+struct PlaysAccepted: Decodable {
+    let accepted: Int
+}

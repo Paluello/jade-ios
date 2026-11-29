@@ -87,7 +87,8 @@ extension AppDatabase {
         }
     }
 
-    /// The artist's songs you listen to most: Jellyfin's play count plus plays in Jade, then liked songs.
+    /// The artist's songs you listen to most: Jellyfin's play count plus plays in Jade not yet sent to Jellyfin,
+    /// then liked songs.
     public func topTracks(ofArtist artistId: String, limit: Int) throws -> [TrackRecord] {
         let albumIds = try albums(ofArtist: artistId).map(\.id)
         let loose = try looseTracks(ofArtist: artistId).map(\.id)
@@ -101,7 +102,7 @@ extension AppDatabase {
             if !loose.isEmpty { conditions.append("track.id IN (\(looseMarks))") }
             return try TrackRecord.fetchAll(db, sql: """
                 SELECT track.* FROM track
-                LEFT JOIN (SELECT trackId, COUNT(*) AS n FROM play GROUP BY trackId) local ON local.trackId = track.id
+                LEFT JOIN (SELECT trackId, COUNT(*) AS n FROM play WHERE counted AND NOT sentToJellyfin GROUP BY trackId) local ON local.trackId = track.id
                 WHERE \(conditions.joined(separator: " OR "))
                 ORDER BY track.playCount + COALESCE(local.n, 0) DESC, track.isFavorite DESC, track.name
                 LIMIT ?
@@ -149,9 +150,6 @@ extension AppDatabase {
         }
     }
 
-    public func recordPlay(trackId: String, at date: Date = Date()) async throws {
-        try await writer.write { try $0.execute(sql: "INSERT INTO play (trackId, playedAt) VALUES (?, ?)", arguments: [trackId, date]) }
-    }
 
     public func randomTracks(limit: Int) throws -> [TrackRecord] {
         try writer.read { try TrackRecord.fetchAll($0, sql: "SELECT * FROM track ORDER BY RANDOM() LIMIT ?", arguments: [limit]) }

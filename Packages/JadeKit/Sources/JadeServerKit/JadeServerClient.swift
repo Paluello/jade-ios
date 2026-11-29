@@ -236,6 +236,17 @@ public struct JadeServerClient: Sendable {
         try await post("requests/\(id)/retry")
     }
 
+    /// Sends finished plays (`POST /plays`, at most 1,000 at a time). The server ignores ones it already has,
+    /// so sending the same play twice after a lost answer is harmless.
+    @discardableResult
+    public func sendPlays(_ plays: [PlayUpload]) async throws -> Int {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let body = try encoder.encode(plays)
+        let response: PlaysAccepted = try decode(try await send(try request("POST", "plays", body: body)))
+        return response.accepted
+    }
+
     public func cancel(id: Int) async throws -> AlbumRequest {
         try decode(try await send(try request("DELETE", "requests/\(id)")))
     }

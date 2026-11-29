@@ -43,6 +43,18 @@ final class PlaylistTests: XCTestCase {
         XCTAssertEqual(q["EnableUserData"], "true")
     }
 
+    func testMarkPlayedSendsDate() async throws {
+        let (c, transport) = client("{}")
+        try await c.markPlayed(userId: "u1", itemId: "t1", at: Date(timeIntervalSince1970: 1_764_400_000))
+        let request = try XCTUnwrap(transport.requests.first)
+        XCTAssertEqual(request.httpMethod, "POST")
+        let url = try XCTUnwrap(request.url)
+        XCTAssertEqual(url.path, "/UserPlayedItems/t1")
+        let q = query(url)
+        XCTAssertEqual(q["userId"], "u1")
+        XCTAssertEqual(q["datePlayed"], "2025-11-29T07:06:40Z")
+    }
+
     func testDownloadURL() {
         let session = JellyfinSession(baseURL: URL(string: "https://casa.it/jellyfin")!, serverId: "srv", userId: "u1", userName: "m", accessToken: "tok")
         let url = JellyfinURLs.download(session: session, itemId: "t1")
