@@ -92,7 +92,8 @@ final class LibrarySyncTests: XCTestCase {
         clock.now = first.addingTimeInterval(3600)
         try await sync.run(.delta)
         let deltaCalls = await source.calls.suffix(3)
-        XCTAssertEqual(deltaCalls.map(\.since), [first, first, first])
+        let expected = first.addingTimeInterval(-LibrarySync.deltaOverlap)
+        XCTAssertEqual(deltaCalls.map(\.since), [expected, expected, expected])
         XCTAssertEqual(try db.syncState().lastDeltaSync, first.addingTimeInterval(3600))
     }
 

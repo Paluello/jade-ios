@@ -49,6 +49,9 @@ public struct CatalogArtist: Decodable, Sendable, Identifiable, Hashable {
     public let name: String
     public let disambiguation: String?
     public let country: String?
+    public let imageUrl: String?
+
+    public var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
 }
 
 public struct CatalogTrack: Decodable, Sendable, Hashable {
@@ -102,7 +105,10 @@ public struct CatalogAlbumDetail: Decodable, Sendable, Hashable {
 public struct CatalogArtistDetail: Decodable, Sendable, Hashable {
     public let id: String
     public let name: String
+    public let imageUrl: String?
     public let albums: [CatalogAlbum]
+
+    public var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
 }
 
 public struct SearchAlbumsResponse: Decodable, Sendable {

@@ -107,8 +107,13 @@ struct RequestsView: View {
     private func load() async {
         guard model.jadeServer.isConnected else { isLoading = false; return }
         do {
+            let previous = Set(requests.filter { $0.status == .awaitingApproval }.map(\.id))
             requests = try await model.jadeServer.perform { try await $0.requests() }
             error = nil
+            // Something new arrived: fetch it from Jellyfin so "Apri e ascolta" works right away.
+            if !Set(requests.filter { $0.status == .awaitingApproval }.map(\.id)).isSubset(of: previous) {
+                model.syncInBackground()
+            }
         } catch {
             self.error = error.jadeServerMessage
         }
@@ -222,35 +227,22 @@ struct RequestDetailView: View {
                 }
             }
             .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+        }
 
-            LabeledContent("Stato", value: request.statusText)
-            if request.status == .downloading, let progress = request.progress {
-                ProgressView(value: progress).tint(Color.jade)
-            }
-            if let checks = request.checks {
-                if checks.tracksMatch == true && checks.durationsOk == true {
-                    checkRow("Brani e durate corrispondono all'edizione")
-                }
-                if checks.tagged == true { checkRow("Tag\(checks.cover == true ? " e copertina" : "") scritti") }
-                if checks.jellyfinRefreshed == true {
-                    checkRow("Già in Jellyfin")
-                } else if checks.jellyfinRefreshed == false {
-                    Label("Jellyfin non ha risposto: lo troverà alla prossima scansione", systemImage: "exclamationmark.circle")
-                        .font(.footnote).foregroundStyle(.orange)
-                }
+        Section {
+            RequestStatusCard(request: request)
+            if ![.failed, .cancelled, .rejected].contains(request.status) {
+                RequestSteps(request: request)
             }
             if let source = request.source {
-                LabeledContent("Copia", value: "\(source.folder) · \(source.username)")
-            }
-            if request.status == .failed, let message = request.errorMessage {
-                Text(message).font(.footnote).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Copia scaricata").font(.footnote).foregroundStyle(.secondary)
+                    Text(source.folder).font(.subheadline).lineLimit(2)
+                    Text("da \(source.username) · \(source.format.uppercased())").font(.footnote).foregroundStyle(.secondary)
+                }
             }
         }
-    }
-
-    private func checkRow(_ text: String) -> some View {
-        Label(text, systemImage: "checkmark.circle.fill").foregroundStyle(.primary).symbolRenderingMode(.multicolor)
-            .font(.subheadline)
     }
 
     @ViewBuilder
@@ -344,5 +336,173 @@ struct RequestDetailView: View {
                 self.error = error.jadeServerMessage
             }
         }
+    }
+}
+
+/// The big line on a request: an icon, what is happening, and one sentence of detail.
+struct RequestStatusCard: View {
+    let request: AlbumRequest
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(tint == Color.jade ? Color.black : Color.white)
+                    .frame(width: 40, height: 40)
+                    .background(tint, in: Circle())
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.headline)
+                    if let detail {
+                        Text(detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 0)
+                if request.isWorking { ProgressView() }
+            }
+            if request.status == .downloading, let progress = request.progress {
+                ProgressView(value: progress).tint(Color.jade)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var when: String { AlbumRequest.relative(request.finishedDate) }
+
+    private var title: String {
+        switch request.status {
+        case .queued: "In coda"
+        case .searching: "Cerco su Soulseek"
+        case .needsPick: "Scegli tu la copia"
+        case .downloading: "Download in corso"
+        case .verifying: "Controllo i file"
+        case .importing: "Lo metto in libreria"
+        case .refreshing: "Aggiorno Jellyfin"
+        case .awaitingApproval: "Da controllare"
+        case .approved: "Approvato"
+        case .rejected: "Scartato"
+        case .failed: AlbumRequest.failureText(request.errorCode)
+        case .cancelled: "Annullato"
+        case .unknown: request.state
+        }
+    }
+
+    private var detail: String? {
+        switch request.status {
+        case .queued: return "Parte appena si libera un posto: ne scarico due alla volta."
+        case .searching: return "Di solito ci vuole meno di un minuto."
+        case .needsPick: return "Nessuna copia era sicuramente giusta. Scegline una qui sotto."
+        case .downloading:
+            if let detail = request.stepDetail, detail.hasPrefix("downloading:") {
+                let counts = detail.dropFirst("downloading:".count).split(separator: "/")
+                if counts.count == 2 { return "\(counts[0]) di \(counts[1]) brani arrivati." }
+            }
+            return "Aspetto che chi lo condivide inizi a mandarlo."
+        case .verifying: return "Brani, durate e formato."
+        case .importing: return "Scrivo i tag e la copertina."
+        case .refreshing: return "Gli chiedo di leggere la cartella nuova."
+        case .awaitingApproval: return "Arrivato \(when). Ascoltalo e dimmi se va bene."
+        case .approved: return "\(when.prefix(1).uppercased() + when.dropFirst()). Resta nella tua libreria."
+        case .rejected:
+            let reason = request.rejectReason.map { " Motivo: \($0)." } ?? ""
+            return "\(when.prefix(1).uppercased() + when.dropFirst()).\(reason) È nel cestino del server per 30 giorni."
+        case .failed: return request.errorMessage
+        case .cancelled, .unknown: return nil
+        }
+    }
+
+    private var symbol: String {
+        switch request.status {
+        case .queued: "clock"
+        case .searching: "magnifyingglass"
+        case .needsPick: "hand.point.up.left.fill"
+        case .downloading: "arrow.down"
+        case .verifying, .importing, .refreshing: "gearshape.fill"
+        case .awaitingApproval: "ear.fill"
+        case .approved: "checkmark"
+        case .rejected, .cancelled: "xmark"
+        case .failed: "exclamationmark"
+        case .unknown: "questionmark"
+        }
+    }
+
+    private var tint: Color {
+        switch request.status {
+        case .approved: .green
+        case .rejected, .cancelled: .gray
+        case .failed: .orange
+        default: Color.jade
+        }
+    }
+}
+
+/// The road from request to library, one line per step: done, in progress, or still to come.
+struct RequestSteps: View {
+    let request: AlbumRequest
+
+    private var reached: Int {
+        switch request.status {
+        case .queued, .unknown: 0
+        case .searching, .needsPick: 1
+        case .downloading: 2
+        case .verifying: 3
+        case .importing, .refreshing: 4
+        case .awaitingApproval: 5
+        case .approved: 6
+        case .rejected, .failed, .cancelled: 0
+        }
+    }
+
+    var body: some View {
+        let checks = request.checks
+        VStack(alignment: .leading, spacing: 0) {
+            step(0, "Trovato su Soulseek", nil)
+            step(1, "Scaricato", nil)
+            step(2, "File controllati",
+                 checks?.tracksMatch == true && checks?.durationsOk == true ? "Brani e durate corrispondono all'edizione" : nil)
+            step(3, "Messo in libreria",
+                 checks?.jellyfinRefreshed == false ? "Jellyfin non ha risposto: lo troverà alla prossima scansione"
+                     : checks?.tagged == true ? "Tag\(checks?.cover == true ? " e copertina" : "") scritti" : nil)
+            step(4, "Approvato da te", nil, last: true)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func step(_ index: Int, _ title: String, _ note: String?, last: Bool = false) -> some View {
+        let done = reached > index + 1 || (index == 4 && reached == 6)
+        let current = !done && reached == index + 1
+        return HStack(alignment: .top, spacing: 12) {
+            VStack(spacing: 0) {
+                ZStack {
+                    Circle()
+                        .fill(done ? Color.jade : Color.clear)
+                        .overlay(Circle().strokeBorder(done || current ? Color.jade : Color.secondary.opacity(0.4), lineWidth: 2))
+                        .frame(width: 20, height: 20)
+                    if done {
+                        Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.black)
+                    } else if current {
+                        Circle().fill(Color.jade).frame(width: 8, height: 8)
+                    }
+                }
+                if !last {
+                    Rectangle()
+                        .fill(done ? Color.jade : Color.secondary.opacity(0.3))
+                        .frame(width: 2)
+                        .frame(minHeight: 18)
+                }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(current ? .semibold : .regular))
+                    .foregroundStyle(done || current ? Color.primary : Color.secondary)
+                if let note {
+                    Text(note).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.bottom, last ? 0 : 10)
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(done ? "Fatto" : current ? "In corso" : "Da fare")
     }
 }

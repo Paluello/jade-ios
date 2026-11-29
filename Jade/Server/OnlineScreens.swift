@@ -116,10 +116,13 @@ struct OnlineSearchView: View {
                     Section("Artisti") {
                         ForEach(artists) { artist in
                             NavigationLink(value: CatalogArtistRoute(id: artist.id, name: artist.name)) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(artist.name)
-                                    if let detail = [artist.disambiguation, artist.country].compactMap({ $0 }).first {
-                                        Text(detail).font(.footnote).foregroundStyle(.secondary)
+                                HStack(spacing: 12) {
+                                    RemoteCover(url: artist.imageURL, seed: artist.id, cornerRadius: 22).frame(width: 44)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(artist.name)
+                                        if let detail = [artist.disambiguation, artist.country].compactMap({ $0 }).first {
+                                            Text(detail).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                                        }
                                     }
                                 }
                             }
@@ -294,6 +297,7 @@ struct OnlineArtistView: View {
     @Environment(AppModel.self) private var model
     let route: CatalogArtistRoute
     @State private var albums: [CatalogAlbum] = []
+    @State private var photo: URL?
     @State private var isLoading = true
     @State private var error: String?
     @State private var confirmsAll = false
@@ -316,6 +320,17 @@ struct OnlineArtistView: View {
                 ContentUnavailableView("Artista non disponibile", systemImage: "exclamationmark.triangle", description: Text(error))
             }
             if !isLoading, !albums.isEmpty {
+                VStack(spacing: 10) {
+                    RemoteCover(url: photo, seed: route.id, cornerRadius: 70).frame(width: 140)
+                    Text(route.name).font(.title2.bold()).multilineTextAlignment(.center)
+                    let owned = albums.filter { $0.inLibrary == true }.count
+                    if owned > 0 {
+                        Text("Ne hai già \(owned) in libreria").font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .listRowSeparator(.hidden)
+                .padding(.vertical, 8)
                 Section {
                     if let progress {
                         HStack {
@@ -354,7 +369,7 @@ struct OnlineArtistView: View {
                             }
                             Spacer()
                             if album.inLibrary == true {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.secondary).accessibilityLabel("In libreria")
+                                Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(Color.jade).accessibilityLabel("In libreria")
                             } else if album.isRequested || requested.contains(album.id) {
                                 Image(systemName: "clock").foregroundStyle(Color.jade).accessibilityLabel("Richiesto")
                             }
@@ -365,6 +380,7 @@ struct OnlineArtistView: View {
         }
         .listStyle(.plain)
         .navigationTitle(route.name)
+        .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Richiedere \(missingStudioAlbums.count) album di \(route.name)?",
                             isPresented: $confirmsAll, titleVisibility: .visible) {
             Button("Richiedi tutti") { Task { await requestAll() } }
@@ -374,7 +390,9 @@ struct OnlineArtistView: View {
         .task {
             defer { isLoading = false }
             do {
-                albums = try await model.jadeServer.perform { try await $0.artist(id: route.id) }.albums
+                let detail = try await model.jadeServer.perform { try await $0.artist(id: route.id) }
+                albums = detail.albums
+                photo = detail.imageURL
             } catch {
                 self.error = error.jadeServerMessage
             }
