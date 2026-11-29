@@ -119,6 +119,21 @@ public struct SearchArtistsResponse: Decodable, Sendable {
     public let artists: [CatalogArtist]
 }
 
+/// A song from the catalog, with the album it comes from (the one to request).
+public struct CatalogSong: Decodable, Sendable, Identifiable, Hashable {
+    public let id: String
+    public let title: String
+    public let artist: String
+    public let lengthMs: Int?
+    public let album: CatalogAlbum
+
+    public var durationSeconds: Double? { lengthMs.map { Double($0) / 1000 } }
+}
+
+public struct SearchTracksResponse: Decodable, Sendable {
+    public let tracks: [CatalogSong]
+}
+
 /// One copy found on Soulseek.
 public struct RequestCandidate: Decodable, Sendable, Identifiable, Hashable {
     public let id: Int

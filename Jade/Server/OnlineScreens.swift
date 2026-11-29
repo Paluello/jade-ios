@@ -43,7 +43,7 @@ struct OnlineSearchButton: View {
                     .background(Color.jade, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Cerca online").font(.headline).foregroundStyle(.primary)
-                    Text("Artisti e album da richiedere a Jade-Server")
+                    Text("Artisti, album e brani da richiedere")
                         .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -98,6 +98,7 @@ struct OnlineSearchView: View {
     let query: String
     @State private var albums: [CatalogAlbum] = []
     @State private var artists: [CatalogArtist] = []
+    @State private var songs: [CatalogSong] = []
     @State private var isLoading = true
     @State private var error: String?
     @State private var sending: Set<String> = []
@@ -109,7 +110,7 @@ struct OnlineSearchView: View {
                 HStack { Spacer(); ProgressView(); Spacer() }.listRowSeparator(.hidden)
             } else if let error {
                 ContentUnavailableView("Ricerca non riuscita", systemImage: "exclamationmark.triangle", description: Text(error))
-            } else if albums.isEmpty && artists.isEmpty {
+            } else if albums.isEmpty && artists.isEmpty && songs.isEmpty {
                 ContentUnavailableView.search(text: query)
             } else {
                 if !artists.isEmpty {
@@ -123,6 +124,28 @@ struct OnlineSearchView: View {
                                         if let detail = [artist.disambiguation, artist.country].compactMap({ $0 }).first {
                                             Text(detail).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                                         }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if !songs.isEmpty {
+                    Section("Brani") {
+                        ForEach(songs.prefix(6)) { song in
+                            NavigationLink(value: CatalogAlbumRoute(id: song.album.id, title: song.album.title)) {
+                                HStack(spacing: 12) {
+                                    RemoteCover(url: song.album.coverURL, seed: song.album.id, cornerRadius: 6).frame(width: 44)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(song.title).lineLimit(1)
+                                        Text("\(song.artist) · \(song.album.title)")
+                                            .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                                    }
+                                    Spacer(minLength: 8)
+                                    if song.album.inLibrary == true {
+                                        Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.jade).accessibilityLabel("Album in libreria")
+                                    } else if song.album.isRequested {
+                                        Image(systemName: "clock").foregroundStyle(Color.jade).accessibilityLabel("Album richiesto")
                                     }
                                 }
                             }
@@ -165,6 +188,8 @@ struct OnlineSearchView: View {
         do {
             artists = Array(((try? await model.jadeServer.perform { try await $0.searchArtists(query) }) ?? []).prefix(4))
             albums = try await model.jadeServer.perform { try await $0.searchAlbums(query) }
+            isLoading = false
+            songs = (try? await model.jadeServer.perform { try await $0.searchSongs(query) }) ?? []
             error = nil
         } catch {
             self.error = error.jadeServerMessage

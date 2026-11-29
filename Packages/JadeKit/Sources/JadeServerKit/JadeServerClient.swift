@@ -184,6 +184,13 @@ public struct JadeServerClient: Sendable {
         return response.artists
     }
 
+    public func searchSongs(_ query: String) async throws -> [CatalogSong] {
+        let response: SearchTracksResponse = try await get("catalog/search", query: [
+            URLQueryItem(name: "q", value: query), URLQueryItem(name: "type", value: "track"),
+        ])
+        return response.tracks
+    }
+
     public func artist(id: String) async throws -> CatalogArtistDetail {
         try await get("catalog/artists/\(id)")
     }
