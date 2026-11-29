@@ -62,6 +62,15 @@ public actor LibrarySync {
         return now().timeIntervalSince(lastFull) > Self.fullSyncInterval ? .full : .delta
     }
 
+    /// Like `recommendedKind`, but a delta becomes a full sync when Jellyfin has a different number of
+    /// albums than the device: a delta trusts Jellyfin's "last saved" dates, and some servers miss new albums.
+    public func checkedKind() async throws -> SyncKind {
+        let kind = try recommendedKind()
+        guard kind == .delta else { return kind }
+        let remote = try await source.page(kind: .album, startIndex: 0, limit: 1, since: nil).totalRecordCount
+        return remote == (try db.albumCount()) ? .delta : .full
+    }
+
     public func run(_ requested: SyncKind) async throws {
         var state = try db.syncState()
         let kind: SyncKind = (requested == .delta && state.lastFullSync == nil) ? .full : requested

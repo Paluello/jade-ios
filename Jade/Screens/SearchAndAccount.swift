@@ -165,7 +165,7 @@ struct AccountView: View {
 
             Section {
                 Button {
-                    model.syncInBackground()
+                    model.syncInBackground(full: true)
                 } label: {
                     HStack {
                         Label("Aggiorna libreria", systemImage: "arrow.clockwise")
