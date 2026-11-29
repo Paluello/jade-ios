@@ -90,6 +90,24 @@ final class JadeServerModel {
         summary = value
     }
 
+    // MARK: - Suggestions
+
+    func forYou(limit: Int = 40) async throws -> SuggestionList { try await perform { try await $0.forYou(limit: limit) } }
+    func rediscover(limit: Int = 20) async throws -> SuggestionList { try await perform { try await $0.rediscover(limit: limit) } }
+    func radio(trackId: String? = nil, albumId: String? = nil, artist: String? = nil) async throws -> SuggestionList {
+        try await perform { try await $0.radio(trackId: trackId, albumId: albumId, artist: artist) }
+    }
+    func hide(kind: String, key: String, label: String) async throws {
+        _ = try await perform { try await $0.hide(kind: kind, key: key, label: label); return true }
+    }
+    func unhide(_ item: HiddenSuggestion) async throws {
+        _ = try await perform { try await $0.unhide(kind: item.kind, key: item.key); return true }
+    }
+    func hidden() async throws -> [HiddenSuggestion] { try await perform { try await $0.hidden() } }
+    func libraryHealth() async throws -> LibraryHealth { try await perform { try await $0.libraryHealth() } }
+    func playsSummary() async throws -> PlaysSummary { try await perform { try await $0.playsSummary() } }
+    func indexLibrary() async throws { _ = try await perform { try await $0.indexLibrary(); return true } }
+
     /// Sends finished plays to the server, signing in again if needed.
     func sendPlays(_ plays: [PlayUpload]) async throws {
         _ = try await perform { try await $0.sendPlays(plays) }
@@ -136,6 +154,8 @@ extension JadeServerError {
         "invalid_state": "Questa azione non è più possibile: la richiesta è cambiata nel frattempo.",
         "unknown_candidate": "Questa copia non è più disponibile.",
         "busy": "L'album si sta spostando nella libreria, riprova tra un momento.",
+        "admin_only": "Solo un amministratore di Jellyfin può farlo.",
+        "no_seed": "Scegli un brano, un album o un artista.",
     ]
 }
 

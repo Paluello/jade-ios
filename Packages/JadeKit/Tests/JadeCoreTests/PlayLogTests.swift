@@ -69,6 +69,12 @@ final class PlayLogTests: XCTestCase {
         XCTAssertEqual(server.batches.count, 1)
     }
 
+    func testTracksByIdKeepOrder() async throws {
+        let db = try await seeded()
+        XCTAssertEqual(try db.tracks(ids: ["t2", "missing", "t1"]).map(\.id), ["t2", "t1"])
+        XCTAssertEqual(try db.tracks(ids: []), [])
+    }
+
     func testReporterKeepsPlaysWhenOffline() async throws {
         let db = try await seeded()
         try await db.recordPlay(trackId: "t1")

@@ -41,6 +41,16 @@ extension JellyfinClient {
 }
 
 extension JellyfinClient {
+    /// Jellyfin's own "Instant Mix" from a song, album or artist (songs of the same genres).
+    /// The radio used when Jade-Server is not there.
+    public func instantMix(userId: String, itemId: String, limit: Int = 100) async throws -> ItemsPage {
+        try await get("Items/\(itemId)/InstantMix", query: [
+            URLQueryItem(name: "userId", value: userId),
+            URLQueryItem(name: "Limit", value: String(limit)),
+            URLQueryItem(name: "EnableImages", value: "false"),
+        ])
+    }
+
     /// Tells Jellyfin that `userId` listened to an item at `date`: its play count goes up by one and
     /// "last played" moves to `date`. Used for plays made in Jade, also those made offline and sent later.
     public func markPlayed(userId: String, itemId: String, at date: Date) async throws {

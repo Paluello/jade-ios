@@ -302,6 +302,49 @@ final class AppModel {
         }
     }
 
+    enum RadioSeed {
+        case track(TrackRecord)
+        case album(AlbumRecord)
+        case artist(ArtistRecord)
+    }
+
+    /// Plays a radio from a song, album or artist: Jade-Server's when connected (nearby artists, your
+    /// taste), otherwise Jellyfin's Instant Mix (same genres). False when neither gives anything to play.
+    @discardableResult
+    func startRadio(_ seed: RadioSeed) async -> Bool {
+        guard let session, let database, !isOffline else { return false }
+        var tracks: [TrackRecord] = []
+        if jadeServer.isConnected {
+            let list: SuggestionList?
+            switch seed {
+            case .track(let track): list = try? await jadeServer.radio(trackId: track.id)
+            case .album(let album): list = try? await jadeServer.radio(albumId: album.id)
+            case .artist(let artist): list = try? await jadeServer.radio(artist: artist.name)
+            }
+            tracks = (try? database.tracks(ids: list?.tracks.map(\.trackId) ?? [])) ?? []
+        }
+        if tracks.count < 5 {
+            let itemId: String
+            switch seed {
+            case .track(let track): itemId = track.id
+            case .album(let album): itemId = album.id
+            case .artist(let artist): itemId = artist.id
+            }
+            let client = JellyfinClient(session: session, identity: identity, transport: transport)
+            if let page = try? await client.instantMix(userId: session.userId, itemId: itemId) {
+                var mix = (try? database.tracks(ids: page.items.map(\.id))) ?? []
+                if case .track(let track) = seed {
+                    mix.removeAll { $0.id == track.id }
+                    mix.insert(track, at: 0)
+                }
+                if mix.count > tracks.count { tracks = mix }
+            }
+        }
+        guard !tracks.isEmpty else { return false }
+        play(tracks)
+        return true
+    }
+
     @ObservationIgnored private var reportTask: Task<Void, Never>?
     @ObservationIgnored private var reportAgain = false
 

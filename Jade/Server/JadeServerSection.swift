@@ -63,6 +63,11 @@ struct JadeServerSection: View {
         } else {
             statusRow("Server", ok: false)
         }
+        NavigationLink {
+            SuggestionSettingsView()
+        } label: {
+            Label("Suggerimenti", systemImage: "sparkles")
+        }
         Button("Scollega", role: .destructive) { confirmsDisconnect = true }
     }
 

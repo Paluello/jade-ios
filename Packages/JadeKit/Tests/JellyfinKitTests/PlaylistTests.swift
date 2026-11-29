@@ -55,6 +55,16 @@ final class PlaylistTests: XCTestCase {
         XCTAssertEqual(q["datePlayed"], "2025-11-29T07:06:40Z")
     }
 
+    func testInstantMixQuery() async throws {
+        let (c, transport) = client(#"{"Items":[{"Id":"t7","Name":"A","Type":"Audio"}],"TotalRecordCount":1,"StartIndex":0}"#)
+        let page = try await c.instantMix(userId: "u1", itemId: "al1", limit: 50)
+        XCTAssertEqual(page.items.map(\.id), ["t7"])
+        let url = try XCTUnwrap(transport.requests.first?.url)
+        XCTAssertEqual(url.path, "/Items/al1/InstantMix")
+        XCTAssertEqual(query(url)["Limit"], "50")
+        XCTAssertEqual(query(url)["userId"], "u1")
+    }
+
     func testDownloadURL() {
         let session = JellyfinSession(baseURL: URL(string: "https://casa.it/jellyfin")!, serverId: "srv", userId: "u1", userName: "m", accessToken: "tok")
         let url = JellyfinURLs.download(session: session, itemId: "t1")

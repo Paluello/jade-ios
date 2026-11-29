@@ -52,6 +52,11 @@ struct AlbumDetailView: View {
                 Menu {
                     Button("Riproduci dopo", systemImage: "text.line.first.and.arrowtriangle.forward") { model.playNext(tracks) }
                     Button("Aggiungi in coda", systemImage: "text.line.last.and.arrowtriangle.forward") { model.addToQueue(tracks) }
+                    if !model.isOffline {
+                        Button("Avvia radio", systemImage: "dot.radiowaves.left.and.right") {
+                            Task { await model.startRadio(.album(album)) }
+                        }
+                    }
                 } label: {
                     Label("Altro", systemImage: "ellipsis")
                 }
@@ -205,6 +210,16 @@ struct ArtistDetailView: View {
                             .font(.subheadline).foregroundStyle(.white.opacity(0.75))
                     }
                     Spacer(minLength: 12)
+                    if !model.isOffline {
+                        Button {
+                            Task { await model.startRadio(.artist(artist)) }
+                        } label: {
+                            Image(systemName: "dot.radiowaves.left.and.right").font(.title3.weight(.semibold)).foregroundStyle(.white)
+                                .frame(width: 48, height: 48)
+                        }
+                        .buttonStyle(.glass)
+                        .accessibilityLabel("Avvia radio")
+                    }
                     Button {
                         Task { await playAll(shuffled: true) }
                     } label: {

@@ -122,6 +122,14 @@ extension AppDatabase {
         }
     }
 
+    /// Songs by id, in the order given; ids not in the library are left out.
+    public func tracks(ids: [String]) throws -> [TrackRecord] {
+        guard !ids.isEmpty else { return [] }
+        let found = try writer.read { db in try TrackRecord.filter(ids.contains(Column("id"))).fetchAll(db) }
+        let byId = Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return ids.compactMap { byId[$0] }
+    }
+
     /// A finished play that counts, in one step (demo library and tests).
     public func recordPlay(trackId: String, at date: Date = Date(), secondsPlayed: Double = 240) async throws {
         try await writer.write { db in
