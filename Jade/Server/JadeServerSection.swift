@@ -90,7 +90,7 @@ struct JadeServerSection: View {
         }
 
         if showsAddressField || server.discovery == .notFound {
-            TextField("Indirizzo, per esempio 192.168.1.10:8080", text: $address)
+            TextField("Indirizzo, per esempio 192.168.1.10:8484", text: $address)
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()

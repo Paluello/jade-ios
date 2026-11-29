@@ -41,14 +41,14 @@ let requestJSON = """
 """
 
 final class JadeServerClientTests: XCTestCase {
-    func testGuessesUseJellyfinHostOnPort8080() {
+    func testGuessesUseJellyfinHostOnPort8484() {
         let urls = JadeServerClient.guesses(nearJellyfin: URL(string: "https://music.casa.it:8920/jellyfin")!)
-        XCTAssertEqual(urls.map(\.absoluteString), ["http://music.casa.it:8080", "https://music.casa.it:8080"])
+        XCTAssertEqual(urls.map(\.absoluteString), ["http://music.casa.it:8484", "https://music.casa.it:8484"])
     }
 
-    func testTypedAddressTriesPort8080AndHttpFirst() throws {
+    func testTypedAddressTriesPort8484AndHttpFirst() throws {
         let urls = try JadeServerClient.candidates(from: "192.168.1.5")
-        XCTAssertEqual(urls.first?.absoluteString, "http://192.168.1.5:8080")
+        XCTAssertEqual(urls.first?.absoluteString, "http://192.168.1.5:8484")
         XCTAssertTrue(urls.map(\.absoluteString).contains("http://192.168.1.5"))
         let explicit = try JadeServerClient.candidates(from: "http://nas.local:9000")
         XCTAssertEqual(explicit.map(\.absoluteString), ["http://nas.local:9000"])
@@ -60,16 +60,16 @@ final class JadeServerClientTests: XCTestCase {
             if request.url?.scheme == "http" { return (200, #"{"ServerName":"Jellyfin"}"#) }
             return (200, healthJSON)
         }
-        let urls = [URL(string: "http://nas:8080")!, URL(string: "https://nas:8080")!]
+        let urls = [URL(string: "http://nas:8484")!, URL(string: "https://nas:8484")!]
         let found = await JadeServerClient.find(among: urls, transport: transport)
-        XCTAssertEqual(found?.0.absoluteString, "https://nas:8080")
+        XCTAssertEqual(found?.0.absoluteString, "https://nas:8484")
         XCTAssertEqual(found?.1.jellyfinOK, true)
         XCTAssertEqual(found?.1.slskdOK, false)
     }
 
     func testFindReturnsNilWhenNothingAnswers() async {
         let transport = ScriptedTransport { _ in throw Down() }
-        let found = await JadeServerClient.find(among: [URL(string: "http://nas:8080")!], transport: transport)
+        let found = await JadeServerClient.find(among: [URL(string: "http://nas:8484")!], transport: transport)
         XCTAssertNil(found)
     }
 
@@ -77,12 +77,12 @@ final class JadeServerClientTests: XCTestCase {
         let transport = ScriptedTransport { _ in
             (200, #"{"token":"srv-token","user":{"id":"u1","name":"Mattia","isAdmin":true}}"#)
         }
-        let client = JadeServerClient(baseURL: URL(string: "http://nas:8080")!, transport: transport)
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, transport: transport)
         let link = try await client.signIn(jellyfinToken: "jf-token")
         XCTAssertEqual(link.token, "srv-token")
         XCTAssertEqual(link.user.name, "Mattia")
         let sent = transport.requests[0]
-        XCTAssertEqual(sent.url?.absoluteString, "http://nas:8080/api/v1/auth/jellyfin")
+        XCTAssertEqual(sent.url?.absoluteString, "http://nas:8484/api/v1/auth/jellyfin")
         XCTAssertEqual(sent.httpMethod, "POST")
         let body = try JSONSerialization.jsonObject(with: sent.httpBody ?? Data()) as? [String: String]
         XCTAssertEqual(body?["token"], "jf-token")
@@ -90,7 +90,7 @@ final class JadeServerClientTests: XCTestCase {
 
     func testRequestsCarryBearerTokenAndDecode() async throws {
         let transport = ScriptedTransport { _ in (200, "{\"requests\":[\(requestJSON)]}") }
-        let client = JadeServerClient(baseURL: URL(string: "http://nas:8080")!, token: "srv", transport: transport)
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, token: "srv", transport: transport)
         let list = try await client.requests()
         XCTAssertEqual(transport.requests[0].value(forHTTPHeaderField: "Authorization"), "Bearer srv")
         XCTAssertEqual(list.first?.status, .awaitingApproval)
@@ -101,7 +101,7 @@ final class JadeServerClientTests: XCTestCase {
 
     func testExpiredTokenIsUnauthorized() async {
         let transport = ScriptedTransport { _ in (401, #"{"error":{"code":"invalid_token","message":"expired"}}"#) }
-        let client = JadeServerClient(baseURL: URL(string: "http://nas:8080")!, token: "old", transport: transport)
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, token: "old", transport: transport)
         do {
             _ = try await client.summary()
             XCTFail("expected unauthorized")
@@ -112,7 +112,7 @@ final class JadeServerClientTests: XCTestCase {
 
     func testAPIErrorsKeepCodeAndMessage() async {
         let transport = ScriptedTransport { _ in (409, #"{"error":{"code":"invalid_state","message":"nope"}}"#) }
-        let client = JadeServerClient(baseURL: URL(string: "http://nas:8080")!, token: "t", transport: transport)
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, token: "t", transport: transport)
         do {
             _ = try await client.approve(id: 1)
             XCTFail("expected api error")
@@ -126,7 +126,7 @@ final class JadeServerClientTests: XCTestCase {
             if request.url?.path.hasSuffix("search") == true { return (200, #"{"albums":[]}"#) }
             return (200, requestJSON)
         }
-        let client = JadeServerClient(baseURL: URL(string: "http://nas:8080")!, token: "t", transport: transport)
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, token: "t", transport: transport)
         _ = try await client.reject(id: 7, reason: "copia sbagliata", tryAnother: true)
         _ = try await client.searchAlbums("sigur rós")
         let reject = transport.requests[0]

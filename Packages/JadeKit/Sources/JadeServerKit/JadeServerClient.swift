@@ -31,7 +31,7 @@ public struct JadeServerLink: Codable, Sendable, Equatable {
 
 /// Client for the Jade-Server API (`/api/v1`).
 public struct JadeServerClient: Sendable {
-    public static let defaultPort = 8080
+    public static let defaultPort = 8484
 
     public let baseURL: URL
     public let token: String?
@@ -51,7 +51,7 @@ public struct JadeServerClient: Sendable {
 
     // MARK: - Finding the server
 
-    /// Where Jade-Server probably is: the same machine as Jellyfin, port 8080.
+    /// Where Jade-Server probably is: the same machine as Jellyfin, port 8484.
     public static func guesses(nearJellyfin jellyfinURL: URL) -> [URL] {
         guard let host = jellyfinURL.host(), !host.isEmpty else { return [] }
         var urls: [URL] = []
@@ -65,7 +65,7 @@ public struct JadeServerClient: Sendable {
         return urls
     }
 
-    /// Base URLs to try for what the person typed. Without a port, 8080 is tried after the plain address.
+    /// Base URLs to try for what the person typed. Without a port, 8484 is tried after the plain address.
     public static func candidates(from input: String) throws -> [URL] {
         let parsed: [URL]
         do {

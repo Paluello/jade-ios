@@ -39,7 +39,7 @@ final class JadeServerModel {
         link.map { JadeServerClient(link: $0, transport: transport) }
     }
 
-    /// Looks for Jade-Server on the same machine as Jellyfin (port 8080).
+    /// Looks for Jade-Server on the same machine as Jellyfin (port 8484).
     func discover() async {
         guard !isConnected, let jellyfin = jellyfinSession()?.baseURL else { return }
         discovery = .searching
