@@ -25,6 +25,17 @@ final class PlayerModel {
     var current: TrackRecord? { playQueue.current }
     var hasNext: Bool { playQueue.hasNext }
 
+    /// Shuffle, like Spotify: off, on, or smart (on, plus a suggested song from your library every
+    /// few songs). Kept between launches.
+    enum ShuffleMode: String { case off, on, smart }
+    private(set) var shuffleMode = ShuffleMode(rawValue: UserDefaults.standard.string(forKey: "jade.shuffle") ?? "") ?? .off
+    /// Songs smart shuffle added to the queue, shown as "Consigliato".
+    private(set) var suggestedIds: Set<String> = []
+    /// Smart shuffle wants more suggestions (AppModel asks Jade-Server or Jellyfin and calls `insertSuggestions`).
+    @ObservationIgnored var onNeedSuggestions: @MainActor () -> Void = {}
+    /// The songs after the current one in their order before shuffling, to go back to it.
+    @ObservationIgnored private var unshuffled: [TrackRecord] = []
+
     @ObservationIgnored private let player = AVPlayer()
     @ObservationIgnored private var session: JellyfinSession?
     @ObservationIgnored private var deviceId = ""
@@ -63,11 +74,68 @@ final class PlayerModel {
         configureRemoteCommands()
     }
 
+    /// With shuffle on, the chosen song plays first and the others follow in random order.
     func play(_ tracks: [TrackRecord], startAt start: Int) {
         guard !tracks.isEmpty else { return }
-        playQueue = PlayQueue(items: tracks, index: start)
+        let first = min(max(start, 0), tracks.count - 1)
+        suggestedIds = []
+        if shuffleMode == .off {
+            unshuffled = []
+            playQueue = PlayQueue(items: tracks, index: first)
+        } else {
+            var rest = tracks
+            let chosen = rest.remove(at: first)
+            unshuffled = rest
+            playQueue = PlayQueue(items: [chosen] + rest.shuffled(), index: 0)
+        }
         loadCurrent(autoplay: true)
     }
+
+    /// Off → on → smart → off. Smart only when suggestions can be had (online).
+    func cycleShuffle(smartAvailable: Bool) {
+        switch shuffleMode {
+        case .off: setShuffle(.on)
+        case .on: setShuffle(smartAvailable ? .smart : .off)
+        case .smart: setShuffle(.off)
+        }
+    }
+
+    func setShuffle(_ mode: ShuffleMode) {
+        let old = shuffleMode
+        guard mode != old else { return }
+        shuffleMode = mode
+        UserDefaults.standard.set(mode.rawValue, forKey: "jade.shuffle")
+        if old == .off {
+            unshuffled = Array(playQueue.upcoming)
+            playQueue.replaceUpcoming(unshuffled.shuffled())
+        }
+        if old == .smart {
+            playQueue.replaceUpcoming(playQueue.upcoming.filter { !suggestedIds.contains($0.id) })
+            suggestedIds = current.map { suggestedIds.contains($0.id) ? [$0.id] : [] } ?? []
+        }
+        if mode == .off {
+            playQueue.replaceUpcoming(SmartShuffle.restoreOrder(Array(playQueue.upcoming), original: unshuffled, id: \.id))
+            unshuffled = []
+        }
+        if mode == .smart { onNeedSuggestions() }
+    }
+
+    /// Smart shuffle: one suggestion every 3 songs after the last one added; at the end of the queue they
+    /// follow one another, so the music goes on. Songs already in the queue are left out.
+    func insertSuggestions(_ tracks: [TrackRecord]) {
+        guard shuffleMode == .smart, current != nil else { return }
+        var seen = Set(queue.map(\.id))
+        let fresh = tracks.filter { seen.insert($0.id).inserted }
+        guard !fresh.isEmpty else { return }
+        let upcoming = Array(playQueue.upcoming)
+        let head = upcoming.lastIndex { suggestedIds.contains($0.id) }.map { $0 + 1 } ?? 0
+        let tail = Array(upcoming[head...])
+        let batch = Array(fresh.prefix(max(3, tail.count / 3)))
+        playQueue.replaceUpcoming(Array(upcoming[..<head]) + SmartShuffle.interleave(tail, with: batch, every: 3))
+        suggestedIds.formUnion(batch.map(\.id))
+    }
+
+    private var upcomingSuggestions: Int { playQueue.upcoming.filter { suggestedIds.contains($0.id) }.count }
 
     /// "Riproduci dopo". With nothing playing, starts playing them.
     func playNext(_ tracks: [TrackRecord]) {
@@ -176,6 +244,7 @@ final class PlayerModel {
         updateNowPlaying()
         loadArtwork()
         beginPlay(track)
+        if shuffleMode == .smart, upcomingSuggestions < 2 { onNeedSuggestions() }
     }
 
     private func trackEnded() {

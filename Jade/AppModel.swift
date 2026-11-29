@@ -182,7 +182,9 @@ final class AppModel {
             start = chosen.flatMap { id in list.firstIndex { $0.id == id } } ?? 0
         }
         guard !list.isEmpty else { return }
-        player.play(shuffled ? list.shuffled() : list, startAt: shuffled ? 0 : start)
+        // "Casuale" turns shuffle on, as on Spotify; the player then shuffles the rest.
+        if shuffled, player.shuffleMode == .off { player.setShuffle(.on) }
+        player.play(list, startAt: shuffled ? Int.random(in: list.indices) : start)
     }
 
     func isPlayable(_ track: TrackRecord) -> Bool {
@@ -205,6 +207,7 @@ final class AppModel {
         player.configure(session: session, deviceId: identity.deviceId, database: database,
                          localFile: { downloads.localURL(for: $0) })
         player.onPlayFinished = { [weak self] in self?.reportPlays() }
+        player.onNeedSuggestions = { [weak self] in self?.refillSmartShuffle() }
         return true
     }
 
@@ -343,6 +346,28 @@ final class AppModel {
         guard !tracks.isEmpty else { return false }
         play(tracks)
         return true
+    }
+
+    @ObservationIgnored private var smartShuffleTask: Task<Void, Never>?
+
+    /// Smart shuffle: songs close to the one playing, from your library. Jade-Server's radio when
+    /// connected, else Jellyfin's Instant Mix. One request at a time.
+    func refillSmartShuffle() {
+        guard smartShuffleTask == nil, player.shuffleMode == .smart, !isOffline,
+              let session, let database, let seed = player.current else { return }
+        let client = JellyfinClient(session: session, identity: identity, transport: transport)
+        smartShuffleTask = Task {
+            defer { smartShuffleTask = nil }
+            var ids: [String] = []
+            if jadeServer.isConnected, let list = try? await jadeServer.radio(trackId: seed.id) {
+                ids = list.tracks.map(\.trackId)
+            }
+            if ids.count < 5, let page = try? await client.instantMix(userId: session.userId, itemId: seed.id) {
+                ids += page.items.map(\.id)
+            }
+            let tracks = ((try? database.tracks(ids: ids)) ?? []).filter(isPlayable)
+            player.insertSuggestions(tracks)
+        }
     }
 
     @ObservationIgnored private var reportTask: Task<Void, Never>?

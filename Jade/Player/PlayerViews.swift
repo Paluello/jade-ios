@@ -313,9 +313,9 @@ struct QueueContent: View {
         List {
             Section {
                 ForEach(Array(player.playQueue.upcoming.enumerated()), id: \.offset) { offset, track in
-                    TrackRow(track: track, queue: player.queue, showsCover: true, swipes: false, showsMore: true) {
-                        player.jump(to: player.index + 1 + offset)
-                    }
+                    TrackRow(track: track, queue: player.queue, showsCover: true, swipes: false, showsMore: true,
+                             onTap: { player.jump(to: player.index + 1 + offset) },
+                             tag: player.suggestedIds.contains(track.id) ? "Consigliato" : nil)
                     .padding(.vertical, 6)
                     .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
                     .listRowBackground(Color.clear)
@@ -325,10 +325,19 @@ struct QueueContent: View {
                 }
                 .onMove { source, destination in player.moveUpcoming(from: source, to: destination) }
             } header: {
-                HStack {
-                    Text("Prossimi brani").font(.title3.bold()).foregroundStyle(.white)
-                    Spacer()
-                    Text(Format.totalMinutes(Array(player.playQueue.upcoming))).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("Prossimi brani").font(.title3.bold()).foregroundStyle(.white)
+                        Spacer()
+                        Text(Format.totalMinutes(Array(player.playQueue.upcoming))).foregroundStyle(.secondary)
+                        ShuffleButton()
+                    }
+                    if player.shuffleMode == .smart {
+                        Label("Casuale intelligente: ogni tre brani uno consigliato dalla tua libreria. Scorri per toglierlo.",
+                              systemImage: "sparkles")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .textCase(nil)
             }
@@ -340,6 +349,44 @@ struct QueueContent: View {
                 ContentUnavailableView("Nient'altro in coda", systemImage: "list.bullet",
                                        description: Text("Tieni premuto un brano o scorri verso destra per aggiungerlo."))
             }
+        }
+    }
+}
+
+/// Shuffle off → on → smart, like Spotify. Smart adds suggested songs from your library to the queue.
+struct ShuffleButton: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let mode = model.player.shuffleMode
+        Button {
+            model.player.cycleShuffle(smartAvailable: !model.isOffline)
+        } label: {
+            ZStack(alignment: .topTrailing) {
+                Image(systemName: "shuffle")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(mode == .off ? Color.jade : Color.black)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(mode == .off ? Color.clear : Color.jade))
+                if mode == .smart {
+                    Image(systemName: "sparkle")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Color.jade)
+                        .offset(x: 4, y: -4)
+                }
+            }
+            .frame(width: 44, height: 44)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Self.label(mode))
+        .accessibilityHint("Tocca per cambiare")
+    }
+
+    static func label(_ mode: PlayerModel.ShuffleMode) -> String {
+        switch mode {
+        case .off: "Casuale disattivato"
+        case .on: "Casuale"
+        case .smart: "Casuale intelligente"
         }
     }
 }
