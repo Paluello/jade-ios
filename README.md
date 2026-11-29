@@ -108,8 +108,10 @@ Scegli il tuo iPhone, imposta il tuo team in *Signing & Capabilities* e premi Ru
 - Gli screenshot si rifanno da Actions › Screenshots, con l'app in modalità demo.
 
 ## Cosa arriva dopo
-- **Jade-Server**, facoltativo: cerca un album che non hai, richiedilo e ritrovalo in
-  libreria poco dopo ([jade-server](https://github.com/Paluello/jade-server)).
+- **Jade-Server**, facoltativo: cerca un album nel catalogo, richiedilo e ritrovalo in
+  libreria poco dopo. Il server lo cerca nelle sorgenti che configuri, a partire dagli album
+  che hai già ([jade-server](https://github.com/Paluello/jade-server), leggi
+  [Uso responsabile](https://github.com/Paluello/jade-server#uso-responsabile)).
 - Ascolti inviati a Jellyfin, così i più ascoltati restano allineati anche con altre app.
 - Statistiche e proposte di nuovi album.
 
