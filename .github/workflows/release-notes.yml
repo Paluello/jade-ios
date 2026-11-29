@@ -1,0 +1,28 @@
+name: Release notes
+
+# Rewrites the text of an existing release from docs/release-notes/<tag>.md.
+# Nothing is rebuilt and the attached .ipa stays as it is.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of the release to update (e.g. v1.2.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update the release text
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          test -f "docs/release-notes/$TAG.md" || { echo "docs/release-notes/$TAG.md not found"; exit 1; }
+          gh release edit "$TAG" --notes-file "docs/release-notes/$TAG.md"
+          gh release view "$TAG" --json body --jq .body | head -20
