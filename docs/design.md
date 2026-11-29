@@ -6,7 +6,7 @@ https://claude.ai/artifact/LjnEuobECR5unTEanjyFST
 ## Decisioni principali (27 novembre 2026)
 
 - **Due progetti:** `jade-ios` (questa app, SwiftUI) e `jade-server` (Python, facoltativo). Android in futuro in un repo separato.
-- **L'app funziona da sola** come client Jellyfin completo. Jade-Server aggiunge ricerca e richiesta di album da Soulseek (tramite slskd).
+- **L'app funziona da sola** come client Jellyfin completo. Jade-Server aggiunge ricerca e richiesta di album, che cerca nelle sorgenti configurate sul server.
 - **Offline-first:** l'interfaccia legge sempre da un database locale (GRDB); la rete aggiorna il database. Un brano scaricato non dipende mai dalla rete per partire.
 - **Coda di download robusta:** stato persistente per brano, `URLSession` in background, circa 4 download contemporanei, ripresa e 5 tentativi.
 - **Più utenti:** ognuno con il proprio account Jellyfin.
@@ -19,7 +19,7 @@ https://claude.ai/artifact/LjnEuobECR5unTEanjyFST
 0. Fondamenta: repo, progetto, accesso a Jellyfin, database locale e sincronizzazione.
 1. Player: libreria, ricerca, player gapless, preferiti, playlist, layout iPad.
 2. Offline: coda di download robusta, modalità offline automatica.
-3. Jade-Server: richieste da Soulseek e collegamento con l'app.
+3. Jade-Server: richieste di album e collegamento con l'app.
 4. Beta.
 5. Consigli personali.
 6. Dopo: App Store, iOS 18, altre fonti, CarPlay, Mac.
