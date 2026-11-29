@@ -89,7 +89,7 @@ public struct Edition: Decodable, Sendable, Identifiable, Hashable {
         if let date, date.count >= 4 { parts.append(String(date.prefix(4))) }
         if let country { parts.append(country) }
         if let formats, !formats.isEmpty { parts.append(formats.joined(separator: "+")) }
-        parts.append("\(trackCount) brani")
+        parts.append(String(localized: "\(trackCount) brani"))
         if let disambiguation { parts.append(disambiguation) }
         return parts.joined(separator: " · ")
     }

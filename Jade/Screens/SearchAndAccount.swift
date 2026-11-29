@@ -36,8 +36,8 @@ struct SearchView: View {
                     Label("Nessun risultato per “\(text)”", systemImage: "magnifyingglass")
                 } description: {
                     Text(model.jadeServer.isConnected
-                         ? "Non è nella tua libreria. Puoi cercarlo online e chiederlo a Jade-Server."
-                         : "Controlla come l'hai scritto, o prova con meno parole.")
+                         ? String(localized: "Non è nella tua libreria. Puoi cercarlo online e chiederlo a Jade-Server.")
+                         : String(localized: "Controlla come l'hai scritto, o prova con meno parole."))
                 } actions: {
                     if model.jadeServer.isConnected {
                         OnlineSearchButton(query: text)
@@ -93,7 +93,7 @@ struct SearchView: View {
                         // Found inside the lyrics: the matching line instead of the artist, and a "Nel testo" tag.
                         ForEach(results.lyricMatches) { match in
                             TrackRow(track: match.track, queue: [match.track], showsCover: true,
-                                     subtitle: "“\(match.line)”", tag: "Nel testo")
+                                     subtitle: "“\(match.line)”", tag: String(localized: "Nel testo"))
                         }
                     }
                 }
@@ -154,7 +154,7 @@ struct AccountView: View {
                         }
                         Spacer()
                         // Status colours, not the app's yellow.
-                        Label(model.isOffline ? "Offline" : "Online", systemImage: "circle.fill")
+                        Label(model.isOffline ? String(localized: "Offline") : String(localized: "Online"), systemImage: "circle.fill")
                             .labelStyle(.titleAndIcon)
                             .font(.caption)
                             .foregroundStyle(model.isOffline ? Color.orange : Color.green)
@@ -211,7 +211,7 @@ struct AccountView: View {
             Section {
                 Button("Esci", role: .destructive) { confirmsSignOut = true }
                     .confirmationDialog("Uscire da Jade?", isPresented: $confirmsSignOut, titleVisibility: .visible) {
-                        Button(model.downloads.doneCount > 0 ? "Esci ed elimina i download" : "Esci", role: .destructive) {
+                        Button(model.downloads.doneCount > 0 ? String(localized: "Esci ed elimina i download") : String(localized: "Esci"), role: .destructive) {
                             Task { await model.signOut() }
                         }
                     } message: {

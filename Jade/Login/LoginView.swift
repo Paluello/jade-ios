@@ -53,9 +53,9 @@ private struct WelcomeStep: View {
             .offset(y: appeared ? 0 : 16)
             Spacer()
             VStack(alignment: .leading, spacing: 16) {
-                Feature(systemImage: "music.note.house.fill", text: "Tutta la tua libreria, sempre in ordine")
-                Feature(systemImage: "arrow.down.circle.fill", text: "Scarica album e playlist per quando sei senza rete")
-                Feature(systemImage: "quote.bubble.fill", text: "Testi sincronizzati, coda e AirPlay")
+                Feature(systemImage: "music.note.house.fill", text: String(localized: "Tutta la tua libreria, sempre in ordine"))
+                Feature(systemImage: "arrow.down.circle.fill", text: String(localized: "Scarica album e playlist per quando sei senza rete"))
+                Feature(systemImage: "quote.bubble.fill", text: String(localized: "Testi sincronizzati, coda e AirPlay"))
             }
             .opacity(appeared ? 1 : 0)
             Spacer()
@@ -116,7 +116,7 @@ private struct OnboardingPage<Content: View>: View {
             Button(action: action) {
                 HStack(spacing: 10) {
                     if isWorking { ProgressView().tint(.black) }
-                    Text(isWorking ? "Un attimo…" : buttonTitle).font(.headline)
+                    Text(isWorking ? String(localized: "Un attimo…") : buttonTitle).font(.headline)
                 }
                 .foregroundStyle(.black)
                 .frame(maxWidth: .infinity).frame(height: 54)
@@ -172,8 +172,8 @@ private struct ServerStep: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        OnboardingPage(title: "Il tuo server", subtitle: "Jade si collega al tuo Jellyfin. Lo cerco sulla rete Wi-Fi, oppure scrivi tu l'indirizzo.",
-                       buttonTitle: "Continua", isWorking: checking,
+        OnboardingPage(title: String(localized: "Il tuo server"), subtitle: String(localized: "Jade si collega al tuo Jellyfin. Lo cerco sulla rete Wi-Fi, oppure scrivi tu l'indirizzo."),
+                       buttonTitle: String(localized: "Continua"), isWorking: checking,
                        isEnabled: !address.trimmingCharacters(in: .whitespaces).isEmpty) {
             Task { await check() }
         } content: {
@@ -268,8 +268,8 @@ private struct AccountStep: View {
     enum Field { case user, password }
 
     var body: some View {
-        OnboardingPage(title: "Accedi", subtitle: "Usa il tuo account di \(serverName ?? "Jellyfin"). Ognuno in famiglia può avere il proprio.",
-                       buttonTitle: "Accedi", isWorking: isWorking, isEnabled: !username.isEmpty) {
+        OnboardingPage(title: String(localized: "Accedi"), subtitle: String(localized: "Usa il tuo account di \(serverName ?? "Jellyfin"). Ognuno in famiglia può avere il proprio."),
+                       buttonTitle: String(localized: "Accedi"), isWorking: isWorking, isEnabled: !username.isEmpty) {
             Task { await signIn() }
         } content: {
             HStack(spacing: 10) {
