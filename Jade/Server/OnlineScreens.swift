@@ -29,6 +29,35 @@ struct RemoteCover: View {
     }
 }
 
+/// The big yellow "Cerca online" card: in Search, above the library results and when there are none.
+struct OnlineSearchButton: View {
+    let query: String
+
+    var body: some View {
+        NavigationLink(value: OnlineSearchRoute(query: query)) {
+            HStack(spacing: 12) {
+                Image(systemName: "globe")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.black)
+                    .frame(width: 40, height: 40)
+                    .background(Color.jade, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Cerca online").font(.headline).foregroundStyle(.primary)
+                    Text("Artisti e album da richiedere a Jade-Server")
+                        .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            }
+            .padding(12)
+            .background(Color.jade.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.jade.opacity(0.35)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 /// "Richiedi", "Richiesto" or "In libreria" next to an album from the catalog.
 struct RequestBadge: View {
     let inLibrary: Bool
@@ -83,6 +112,20 @@ struct OnlineSearchView: View {
             } else if albums.isEmpty && artists.isEmpty {
                 ContentUnavailableView.search(text: query)
             } else {
+                if !artists.isEmpty {
+                    Section("Artisti") {
+                        ForEach(artists) { artist in
+                            NavigationLink(value: CatalogArtistRoute(id: artist.id, name: artist.name)) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(artist.name)
+                                    if let detail = [artist.disambiguation, artist.country].compactMap({ $0 }).first {
+                                        Text(detail).font(.footnote).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 if !albums.isEmpty {
                     Section("Album") {
                         ForEach(albums) { album in
@@ -106,20 +149,6 @@ struct OnlineSearchView: View {
                         }
                     }
                 }
-                if !artists.isEmpty {
-                    Section("Artisti") {
-                        ForEach(artists) { artist in
-                            NavigationLink(value: CatalogArtistRoute(id: artist.id, name: artist.name)) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(artist.name)
-                                    if let detail = [artist.disambiguation, artist.country].compactMap({ $0 }).first {
-                                        Text(detail).font(.footnote).foregroundStyle(.secondary)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
         .listStyle(.plain)
@@ -131,8 +160,8 @@ struct OnlineSearchView: View {
         isLoading = true
         defer { isLoading = false }
         do {
+            artists = Array(((try? await model.jadeServer.perform { try await $0.searchArtists(query) }) ?? []).prefix(4))
             albums = try await model.jadeServer.perform { try await $0.searchAlbums(query) }
-            artists = Array(((try? await model.jadeServer.perform { try await $0.searchArtists(query) }) ?? []).prefix(5))
             error = nil
         } catch {
             self.error = error.jadeServerMessage
@@ -260,35 +289,75 @@ struct OnlineAlbumView: View {
     }
 }
 
-/// An artist from the catalog: their albums, studio albums first.
+/// An artist from the catalog: their albums, studio albums first, and a button to request them all.
 struct OnlineArtistView: View {
     @Environment(AppModel.self) private var model
     let route: CatalogArtistRoute
     @State private var albums: [CatalogAlbum] = []
     @State private var isLoading = true
     @State private var error: String?
+    @State private var confirmsAll = false
+    @State private var progress: (done: Int, total: Int)?
+    @State private var requested: Set<String> = []
+
+    /// Studio albums (no Live, Compilation...) not in the library and not requested yet.
+    private var missingStudioAlbums: [CatalogAlbum] {
+        albums.filter {
+            $0.type == "Album" && ($0.secondaryTypes ?? []).isEmpty
+                && $0.inLibrary != true && !$0.isRequested && !requested.contains($0.id)
+        }
+    }
 
     var body: some View {
         List {
             if isLoading {
                 HStack { Spacer(); ProgressView(); Spacer() }.listRowSeparator(.hidden)
-            } else if let error {
+            } else if let error, albums.isEmpty {
                 ContentUnavailableView("Artista non disponibile", systemImage: "exclamationmark.triangle", description: Text(error))
             }
-            ForEach(albums) { album in
-                NavigationLink(value: CatalogAlbumRoute(id: album.id, title: album.title)) {
-                    HStack(spacing: 12) {
-                        RemoteCover(url: album.coverURL, seed: album.id, cornerRadius: 6).frame(width: 56)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(album.title).lineLimit(1)
-                            Text([album.year.map(String.init), album.kind].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.footnote).foregroundStyle(.secondary)
+            if !isLoading, !albums.isEmpty {
+                Section {
+                    if let progress {
+                        HStack {
+                            Text("Richiedo \(progress.done) di \(progress.total)…")
+                            Spacer()
+                            ProgressView()
                         }
-                        Spacer()
-                        if album.inLibrary == true {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.secondary).accessibilityLabel("In libreria")
-                        } else if album.isRequested {
-                            Image(systemName: "clock").foregroundStyle(Color.jade).accessibilityLabel("Richiesto")
+                    } else if missingStudioAlbums.isEmpty {
+                        Label("Hai già (o hai chiesto) tutti gli album in studio", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Button {
+                            confirmsAll = true
+                        } label: {
+                            Label("Richiedi tutta la discografia", systemImage: "square.stack.3d.down.forward.fill")
+                                .font(.body.weight(.semibold))
+                        }
+                        .tint(Color.jade)
+                    }
+                    if let error { Text(error).font(.footnote).foregroundStyle(.red) }
+                } footer: {
+                    if progress == nil, !missingStudioAlbums.isEmpty {
+                        Text("\(missingStudioAlbums.count) album in studio che non hai. Live e raccolte li puoi chiedere uno per uno.")
+                    }
+                }
+            }
+            Section {
+                ForEach(albums) { album in
+                    NavigationLink(value: CatalogAlbumRoute(id: album.id, title: album.title)) {
+                        HStack(spacing: 12) {
+                            RemoteCover(url: album.coverURL, seed: album.id, cornerRadius: 6).frame(width: 56)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(album.title).lineLimit(1)
+                                Text([album.year.map(String.init), album.kind].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if album.inLibrary == true {
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.secondary).accessibilityLabel("In libreria")
+                            } else if album.isRequested || requested.contains(album.id) {
+                                Image(systemName: "clock").foregroundStyle(Color.jade).accessibilityLabel("Richiesto")
+                            }
                         }
                     }
                 }
@@ -296,6 +365,12 @@ struct OnlineArtistView: View {
         }
         .listStyle(.plain)
         .navigationTitle(route.name)
+        .confirmationDialog("Richiedere \(missingStudioAlbums.count) album di \(route.name)?",
+                            isPresented: $confirmsAll, titleVisibility: .visible) {
+            Button("Richiedi tutti") { Task { await requestAll() } }
+        } message: {
+            Text("Jade-Server li scarica due alla volta. Ognuno arriva in Richieste da controllare.")
+        }
         .task {
             defer { isLoading = false }
             do {
@@ -304,5 +379,23 @@ struct OnlineArtistView: View {
                 self.error = error.jadeServerMessage
             }
         }
+    }
+
+    private func requestAll() async {
+        let list = missingStudioAlbums
+        error = nil
+        progress = (0, list.count)
+        var failed = 0
+        for (index, album) in list.enumerated() {
+            if (try? await model.jadeServer.perform({ try await $0.requestAlbum(releaseGroupId: album.id, releaseId: nil) })) != nil {
+                requested.insert(album.id)
+            } else {
+                failed += 1
+            }
+            progress = (index + 1, list.count)
+        }
+        progress = nil
+        if failed > 0 { error = "\(failed) album non sono stati richiesti. Riprova tra poco." }
+        await model.jadeServer.refreshSummary()
     }
 }

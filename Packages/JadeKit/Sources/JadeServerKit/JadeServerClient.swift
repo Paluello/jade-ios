@@ -38,7 +38,7 @@ public struct JadeServerClient: Sendable {
     let transport: HTTPTransport
     let timeout: TimeInterval
 
-    public init(baseURL: URL, token: String? = nil, transport: HTTPTransport, timeout: TimeInterval = 15) {
+    public init(baseURL: URL, token: String? = nil, transport: HTTPTransport, timeout: TimeInterval = 45) {
         self.baseURL = baseURL
         self.token = token
         self.transport = transport

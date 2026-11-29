@@ -40,18 +40,17 @@ struct SearchView: View {
                          : "Controlla come l'hai scritto, o prova con meno parole.")
                 } actions: {
                     if model.jadeServer.isConnected {
-                        NavigationLink(value: OnlineSearchRoute(query: text)) {
-                            Label("Cerca online", systemImage: "globe")
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .buttonBorderShape(.capsule)
-                        .tint(Color.jade)
-                        .foregroundStyle(.black)
-                        .simultaneousGesture(TapGesture().onEnded { remember(text) })
+                        OnlineSearchButton(query: text)
+                            .simultaneousGesture(TapGesture().onEnded { remember(text) })
                     }
                 }
                 .listRowSeparator(.hidden)
             } else {
+                if model.jadeServer.isConnected {
+                    OnlineSearchButton(query: text)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                }
                 if !results.artists.isEmpty {
                     Section("Artisti") {
                         ForEach(results.artists) { artist in
@@ -96,14 +95,6 @@ struct SearchView: View {
                             TrackRow(track: match.track, queue: [match.track], showsCover: true,
                                      subtitle: "“\(match.line)”", tag: "Nel testo")
                         }
-                    }
-                }
-            }
-            if model.jadeServer.isConnected, !results.isEmpty, !text.trimmingCharacters(in: .whitespaces).isEmpty {
-                Section {
-                    NavigationLink(value: OnlineSearchRoute(query: text)) {
-                        Label("Non c'è quello che cerchi? Cerca online", systemImage: "globe")
-                            .foregroundStyle(Color.jade)
                     }
                 }
             }
