@@ -249,7 +249,7 @@ private struct TrackSwipes: ViewModifier {
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button { Task { await model.toggleFavorite(track) } } label: {
-                Label(track.isFavorite ? "Non mi piace più" : "Mi piace", systemImage: track.isFavorite ? "heart.slash.fill" : "heart.fill")
+                Label(track.isFavorite ? String(localized: "Non mi piace più") : String(localized: "Mi piace"), systemImage: track.isFavorite ? "heart.slash.fill" : "heart.fill")
             }
             .tint(.pink)
         }
@@ -269,13 +269,13 @@ struct TrackActions: View {
             Button("Aggiungi in coda", systemImage: "text.line.last.and.arrowtriangle.forward") { model.addToQueue([track]) }
         }
         Section {
-            Button(track.isFavorite ? "Non mi piace più" : "Mi piace", systemImage: track.isFavorite ? "heart.slash" : "heart") {
+            Button(track.isFavorite ? String(localized: "Non mi piace più") : String(localized: "Mi piace"), systemImage: track.isFavorite ? "heart.slash" : "heart") {
                 Task { await model.toggleFavorite(track) }
             }
             if state == nil || state == .failed {
                 Button("Scarica", systemImage: "arrow.down.circle") { model.downloads.download([track]) }
             } else {
-                Button(state == .done ? "Rimuovi download" : "Annulla download", systemImage: "trash", role: .destructive) {
+                Button(state == .done ? String(localized: "Rimuovi download") : String(localized: "Annulla download"), systemImage: "trash", role: .destructive) {
                     model.downloads.remove([track])
                 }
             }

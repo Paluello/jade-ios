@@ -67,9 +67,9 @@ struct RequestBadge: View {
 
     var body: some View {
         if inLibrary {
-            tag("In libreria", foreground: .secondary, background: Color(.tertiarySystemFill))
+            tag(String(localized: "In libreria"), foreground: .secondary, background: Color(.tertiarySystemFill))
         } else if isRequested {
-            tag("Richiesto", foreground: Color.jade, background: Color.jade.opacity(0.15))
+            tag(String(localized: "Richiesto"), foreground: Color.jade, background: Color.jade.opacity(0.15))
         } else if isSending {
             ProgressView()
         } else {
@@ -438,7 +438,7 @@ struct OnlineArtistView: View {
             progress = (index + 1, list.count)
         }
         progress = nil
-        if failed > 0 { error = "\(failed) album non sono stati richiesti. Riprova tra poco." }
+        if failed > 0 { error = String(localized: "\(failed) album non sono stati richiesti. Riprova tra poco.") }
         await model.jadeServer.refreshSummary()
     }
 }

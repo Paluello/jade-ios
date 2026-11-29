@@ -6,42 +6,42 @@ extension AlbumRequest {
     /// One line about where the request is, in Italian.
     var statusText: String {
         switch status {
-        case .queued: return "In coda"
-        case .searching: return "Cerco una copia"
+        case .queued: return String(localized: "request.queued", defaultValue: "In coda")
+        case .searching: return String(localized: "Cerco una copia")
         case .downloading:
             if let detail = stepDetail, detail.hasPrefix("downloading:") {
                 let counts = detail.dropFirst("downloading:".count).split(separator: "/")
-                if counts.count == 2 { return "Download · \(counts[0]) di \(counts[1]) brani" }
+                if counts.count == 2 { return String(localized: "Download · \(String(counts[0])) di \(String(counts[1])) brani") }
             }
-            return "Download in attesa"
-        case .verifying: return "Controllo i file"
-        case .importing: return "Lo metto in libreria"
-        case .refreshing: return "Aggiorno Jellyfin"
-        case .needsPick: return "Scegli tu la copia"
-        case .awaitingApproval: return "Arrivato \(Self.relative(finishedDate))"
-        case .approved: return "Approvato \(Self.relative(finishedDate))"
-        case .rejected: return "Scartato \(Self.relative(finishedDate))" + (rejectReason.map { ": \($0)" } ?? "")
+            return String(localized: "Download in attesa")
+        case .verifying: return String(localized: "Controllo i file")
+        case .importing: return String(localized: "Lo metto in libreria")
+        case .refreshing: return String(localized: "Aggiorno Jellyfin")
+        case .needsPick: return String(localized: "Scegli tu la copia")
+        case .awaitingApproval: return String(localized: "Arrivato \(Self.relative(finishedDate))")
+        case .approved: return String(localized: "Approvato \(Self.relative(finishedDate))")
+        case .rejected: return String(localized: "Scartato \(Self.relative(finishedDate))") + (rejectReason.map { ": \($0)" } ?? "")
         case .failed: return Self.failureText(errorCode)
-        case .cancelled: return "Annullato"
+        case .cancelled: return String(localized: "Annullato")
         case .unknown: return state
         }
     }
 
     static func failureText(_ code: String?) -> String {
         switch code {
-        case "no_results": "Nessuna copia trovata"
-        case "download_failed": "Download non riuscito"
-        case "verification_failed": "I file non corrispondono all'album"
-        case "already_exists": "Una cartella con questo nome è già in libreria"
-        case "import_failed": "Non sono riuscito a metterlo in libreria"
-        default: "Non riuscito"
+        case "no_results": String(localized: "Nessuna copia trovata")
+        case "download_failed": String(localized: "Download non riuscito")
+        case "verification_failed": String(localized: "I file non corrispondono all'album")
+        case "already_exists": String(localized: "Una cartella con questo nome è già in libreria")
+        case "import_failed": String(localized: "Non sono riuscito a metterlo in libreria")
+        default: String(localized: "Non riuscito")
         }
     }
 
     static func relative(_ date: Date?) -> String {
         guard let date else { return "" }
         let formatter = RelativeDateTimeFormatter()
-        formatter.locale = Locale(identifier: "it_IT")
+        formatter.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "it")
         formatter.unitsStyle = .full
         return formatter.localizedString(for: date, relativeTo: Date())
     }
@@ -73,9 +73,9 @@ struct RequestsView: View {
                 ContentUnavailableView("Nessuna richiesta", systemImage: "magnifyingglass",
                                        description: Text("Cerca un album che non hai e tocca “Cerca online”."))
             } else {
-                section("Da controllare", toCheck, highlighted: true)
-                section("In corso", inProgress)
-                section("Storico", history)
+                section(String(localized: "Da controllare"), toCheck, highlighted: true)
+                section(String(localized: "In corso"), inProgress)
+                section(String(localized: "Storico"), history)
             }
         }
         .navigationTitle("Richieste")
@@ -98,7 +98,7 @@ struct RequestsView: View {
                     NavigationLink(value: RequestRoute(id: request.id)) { RequestRow(request: request) }
                 }
             } header: {
-                Text(highlighted ? "\(title) · \(items.count)" : title)
+                Text(highlighted ? "\(title) · \(items.count)" : title) // title arrives already localized
                     .foregroundStyle(highlighted ? Color.jade : Color.secondary)
             }
         }
@@ -187,7 +187,7 @@ struct RequestDetailView: View {
                 HStack { Spacer(); ProgressView(); Spacer() }.listRowSeparator(.hidden)
             }
         }
-        .navigationTitle(request?.title ?? "Richiesta")
+        .navigationTitle(request?.title ?? String(localized: "Richiesta"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             while !Task.isCancelled {
@@ -218,7 +218,7 @@ struct RequestDetailView: View {
                     }
                     Text(request.title).font(.title3.bold())
                     Text(request.artist)
-                    Text([request.year.map(String.init), request.source?.format.uppercased(), "\(request.trackCount) brani"]
+                    Text([request.year.map(String.init), request.source?.format.uppercased(), String(localized: "\(request.trackCount) brani")]
                         .compactMap { $0 }.joined(separator: " · "))
                         .font(.footnote).foregroundStyle(.secondary)
                     if request.user.id != model.jadeServer.link?.user.id, let name = request.user.name {
@@ -371,41 +371,41 @@ struct RequestStatusCard: View {
 
     private var title: String {
         switch request.status {
-        case .queued: "In coda"
-        case .searching: "Cerco una copia"
-        case .needsPick: "Scegli tu la copia"
-        case .downloading: "Download in corso"
-        case .verifying: "Controllo i file"
-        case .importing: "Lo metto in libreria"
-        case .refreshing: "Aggiorno Jellyfin"
-        case .awaitingApproval: "Da controllare"
-        case .approved: "Approvato"
-        case .rejected: "Scartato"
+        case .queued: String(localized: "request.queued", defaultValue: "In coda")
+        case .searching: String(localized: "Cerco una copia")
+        case .needsPick: String(localized: "Scegli tu la copia")
+        case .downloading: String(localized: "Download in corso")
+        case .verifying: String(localized: "Controllo i file")
+        case .importing: String(localized: "Lo metto in libreria")
+        case .refreshing: String(localized: "Aggiorno Jellyfin")
+        case .awaitingApproval: String(localized: "Da controllare")
+        case .approved: String(localized: "Approvato")
+        case .rejected: String(localized: "Scartato")
         case .failed: AlbumRequest.failureText(request.errorCode)
-        case .cancelled: "Annullato"
+        case .cancelled: String(localized: "Annullato")
         case .unknown: request.state
         }
     }
 
     private var detail: String? {
         switch request.status {
-        case .queued: return "Parte appena si libera un posto: ne scarico due alla volta."
-        case .searching: return "Di solito ci vuole meno di un minuto."
-        case .needsPick: return "Nessuna copia era sicuramente giusta. Scegline una qui sotto."
+        case .queued: return String(localized: "Parte appena si libera un posto: ne scarico due alla volta.")
+        case .searching: return String(localized: "Di solito ci vuole meno di un minuto.")
+        case .needsPick: return String(localized: "Nessuna copia era sicuramente giusta. Scegline una qui sotto.")
         case .downloading:
             if let detail = request.stepDetail, detail.hasPrefix("downloading:") {
                 let counts = detail.dropFirst("downloading:".count).split(separator: "/")
-                if counts.count == 2 { return "\(counts[0]) di \(counts[1]) brani arrivati." }
+                if counts.count == 2 { return String(localized: "\(String(counts[0])) di \(String(counts[1])) brani arrivati.") }
             }
-            return "Aspetto che chi lo condivide inizi a mandarlo."
-        case .verifying: return "Brani, durate e formato."
-        case .importing: return "Scrivo i tag e la copertina."
-        case .refreshing: return "Gli chiedo di leggere la cartella nuova."
-        case .awaitingApproval: return "Arrivato \(when). Ascoltalo e dimmi se va bene."
-        case .approved: return "\(when.prefix(1).uppercased() + when.dropFirst()). Resta nella tua libreria."
+            return String(localized: "Aspetto che chi lo condivide inizi a mandarlo.")
+        case .verifying: return String(localized: "Brani, durate e formato.")
+        case .importing: return String(localized: "Scrivo i tag e la copertina.")
+        case .refreshing: return String(localized: "Gli chiedo di leggere la cartella nuova.")
+        case .awaitingApproval: return String(localized: "Arrivato \(when). Ascoltalo e dimmi se va bene.")
+        case .approved: return String(localized: "\(when.prefix(1).uppercased() + when.dropFirst()). Resta nella tua libreria.")
         case .rejected:
-            let reason = request.rejectReason.map { " Motivo: \($0)." } ?? ""
-            return "\(when.prefix(1).uppercased() + when.dropFirst()).\(reason) È nel cestino del server per 30 giorni."
+            let reason = request.rejectReason.map { String(localized: " Motivo: \($0).") } ?? ""
+            return String(localized: "\(when.prefix(1).uppercased() + when.dropFirst()).\(reason) È nel cestino del server per 30 giorni.")
         case .failed: return request.errorMessage
         case .cancelled, .unknown: return nil
         }
@@ -456,14 +456,14 @@ struct RequestSteps: View {
     var body: some View {
         let checks = request.checks
         VStack(alignment: .leading, spacing: 0) {
-            step(0, "Copia trovata", request.source.map(\.origin))
-            step(1, "Arrivata sul server", nil)
-            step(2, "File controllati",
-                 checks?.tracksMatch == true && checks?.durationsOk == true ? "Brani e durate corrispondono all'edizione" : nil)
-            step(3, "Messo in libreria",
-                 checks?.jellyfinRefreshed == false ? "Jellyfin non ha risposto: lo troverà alla prossima scansione"
-                     : checks?.tagged == true ? "Tag\(checks?.cover == true ? " e copertina" : "") scritti" : nil)
-            step(4, "Approvato da te", nil, last: true)
+            step(0, String(localized: "Copia trovata"), request.source.map(\.origin))
+            step(1, String(localized: "Arrivata sul server"), nil)
+            step(2, String(localized: "File controllati"),
+                 checks?.tracksMatch == true && checks?.durationsOk == true ? String(localized: "Brani e durate corrispondono all'edizione") : nil)
+            step(3, String(localized: "Messo in libreria"),
+                 checks?.jellyfinRefreshed == false ? String(localized: "Jellyfin non ha risposto: lo troverà alla prossima scansione")
+                     : checks?.tagged == true ? (checks?.cover == true ? String(localized: "Tag e copertina scritti") : String(localized: "Tag scritti")) : nil)
+            step(4, String(localized: "Approvato da te"), nil, last: true)
         }
         .padding(.vertical, 4)
     }
@@ -503,6 +503,6 @@ struct RequestSteps: View {
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(done ? "Fatto" : current ? "In corso" : "Da fare")
+        .accessibilityValue(done ? String(localized: "Fatto") : current ? String(localized: "In corso") : String(localized: "Da fare"))
     }
 }

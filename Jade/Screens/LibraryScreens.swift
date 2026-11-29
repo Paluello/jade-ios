@@ -16,12 +16,12 @@ struct LibraryHomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    tile("Playlist", systemImage: "music.note.list", route: .playlists)
-                    tile("Brani piaciuti", systemImage: "heart.fill", route: .liked)
-                    tile("Artisti", systemImage: "music.mic", route: .artists)
-                    tile("Album", systemImage: "square.stack.fill", route: .albums)
-                    tile("Scaricati", systemImage: "arrow.down.circle.fill", route: .downloads)
-                    tile("Richieste", systemImage: "tray.full.fill", route: .requests, badge: model.jadeServer.summary.needsYou)
+                    tile(String(localized: "Playlist"), systemImage: "music.note.list", route: .playlists)
+                    tile(String(localized: "Brani piaciuti"), systemImage: "heart.fill", route: .liked)
+                    tile(String(localized: "Artisti"), systemImage: "music.mic", route: .artists)
+                    tile(String(localized: "Album"), systemImage: "square.stack.fill", route: .albums)
+                    tile(String(localized: "Scaricati"), systemImage: "arrow.down.circle.fill", route: .downloads)
+                    tile(String(localized: "Richieste"), systemImage: "tray.full.fill", route: .requests, badge: model.jadeServer.summary.needsYou)
                 }
                 .buttonStyle(.plain)
 
@@ -154,7 +154,7 @@ struct AlbumsGridView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Picker("Ordina per", selection: $sort) {
-                        ForEach(AlbumSort.allCases) { Text($0.rawValue).tag($0) }
+                        ForEach(AlbumSort.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
                     }
                 } label: {
                     Label("Ordina", systemImage: "arrow.up.arrow.down")

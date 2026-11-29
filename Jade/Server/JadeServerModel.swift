@@ -110,27 +110,27 @@ final class JadeServerModel {
 }
 
 extension JadeServerError {
-    /// Message shown to the person, in Italian.
+    /// Message shown to the person, in the app language.
     var message: String {
         switch self {
-        case .invalidAddress: "L'indirizzo non è valido."
-        case .unreachable: "Non trovo Jade-Server a quell'indirizzo. Controlla che sia acceso e che il telefono sia nella stessa rete."
-        case .notJadeServer: "A quell'indirizzo risponde qualcosa, ma non è Jade-Server."
-        case .unauthorized: "Jade-Server non riconosce il tuo accesso a Jellyfin. Esci e rientra in Jade, poi riprova."
+        case .invalidAddress: String(localized: "L'indirizzo non è valido.")
+        case .unreachable: String(localized: "Non trovo Jade-Server a quell'indirizzo. Controlla che sia acceso e che il telefono sia nella stessa rete.")
+        case .notJadeServer: String(localized: "A quell'indirizzo risponde qualcosa, ma non è Jade-Server.")
+        case .unauthorized: String(localized: "Jade-Server non riconosce il tuo accesso a Jellyfin. Esci e rientra in Jade, poi riprova.")
         case .api(let code, let message): Self.italian[code] ?? message
-        case .decoding: "Jade-Server ha risposto in un formato inatteso. Forse va aggiornato."
+        case .decoding: String(localized: "Jade-Server ha risposto in un formato inatteso. Forse va aggiornato.")
         }
     }
 
     private static let italian: [String: String] = [
-        "jellyfin_unreachable": "Jade-Server non riesce a raggiungere Jellyfin.",
-        "catalog_unavailable": "MusicBrainz non risponde in questo momento. Riprova tra poco.",
-        "not_found": "Non trovato.",
-        "no_edition": "Questo album non ha edizioni da scaricare.",
-        "no_tracks": "Questa edizione non ha l'elenco dei brani su MusicBrainz.",
-        "invalid_state": "Questa azione non è più possibile: la richiesta è cambiata nel frattempo.",
-        "unknown_candidate": "Questa copia non è più disponibile.",
-        "busy": "L'album si sta spostando nella libreria, riprova tra un momento.",
+        "jellyfin_unreachable": String(localized: "Jade-Server non riesce a raggiungere Jellyfin."),
+        "catalog_unavailable": String(localized: "MusicBrainz non risponde in questo momento. Riprova tra poco."),
+        "not_found": String(localized: "Non trovato."),
+        "no_edition": String(localized: "Questo album non ha edizioni da scaricare."),
+        "no_tracks": String(localized: "Questa edizione non ha l'elenco dei brani su MusicBrainz."),
+        "invalid_state": String(localized: "Questa azione non è più possibile: la richiesta è cambiata nel frattempo."),
+        "unknown_candidate": String(localized: "Questa copia non è più disponibile."),
+        "busy": String(localized: "L'album si sta spostando nella libreria, riprova tra un momento."),
     ]
 }
 
