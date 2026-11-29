@@ -32,6 +32,7 @@ struct HomeView: View {
         }
         .navigationTitle(greeting)
         .toolbar {
+            SyncStatusItem()
             ToolbarItem(placement: .topBarTrailing) { DownloadsToolbarButton() }
         }
         .refreshable { model.syncInBackground() }
