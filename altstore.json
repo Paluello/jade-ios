@@ -1,0 +1,45 @@
+{
+  "name": "Jade",
+  "subtitle": "A native music player for your Jellyfin library.",
+  "description": "The AltStore and SideStore source of Jade, a free and open source music app for iPhone and iPad that plays your own music from a Jellyfin server.",
+  "iconURL": "https://raw.githubusercontent.com/Paluello/jade-ios/main/Jade/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+  "website": "https://jade.paluello.me",
+  "tintColor": "#FFC93C",
+  "apps": [
+    {
+      "name": "Jade",
+      "bundleIdentifier": "me.paluello.jade",
+      "developerName": "Mattia Paluello",
+      "subtitle": "Your Jellyfin music, offline too.",
+      "localizedDescription": "Jade is a native music app for people who keep their own music on a Jellyfin server.\n\n• Player with large cover art, AirPlay, an editable queue and synced lyrics\n• Albums, artists, songs and playlists synced to the phone, with search inside lyrics\n• Real offline mode: background downloads of the original files\n• Finds Jellyfin on your network; works with Tailscale too\n• No Jade account, no ads, no tracking\n\nRequires iOS 26 and Jellyfin 10.10 or later. In English and Italian. Designed by Mattia Paluello; the code was written with Claude, an AI model by Anthropic. Open source under MPL-2.0. Not affiliated with the Jellyfin project.",
+      "iconURL": "https://raw.githubusercontent.com/Paluello/jade-ios/main/Jade/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+      "tintColor": "#FFC93C",
+      "category": "entertainment",
+      "screenshots": [
+        "https://raw.githubusercontent.com/Paluello/jade-ios/main/docs/images/screens/home.png",
+        "https://raw.githubusercontent.com/Paluello/jade-ios/main/docs/images/screens/player.png",
+        "https://raw.githubusercontent.com/Paluello/jade-ios/main/docs/images/screens/testi.png",
+        "https://raw.githubusercontent.com/Paluello/jade-ios/main/docs/images/screens/artista.png",
+        "https://raw.githubusercontent.com/Paluello/jade-ios/main/docs/images/screens/album.png",
+        "https://raw.githubusercontent.com/Paluello/jade-ios/main/docs/images/screens/libreria.png"
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSLocalNetworkUsageDescription": "Jade connects to your Jellyfin server on your home network."
+        }
+      },
+      "versions": [
+        {
+          "version": "1.2.0",
+          "buildVersion": "3",
+          "date": "2026-11-29T01:10:55Z",
+          "localizedDescription": "• Library with six tiles, like Home: Playlists, Liked Songs, Artists, Albums, Downloaded and Requests\n• Fixed: new albums added to Jellyfin were sometimes missed; Refresh Library in Account now rereads everything\n• A spinner on Home while the library updates\n• Optional: connect a Jade-Server to search the MusicBrainz catalogue and request albums from the sources you configure",
+          "downloadURL": "https://github.com/Paluello/jade-ios/releases/download/v1.2.0/Jade.ipa",
+          "size": 1986020,
+          "minOSVersion": "26.0"
+        }
+      ]
+    }
+  ]
+}

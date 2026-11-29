@@ -82,8 +82,14 @@ No Jade account, no ads, no tracking. The app only talks to your server.
 For now Jade is installed outside the App Store, for free, with your Apple ID.
 
 1. Install [AltStore](https://altstore.io) or [SideStore](https://sidestore.io) on your iPhone.
-2. Download `Jade.ipa` from the latest [release](https://github.com/Paluello/jade-ios/releases/latest).
-3. Open it with AltStore or SideStore.
+2. In AltStore or SideStore, go to *Sources › +* and add Jade's source:
+   ```
+   https://raw.githubusercontent.com/Paluello/jade-ios/main/altstore.json
+   ```
+3. Install Jade from the source. Updates then show up in the app by themselves.
+
+Or download `Jade.ipa` from the latest [release](https://github.com/Paluello/jade-ios/releases/latest)
+and open it with AltStore or SideStore.
 
 With a free Apple ID the signature lasts 7 days: AltStore renews it by itself when the phone
 is on the same network as the computer running AltServer.
