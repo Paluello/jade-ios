@@ -267,6 +267,11 @@ struct TrackActions: View {
         Section {
             Button("Riproduci dopo", systemImage: "text.line.first.and.arrowtriangle.forward") { model.playNext([track]) }
             Button("Aggiungi in coda", systemImage: "text.line.last.and.arrowtriangle.forward") { model.addToQueue([track]) }
+            if !model.isOffline {
+                Button("Avvia radio", systemImage: "dot.radiowaves.left.and.right") {
+                    Task { await model.startRadio(.track(track)) }
+                }
+            }
         }
         Section {
             Button(track.isFavorite ? "Non mi piace più" : "Mi piace", systemImage: track.isFavorite ? "heart.slash" : "heart") {

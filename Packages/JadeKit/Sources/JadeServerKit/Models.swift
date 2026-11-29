@@ -259,3 +259,129 @@ struct APIErrorBody: Decodable {
     }
     let error: Detail
 }
+
+/// One play sent to Jade-Server: which song, when, for how long, and whether it was skipped.
+public struct PlayUpload: Encodable, Sendable, Equatable {
+    public let trackId: String
+    public let startedAt: Date
+    public let secondsPlayed: Double
+    public let durationSeconds: Double?
+    public let skipped: Bool
+    public let source: String
+
+    public init(trackId: String, startedAt: Date, secondsPlayed: Double, durationSeconds: Double?, skipped: Bool, source: String = "jade-ios") {
+        self.trackId = trackId; self.startedAt = startedAt; self.secondsPlayed = secondsPlayed
+        self.durationSeconds = durationSeconds; self.skipped = skipped; self.source = source
+    }
+}
+
+struct PlaysAccepted: Decodable {
+    let accepted: Int
+}
+
+// MARK: - Suggestions
+
+/// Why a song is suggested, as the server says it. `text` turns it into a short Italian sentence.
+public struct SuggestionReason: Decodable, Sendable, Hashable {
+    public let kind: String
+    public let artist: String?
+    public let tag: String?
+    public let months: Int?
+    public let relation: String?
+
+    public init(kind: String, artist: String? = nil, tag: String? = nil, months: Int? = nil, relation: String? = nil) {
+        self.kind = kind; self.artist = artist; self.tag = tag; self.months = months; self.relation = relation
+    }
+
+    /// One line under the song. Nil when there is nothing worth saying (the song a radio starts from).
+    public var text: String? {
+        switch kind {
+        case "favorite": return "Tra i tuoi brani piaciuti"
+        case "top": return artist.map { "Ascolti spesso \($0)" } ?? "Lo ascolti spesso"
+        case "similar": return artist.map { "Chi ascolta \($0) ascolta anche questo" }
+        case "related":
+            guard let artist else { return nil }
+            switch relation {
+            case "member of band", "subgroup", "is person": return "Legato a \(artist)"
+            case "collaboration": return "Ha collaborato con \(artist)"
+            default: return "Collegato a \(artist)"
+            }
+        case "tags":
+            if let artist, let tag { return "Come \(artist): \(tag)" }
+            return artist.map { "Simile a \($0)" }
+        case "genre": return tag.map { "Perché ascolti \($0)" }
+        case "rediscover":
+            guard let months else { return "Non lo ascolti da un po'" }
+            return months >= 12 ? "Non lo ascolti da più di un anno" : "Non lo ascolti da \(months) mesi"
+        case "same_artist": return nil
+        case "seed": return nil
+        default: return nil
+        }
+    }
+}
+
+public struct SuggestedTrack: Decodable, Sendable, Hashable, Identifiable {
+    public let trackId: String
+    public let name: String
+    public let artist: String
+    public let albumId: String?
+    public let because: SuggestionReason
+    public var id: String { trackId }
+}
+
+public struct SuggestionList: Decodable, Sendable, Equatable {
+    /// "ok"; "learning" when there aren't enough plays yet; "empty" when there is nothing to suggest.
+    public let status: String
+    public let tracks: [SuggestedTrack]
+
+    public var isLearning: Bool { status == "learning" }
+}
+
+/// `GET /library/health`: how much of the library is linked to MusicBrainz.
+public struct LibraryHealth: Decodable, Sendable, Equatable {
+    public struct Linked: Decodable, Sendable, Equatable {
+        public let recording: Int
+        public let artist: Int
+        public let releaseGroup: Int
+    }
+    public struct Artists: Decodable, Sendable, Equatable {
+        public let total: Int
+        public let profiled: Int
+    }
+    public struct UnlinkedAlbum: Decodable, Sendable, Equatable, Hashable {
+        public let album: String
+        public let albumArtist: String
+        public let tracks: Int
+    }
+
+    public let tracks: Int
+    public let linked: Linked
+    public let artists: Artists
+    public let unlinkedAlbums: [UnlinkedAlbum]
+    public let indexedAt: String?
+    public let indexing: Bool
+
+    /// Share of songs whose artist is linked, from 0 to 1.
+    public var linkedShare: Double { tracks == 0 ? 0 : Double(linked.artist) / Double(tracks) }
+}
+
+/// `GET /plays/summary`: the plays the server has received from the apps.
+public struct PlaysSummary: Decodable, Sendable, Equatable {
+    public let total: Int
+    public let counted: Int
+    public let skipped: Int
+    public let countedLast24h: Int
+    public let lastPlayedAt: String?
+}
+
+/// "Non mi interessa": something the person doesn't want suggested again.
+public struct HiddenSuggestion: Decodable, Sendable, Hashable, Identifiable {
+    public let kind: String
+    public let key: String
+    public let label: String
+    public var id: String { kind + ":" + key }
+}
+
+struct HiddenList: Decodable {
+    let items: [HiddenSuggestion]
+}

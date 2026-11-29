@@ -33,6 +33,15 @@ final class PlayerModel {
     @ObservationIgnored private var endObserver: NSObjectProtocol?
     @ObservationIgnored private var remoteConfigured = false
     @ObservationIgnored private var localFile: @MainActor (String) -> URL? = { _ in nil }
+    /// Called when a play is closed in the database, to send it on (Jellyfin, Jade-Server).
+    @ObservationIgnored var onPlayFinished: @MainActor () -> Void = {}
+
+    // The play being listened to: its database row (once written) and the seconds actually heard,
+    // which leave out seeks and pauses.
+    @ObservationIgnored private var playRow: Task<Int64?, Never>?
+    @ObservationIgnored private var listened: Double = 0
+    @ObservationIgnored private var listenedSaved: Double = 0
+    @ObservationIgnored private var lastTick: Double?
 
     func configure(session: JellyfinSession, deviceId: String, database: AppDatabase, localFile: @escaping @MainActor (String) -> URL?) {
         self.localFile = localFile
@@ -44,6 +53,7 @@ final class PlayerModel {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.currentTime = time.seconds.isFinite ? time.seconds : 0
+                self.countListening(at: self.currentTime)
                 if let seconds = self.player.currentItem?.duration.seconds, seconds.isFinite { self.duration = seconds }
             }
         }
@@ -96,8 +106,15 @@ final class PlayerModel {
     }
 
     func togglePlayPause() {
-        guard current != nil else { return }
-        isPlaying ? player.pause() : player.play()
+        guard let track = current else { return }
+        if isPlaying {
+            player.pause()
+            savePlayProgress()
+        } else {
+            // Playing again a song that had ended (end of the queue) is a new play.
+            if playRow == nil { beginPlay(track) }
+            player.play()
+        }
         isPlaying.toggle()
         updateNowPlaying()
     }
@@ -125,6 +142,7 @@ final class PlayerModel {
     }
 
     func stop() {
+        endPlay(endedByUser: false)
         player.pause()
         player.replaceCurrentItem(with: nil)
         playQueue = PlayQueue()
@@ -139,6 +157,8 @@ final class PlayerModel {
 
     private func loadCurrent(autoplay: Bool) {
         guard let track = current, let session else { return }
+        // Moving to another song closes the play of the one before (a skip if it lasted under 30 seconds).
+        endPlay(endedByUser: true)
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         try? AVAudioSession.sharedInstance().setActive(true)
         let local = localFile(track.id)
@@ -155,19 +175,58 @@ final class PlayerModel {
         }
         updateNowPlaying()
         loadArtwork()
-        if let database {
-            let id = track.id
-            Task { try? await database.recordPlay(trackId: id) }
-        }
+        beginPlay(track)
     }
 
     private func trackEnded() {
+        endPlay(endedByUser: false)
         if hasNext {
             next()
         } else {
             isPlaying = false
             seek(to: 0)
         }
+    }
+
+    // MARK: - Plays
+
+    private func beginPlay(_ track: TrackRecord) {
+        guard let database else { return }
+        let id = track.id
+        let duration = track.durationSeconds
+        listened = 0
+        listenedSaved = 0
+        lastTick = nil
+        playRow = Task { try? await database.startPlay(trackId: id, durationSeconds: duration) }
+    }
+
+    private func endPlay(endedByUser: Bool) {
+        guard let database, let row = playRow else { return }
+        playRow = nil
+        let seconds = listened
+        let finished = onPlayFinished
+        Task { @MainActor in
+            guard let id = await row.value else { return }
+            try? await database.finishPlay(id: id, secondsPlayed: seconds, endedByUser: endedByUser)
+            finished()
+        }
+    }
+
+    /// Adds the time heard since the last tick (every half second while playing). Jumps from seeking are left out.
+    private func countListening(at time: Double) {
+        defer { lastTick = time }
+        guard isPlaying, playRow != nil, let last = lastTick else { return }
+        let delta = time - last
+        guard delta > 0, delta < 1.5 else { return }
+        listened += delta
+        if listened - listenedSaved >= 15 { savePlayProgress() }
+    }
+
+    private func savePlayProgress() {
+        guard let database, let row = playRow else { return }
+        listenedSaved = listened
+        let seconds = listened
+        Task { if let id = await row.value { try? await database.updatePlay(id: id, secondsPlayed: seconds) } }
     }
 
     private func updateNowPlaying() {

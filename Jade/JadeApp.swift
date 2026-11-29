@@ -32,7 +32,7 @@ struct JadeApp: App {
                 .preferredColorScheme(.dark)
                 .task { await model.start() }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { model.syncInBackground() }
+                    if phase == .active { model.syncInBackground(); model.reportPlays() }
                 }
         }
     }

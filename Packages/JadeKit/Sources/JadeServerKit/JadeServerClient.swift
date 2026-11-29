@@ -236,6 +236,66 @@ public struct JadeServerClient: Sendable {
         try await post("requests/\(id)/retry")
     }
 
+    /// Sends finished plays (`POST /plays`, at most 1,000 at a time). The server ignores ones it already has,
+    /// so sending the same play twice after a lost answer is harmless.
+    @discardableResult
+    public func sendPlays(_ plays: [PlayUpload]) async throws -> Int {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let body = try encoder.encode(plays)
+        let response: PlaysAccepted = try decode(try await send(try request("POST", "plays", body: body)))
+        return response.accepted
+    }
+
+    // MARK: - Suggestions
+
+    public func forYou(limit: Int = 50) async throws -> SuggestionList {
+        try await get("suggestions/for-you", query: [URLQueryItem(name: "limit", value: String(limit))])
+    }
+
+    public func rediscover(limit: Int = 30) async throws -> SuggestionList {
+        try await get("suggestions/rediscover", query: [URLQueryItem(name: "limit", value: String(limit))])
+    }
+
+    /// A radio from a song, an album or an artist (by name); give one of them.
+    public func radio(trackId: String? = nil, albumId: String? = nil, artist: String? = nil, limit: Int = 50) async throws -> SuggestionList {
+        var query = [URLQueryItem(name: "limit", value: String(limit))]
+        if let trackId { query.append(URLQueryItem(name: "trackId", value: trackId)) }
+        if let albumId { query.append(URLQueryItem(name: "albumId", value: albumId)) }
+        if let artist { query.append(URLQueryItem(name: "artist", value: artist)) }
+        return try await get("suggestions/radio", query: query)
+    }
+
+    /// `kind` is "track", "album" or "artist"; `key` is the song or album id, or the artist's name.
+    public func hide(kind: String, key: String, label: String) async throws {
+        let _: [String: Bool] = try await post("suggestions/hidden", json: ["kind": kind, "key": key, "label": label])
+    }
+
+    public func unhide(kind: String, key: String) async throws {
+        let call = try self.request("DELETE", "suggestions/hidden", query: [
+            URLQueryItem(name: "kind", value: kind), URLQueryItem(name: "key", value: key),
+        ])
+        _ = try await send(call)
+    }
+
+    public func hidden() async throws -> [HiddenSuggestion] {
+        let list: HiddenList = try await get("suggestions/hidden")
+        return list.items
+    }
+
+    public func libraryHealth() async throws -> LibraryHealth {
+        try await get("library/health")
+    }
+
+    /// Starts reading the library again now (administrators only).
+    public func indexLibrary() async throws {
+        let _: [String: Bool] = try await post("library/index")
+    }
+
+    public func playsSummary() async throws -> PlaysSummary {
+        try await get("plays/summary")
+    }
+
     public func cancel(id: Int) async throws -> AlbumRequest {
         try decode(try await send(try request("DELETE", "requests/\(id)")))
     }

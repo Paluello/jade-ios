@@ -28,7 +28,8 @@ extension AppDatabase {
                 }
             }
             for (i, trackId) in ["demo-t-3", "demo-t-17", "demo-t-24", "demo-t-12"].enumerated() {
-                try db.execute(sql: "INSERT INTO play (trackId, playedAt) VALUES (?, ?)", arguments: [trackId, now.addingTimeInterval(Double(-i) * 3600)])
+                try db.execute(sql: "INSERT INTO play (trackId, playedAt, endedAt, counted, sentToJellyfin, sentToServer) VALUES (?, ?, ?, 1, 1, 1)",
+                               arguments: [trackId, now.addingTimeInterval(Double(-i) * 3600), now.addingTimeInterval(Double(-i) * 3600 + 200)])
             }
         }
     }
