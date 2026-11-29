@@ -1,0 +1,242 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+import JellyfinKit
+
+public enum JadeServerError: Error, Equatable, Sendable {
+    case invalidAddress
+    /// Nothing answers at that address.
+    case unreachable
+    /// Something answers, but it is not a Jade-Server.
+    case notJadeServer
+    /// The saved access is no longer valid: connect again.
+    case unauthorized
+    case api(code: String, message: String)
+    case decoding
+}
+
+/// A saved connection to Jade-Server, kept in the Keychain.
+public struct JadeServerLink: Codable, Sendable, Equatable {
+    public let baseURL: URL
+    public let token: String
+    public let user: ServerUser
+
+    public init(baseURL: URL, token: String, user: ServerUser) {
+        self.baseURL = baseURL
+        self.token = token
+        self.user = user
+    }
+}
+
+/// Client for the Jade-Server API (`/api/v1`).
+public struct JadeServerClient: Sendable {
+    public static let defaultPort = 8484
+
+    public let baseURL: URL
+    public let token: String?
+    let transport: HTTPTransport
+    let timeout: TimeInterval
+
+    public init(baseURL: URL, token: String? = nil, transport: HTTPTransport, timeout: TimeInterval = 45) {
+        self.baseURL = baseURL
+        self.token = token
+        self.transport = transport
+        self.timeout = timeout
+    }
+
+    public init(link: JadeServerLink, transport: HTTPTransport) {
+        self.init(baseURL: link.baseURL, token: link.token, transport: transport)
+    }
+
+    // MARK: - Finding the server
+
+    /// Where Jade-Server probably is: the same machine as Jellyfin, port 8484.
+    public static func guesses(nearJellyfin jellyfinURL: URL) -> [URL] {
+        guard let host = jellyfinURL.host(), !host.isEmpty else { return [] }
+        var urls: [URL] = []
+        for scheme in ["http", "https"] {
+            var components = URLComponents()
+            components.scheme = scheme
+            components.host = host
+            components.port = defaultPort
+            if let url = components.url { urls.append(url) }
+        }
+        return urls
+    }
+
+    /// Base URLs to try for what the person typed. Without a port, 8484 is tried after the plain address.
+    public static func candidates(from input: String) throws -> [URL] {
+        let parsed: [URL]
+        do {
+            parsed = try ServerAddress.candidates(from: input)
+        } catch {
+            throw JadeServerError.invalidAddress
+        }
+        var result: [URL] = []
+        for url in parsed {
+            if url.port == nil, var components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+                components.port = defaultPort
+                if let withPort = components.url { result.append(withPort) }
+            }
+            result.append(url)
+        }
+        // Without a scheme ServerAddress puts https first; at home Jade-Server is usually plain http.
+        return result.filter { $0.scheme == "http" } + result.filter { $0.scheme != "http" }
+    }
+
+    /// The first address that answers as a Jade-Server, with its health.
+    public static func find(among urls: [URL], transport: HTTPTransport, timeout: TimeInterval = 3) async -> (URL, ServerHealth)? {
+        for url in urls {
+            let client = JadeServerClient(baseURL: url, transport: transport, timeout: timeout)
+            if let health = try? await client.health() { return (url, health) }
+        }
+        return nil
+    }
+
+    // MARK: - Requests
+
+    func request(_ method: String, _ path: String, query: [URLQueryItem] = [], body: Data? = nil) throws -> URLRequest {
+        let base = baseURL.absoluteString.hasSuffix("/") ? String(baseURL.absoluteString.dropLast()) : baseURL.absoluteString
+        guard var components = URLComponents(string: base + "/api/v1/" + path) else { throw JadeServerError.invalidAddress }
+        if !query.isEmpty { components.queryItems = query }
+        guard let url = components.url else { throw JadeServerError.invalidAddress }
+        var request = URLRequest(url: url, timeoutInterval: timeout)
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body {
+            request.httpBody = body
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        return request
+    }
+
+    func send(_ request: URLRequest) async throws -> Data {
+        let data: Data
+        let response: HTTPURLResponse
+        do {
+            (data, response) = try await transport.send(request)
+        } catch {
+            throw JadeServerError.unreachable
+        }
+        switch response.statusCode {
+        case 200..<300:
+            return data
+        default:
+            if let body = try? JSONDecoder().decode(APIErrorBody.self, from: data) {
+                if response.statusCode == 401, ["invalid_token", "not_signed_in"].contains(body.error.code) {
+                    throw JadeServerError.unauthorized
+                }
+                throw JadeServerError.api(code: body.error.code, message: body.error.message)
+            }
+            throw response.statusCode == 401 ? JadeServerError.unauthorized : JadeServerError.notJadeServer
+        }
+    }
+
+    func get<T: Decodable>(_ path: String, query: [URLQueryItem] = []) async throws -> T {
+        try decode(try await send(try request("GET", path, query: query)))
+    }
+
+    func post<T: Decodable>(_ path: String, json: [String: Any]? = nil) async throws -> T {
+        let body = try json.map { try JSONSerialization.data(withJSONObject: $0) }
+        return try decode(try await send(try request("POST", path, body: body ?? Data("{}".utf8))))
+    }
+
+    func decode<T: Decodable>(_ data: Data) throws -> T {
+        do {
+            return try JSONDecoder().decode(T.self, from: data)
+        } catch {
+            throw JadeServerError.decoding
+        }
+    }
+
+    // MARK: - API
+
+    public func health() async throws -> ServerHealth {
+        let health: ServerHealth
+        do {
+            health = try await get("health")
+        } catch JadeServerError.decoding {
+            throw JadeServerError.notJadeServer
+        }
+        guard health.name == "Jade-Server" else { throw JadeServerError.notJadeServer }
+        return health
+    }
+
+    /// Signs in with the Jellyfin session the app already has: no password to type.
+    public func signIn(jellyfinToken: String) async throws -> JadeServerLink {
+        let response: LoginResponse = try await post("auth/jellyfin", json: ["token": jellyfinToken])
+        return JadeServerLink(baseURL: baseURL, token: response.token, user: response.user)
+    }
+
+    public func searchAlbums(_ query: String) async throws -> [CatalogAlbum] {
+        let response: SearchAlbumsResponse = try await get("catalog/search", query: [
+            URLQueryItem(name: "q", value: query), URLQueryItem(name: "type", value: "album"),
+        ])
+        return response.albums
+    }
+
+    public func searchArtists(_ query: String) async throws -> [CatalogArtist] {
+        let response: SearchArtistsResponse = try await get("catalog/search", query: [
+            URLQueryItem(name: "q", value: query), URLQueryItem(name: "type", value: "artist"),
+        ])
+        return response.artists
+    }
+
+    public func searchSongs(_ query: String) async throws -> [CatalogSong] {
+        let response: SearchTracksResponse = try await get("catalog/search", query: [
+            URLQueryItem(name: "q", value: query), URLQueryItem(name: "type", value: "track"),
+        ])
+        return response.tracks
+    }
+
+    public func artist(id: String) async throws -> CatalogArtistDetail {
+        try await get("catalog/artists/\(id)")
+    }
+
+    public func album(id: String) async throws -> CatalogAlbumDetail {
+        try await get("catalog/albums/\(id)")
+    }
+
+    public func requestAlbum(releaseGroupId: String, releaseId: String?) async throws -> CreateRequestResponse {
+        var body: [String: Any] = ["releaseGroupId": releaseGroupId]
+        if let releaseId { body["releaseId"] = releaseId }
+        return try await post("requests", json: body)
+    }
+
+    public func requests() async throws -> [AlbumRequest] {
+        let list: RequestList = try await get("requests")
+        return list.requests
+    }
+
+    public func request(id: Int) async throws -> AlbumRequest {
+        try await get("requests/\(id)")
+    }
+
+    public func summary() async throws -> RequestSummary {
+        try await get("requests/summary")
+    }
+
+    public func approve(id: Int) async throws -> AlbumRequest {
+        try await post("requests/\(id)/approve")
+    }
+
+    public func reject(id: Int, reason: String?, tryAnother: Bool) async throws -> AlbumRequest {
+        var body: [String: Any] = ["tryAnother": tryAnother]
+        if let reason, !reason.isEmpty { body["reason"] = reason }
+        return try await post("requests/\(id)/reject", json: body)
+    }
+
+    public func pick(id: Int, candidateId: Int) async throws -> AlbumRequest {
+        try await post("requests/\(id)/pick", json: ["candidateId": candidateId])
+    }
+
+    public func retry(id: Int) async throws -> AlbumRequest {
+        try await post("requests/\(id)/retry")
+    }
+
+    public func cancel(id: Int) async throws -> AlbumRequest {
+        try decode(try await send(try request("DELETE", "requests/\(id)")))
+    }
+}

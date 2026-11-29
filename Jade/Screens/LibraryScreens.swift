@@ -1,7 +1,8 @@
 import SwiftUI
 import JadeCore
+import JadeServerKit
 
-/// Library: shortcuts on top (Liked, Artists, Albums), then the albums grid.
+/// Library: six tiles on top (as on Home), then the albums grid.
 struct LibraryHomeView: View {
     @Environment(AppModel.self) private var model
     @State private var albums: [AlbumRecord] = []
@@ -14,19 +15,15 @@ struct LibraryHomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                VStack(spacing: 0) {
-                    shortcut("Playlist", systemImage: "music.note.list", count: playlistCount, route: .playlists)
-                    Divider().padding(.leading, 52)
-                    shortcut("Brani piaciuti", systemImage: "heart.fill", count: likedCount, route: .liked)
-                    Divider().padding(.leading, 52)
-                    shortcut("Artisti", systemImage: "music.mic", count: artistCount, route: .artists)
-                    Divider().padding(.leading, 52)
-                    shortcut("Album", systemImage: "square.stack.fill", count: albums.count, route: .albums)
-                    Divider().padding(.leading, 52)
-                    shortcut("Scaricati", systemImage: "arrow.down.circle.fill",
-                             count: model.downloads.states.values.filter { $0 == .done }.count, route: .downloads)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                    tile("Playlist", systemImage: "music.note.list", route: .playlists)
+                    tile("Brani piaciuti", systemImage: "heart.fill", route: .liked)
+                    tile("Artisti", systemImage: "music.mic", route: .artists)
+                    tile("Album", systemImage: "square.stack.fill", route: .albums)
+                    tile("Scaricati", systemImage: "arrow.down.circle.fill", route: .downloads)
+                    tile("Richieste", systemImage: "tray.full.fill", route: .requests, badge: model.jadeServer.summary.needsYou)
                 }
-                .background(.fill.quaternary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .buttonStyle(.plain)
 
                 Text("Aggiunti di recente").font(.title3.bold())
                 LazyVGrid(columns: columns, spacing: 18) {
@@ -39,7 +36,11 @@ struct LibraryHomeView: View {
         }
         .navigationTitle("Libreria")
         .toolbar { SyncStatusItem() }
-        .refreshable { model.syncInBackground() }
+        .refreshable {
+            model.syncInBackground()
+            await model.jadeServer.refreshSummary()
+        }
+        .task { await model.jadeServer.refreshSummary() }
         .task {
             guard let database = model.database else { return }
             do {
@@ -58,23 +59,23 @@ struct LibraryHomeView: View {
         }
     }
 
-    private func shortcut(_ title: String, systemImage: String, count: Int, route: LibraryRoute) -> some View {
+    private func tile(_ title: String, systemImage: String, route: LibraryRoute, badge: Int = 0) -> some View {
         NavigationLink(value: route) {
-            HStack(spacing: 14) {
-                Image(systemName: systemImage)
-                    .font(.title3)
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 26)
-                Text(title).font(.body)
-                Spacer()
-                if count > 0 { Text("\(count)").foregroundStyle(.secondary).monospacedDigit() }
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, 14)
-            .frame(height: 50)
-            .contentShape(Rectangle())
+            ShortcutTile(title: title, systemImage: systemImage)
+                .overlay(alignment: .trailing) {
+                    if badge > 0 {
+                        Text("\(badge)")
+                            .font(.caption.weight(.bold))
+                            .monospacedDigit()
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 7)
+                            .frame(minWidth: 22, minHeight: 22)
+                            .background(Color.jade, in: Capsule())
+                            .padding(.trailing, 12)
+                            .accessibilityLabel("\(badge) da controllare")
+                    }
+                }
         }
-        .buttonStyle(.plain)
     }
 }
 

@@ -27,6 +27,8 @@ final class AppModel {
 
     let player = PlayerModel()
     let downloads = DownloadManager()
+    /// The optional Jade-Server (requests from Soulseek). The app works the same without it.
+    let jadeServer = JadeServerModel()
 
     /// A page to open in the current tab, asked for from outside it (player, song menus).
     var pendingRoute: AppRoute?
@@ -72,6 +74,7 @@ final class AppModel {
     func start() async {
         guard case .starting = phase else { return }
         watchNetwork()
+        jadeServer.start(session: { [weak self] in self?.session })
         if Self.isDemo {
             do {
                 let database = try AppDatabase.inMemory()
@@ -131,6 +134,7 @@ final class AppModel {
         lyricsRunning?.cancel()
         let database = self.database
         try? sessionStore.clear()
+        jadeServer.disconnect()
         session = nil
         serverUnreachable = false
         lyricsCache = [:]
@@ -259,7 +263,9 @@ final class AppModel {
     }
 
     /// Starts a sync unless one is running. Never awaited by the UI.
-    func syncInBackground() {
+    /// `full` walks the whole library (the "Aggiorna libreria" button); otherwise only what changed,
+    /// switching to a full walk when the number of albums differs from Jellyfin's.
+    func syncInBackground(full: Bool = false) {
         guard !Self.isDemo, hasNetwork, syncTask == nil, let session, case .signedIn(let database) = phase else { return }
         let client = JellyfinClient(session: session, identity: identity, transport: transport)
         let source = JellyfinLibrarySource(client: client, session: session)
@@ -274,7 +280,7 @@ final class AppModel {
                 syncTask = nil
             }
             do {
-                try await sync.run(try await sync.recommendedKind())
+                try await sync.run(full ? .full : try await sync.checkedKind())
                 serverUnreachable = false
                 // Playlists after the library, so their songs are already there.
                 try? await PlaylistSync(db: database, source: JellyfinPlaylistSource(client: client, session: session)).run()

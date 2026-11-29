@@ -34,10 +34,11 @@ public struct SyncProgress: Sendable, Equatable {
 /// Copies the Jellyfin library into `AppDatabase`, one page per transaction.
 ///
 /// - `full` walks artists, albums and tracks, then deletes local rows Jellyfin no longer has.
-/// - `delta` asks only for items saved since the last sync (no deletions).
+/// - `delta` asks only for items saved since the last sync, minus `deltaOverlap` (no deletions).
 /// - An interrupted run of the same kind resumes from the page where it stopped.
 public actor LibrarySync {
     public static let fullSyncInterval: TimeInterval = 7 * 24 * 3600
+    public static let deltaOverlap: TimeInterval = 6 * 3600
 
     let db: AppDatabase
     let source: LibrarySource
@@ -61,12 +62,24 @@ public actor LibrarySync {
         return now().timeIntervalSince(lastFull) > Self.fullSyncInterval ? .full : .delta
     }
 
+    /// Like `recommendedKind`, but a delta becomes a full sync when Jellyfin has a different number of
+    /// albums than the device: a delta trusts Jellyfin's "last saved" dates, and some servers miss new albums.
+    public func checkedKind() async throws -> SyncKind {
+        let kind = try recommendedKind()
+        guard kind == .delta else { return kind }
+        let remote = try await source.page(kind: .album, startIndex: 0, limit: 1, since: nil).totalRecordCount
+        return remote == (try db.albumCount()) ? .delta : .full
+    }
+
     public func run(_ requested: SyncKind) async throws {
         var state = try db.syncState()
         let kind: SyncKind = (requested == .delta && state.lastFullSync == nil) ? .full : requested
         let resuming = state.inProgressKind == kind.rawValue && state.inProgressStartedAt != nil
         let startedAt = resuming ? state.inProgressStartedAt! : now()
-        let since: Date? = kind == .delta ? (state.lastDeltaSync ?? state.lastFullSync) : nil
+        // Overlap: Jellyfin can save an item a little before it shows up in queries (during a scan),
+        // and the phone's clock can differ from the server's. Upserts make re-reading cheap.
+        let since: Date? = kind == .delta
+            ? (state.lastDeltaSync ?? state.lastFullSync).map { $0.addingTimeInterval(-Self.deltaOverlap) } : nil
 
         if !resuming {
             state.inProgressKind = kind.rawValue

@@ -19,6 +19,7 @@ actor FakeLibrarySource: LibrarySource {
         counts = [.artist: artists, .album: albums, .track: tracks]
     }
 
+    func setCount(_ kind: ItemKind, _ value: Int) { counts[kind] = value }
     func setDeleted(_ ids: Set<String>) { deleted = ids }
     func setSkipped(_ ids: Set<String>) { skipped = ids }
     func setFail(_ kind: ItemKind, at index: Int?) { failAtStartIndex[kind] = index }
@@ -92,8 +93,21 @@ final class LibrarySyncTests: XCTestCase {
         clock.now = first.addingTimeInterval(3600)
         try await sync.run(.delta)
         let deltaCalls = await source.calls.suffix(3)
-        XCTAssertEqual(deltaCalls.map(\.since), [first, first, first])
+        let expected = first.addingTimeInterval(-LibrarySync.deltaOverlap)
+        XCTAssertEqual(deltaCalls.map(\.since), [expected, expected, expected])
         XCTAssertEqual(try db.syncState().lastDeltaSync, first.addingTimeInterval(3600))
+    }
+
+    func testCheckedKindTurnsFullWhenAlbumCountDiffers() async throws {
+        let db = try AppDatabase.inMemory()
+        let source = FakeLibrarySource(albums: 3)
+        let sync = LibrarySync(db: db, source: source)
+        try await sync.run(.full)
+        let same = try await sync.checkedKind()
+        XCTAssertEqual(same, .delta)
+        await source.setCount(.album, 4)
+        let more = try await sync.checkedKind()
+        XCTAssertEqual(more, .full)
     }
 
     func testDeltaWithoutPreviousSyncRunsFull() async throws {

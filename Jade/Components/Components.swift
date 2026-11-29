@@ -346,13 +346,18 @@ struct LibraryDestinations: ViewModifier {
                 case .playlists: PlaylistsView()
                 case .downloads: DownloadsView()
                 case .downloadQueue: DownloadQueueView()
+                case .requests: RequestsView()
                 }
             }
+            .navigationDestination(for: OnlineSearchRoute.self) { OnlineSearchView(query: $0.query) }
+            .navigationDestination(for: CatalogAlbumRoute.self) { OnlineAlbumView(route: $0) }
+            .navigationDestination(for: CatalogArtistRoute.self) { OnlineArtistView(route: $0) }
+            .navigationDestination(for: RequestRoute.self) { RequestDetailView(route: $0) }
     }
 }
 
 enum LibraryRoute: Hashable {
-    case artists, albums, liked, playlists, downloads, downloadQueue
+    case artists, albums, liked, playlists, downloads, downloadQueue, requests
 }
 
 extension View {

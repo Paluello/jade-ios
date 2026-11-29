@@ -32,9 +32,25 @@ struct SearchView: View {
                     }
                 }
             } else if results.isEmpty {
-                ContentUnavailableView.search(text: text)
-                    .listRowSeparator(.hidden)
+                ContentUnavailableView {
+                    Label("Nessun risultato per “\(text)”", systemImage: "magnifyingglass")
+                } description: {
+                    Text(model.jadeServer.isConnected
+                         ? "Non è nella tua libreria. Puoi cercarlo online e chiederlo a Jade-Server."
+                         : "Controlla come l'hai scritto, o prova con meno parole.")
+                } actions: {
+                    if model.jadeServer.isConnected {
+                        OnlineSearchButton(query: text)
+                            .simultaneousGesture(TapGesture().onEnded { remember(text) })
+                    }
+                }
+                .listRowSeparator(.hidden)
             } else {
+                if model.jadeServer.isConnected {
+                    OnlineSearchButton(query: text)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                }
                 if !results.artists.isEmpty {
                     Section("Artisti") {
                         ForEach(results.artists) { artist in
@@ -149,7 +165,7 @@ struct AccountView: View {
 
             Section {
                 Button {
-                    model.syncInBackground()
+                    model.syncInBackground(full: true)
                 } label: {
                     HStack {
                         Label("Aggiorna libreria", systemImage: "arrow.clockwise")
@@ -186,11 +202,7 @@ struct AccountView: View {
                 Button("Elimina", role: .destructive) { Task { await model.downloads.removeAll() } }
             }
 
-            Section {
-                LabeledContent("Jade-Server", value: "Non collegato")
-            } header: {
-                Text("Prossimamente")
-            }
+            JadeServerSection()
 
             Section("Jade") {
                 LabeledContent("Versione", value: version)
