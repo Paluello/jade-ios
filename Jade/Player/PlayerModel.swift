@@ -20,7 +20,11 @@ final class PlayerModel {
     /// Album of the current track, for its cover.
     private(set) var currentAlbum: AlbumRecord?
     /// Whether the current song is liked; kept here so the heart updates at once.
-    var currentLiked = false
+    var currentLiked = false {
+        didSet { MPRemoteCommandCenter.shared().likeCommand.isActive = currentLiked }
+    }
+    /// The heart on the lock screen and in Control Center (AppModel saves it to Jellyfin).
+    @ObservationIgnored var onToggleLike: @MainActor () -> Void = {}
 
     var current: TrackRecord? { playQueue.current }
     var hasNext: Bool { playQueue.hasNext }
@@ -370,6 +374,15 @@ final class PlayerModel {
         }
         center.previousTrackCommand.addTarget { @Sendable [weak self] _ in
             Task { @MainActor in self?.previous() }
+            return .success
+        }
+        // The heart on the lock screen and in Control Center, as other music apps have.
+        center.likeCommand.localizedTitle = "Mi piace"
+        center.likeCommand.localizedShortTitle = "Mi piace"
+        center.likeCommand.isEnabled = true
+        center.likeCommand.isActive = currentLiked
+        center.likeCommand.addTarget { @Sendable [weak self] _ in
+            Task { @MainActor in self?.onToggleLike() }
             return .success
         }
         center.changePlaybackPositionCommand.addTarget { @Sendable [weak self] event in
