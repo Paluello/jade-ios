@@ -179,6 +179,12 @@ struct DuplicateAlbumView: View {
                      : "Hanno lo stesso nome. Controlla che non siano due album diversi con lo stesso titolo.")
             }
 
+            if !group.copies.contains(where: \.canMove) {
+                Section {
+                    Text("Nessuna di queste copie è nella cartella della musica che Jade-Server vede, quindi da qui non si può spostare niente. Rileggi la libreria e riprova; se resta così, sistemala a mano sul server.")
+                        .foregroundStyle(.secondary)
+                }
+            } else {
             Section {
                 Button(role: .destructive) {
                     confirms = true
@@ -193,6 +199,7 @@ struct DuplicateAlbumView: View {
                 if let error { Text(error).font(.footnote).foregroundStyle(.red) }
             } footer: {
                 Text("Le copie tolte vanno nel cestino di Jade-Server per \(trashDays) giorni: non viene cancellato niente, e puoi rimetterle a posto dal cestino. Una copia resta sempre.")
+            }
             }
         }
         .navigationTitle("Album doppio")
