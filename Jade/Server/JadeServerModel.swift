@@ -23,13 +23,19 @@ final class JadeServerModel {
     var isConnected: Bool { link != nil }
 
     @ObservationIgnored private let secrets = KeychainSecretStore()
-    @ObservationIgnored private let transport = URLSessionTransport()
+    /// In the demo mode (screenshots) a pretend server answers, already connected.
+    @ObservationIgnored private let transport: any HTTPTransport = AppModel.isDemo ? DemoServerTransport() : URLSessionTransport()
     @ObservationIgnored private var jellyfinSession: @MainActor () -> JellyfinSession? = { nil }
     private static let key = "jadeserver.link"
 
     /// Reads the saved link. `session` gives the current Jellyfin session, used to connect and reconnect.
     func start(session: @escaping @MainActor () -> JellyfinSession?) {
         jellyfinSession = session
+        if AppModel.isDemo {
+            link = DemoServerTransport.link
+            Task { await refreshHealth(); await refreshSummary() }
+            return
+        }
         if let data = try? secrets.read(Self.key), let saved = try? JSONDecoder().decode(JadeServerLink.self, from: data) {
             link = saved
         }
@@ -73,6 +79,7 @@ final class JadeServerModel {
     }
 
     func disconnect() {
+        guard !AppModel.isDemo else { return }
         try? secrets.delete(Self.key)
         link = nil
         health = nil

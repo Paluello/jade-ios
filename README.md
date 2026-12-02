@@ -105,7 +105,9 @@ Scegli il tuo iPhone, imposta il tuo team in *Signing & Capabilities* e premi Ru
 - Le scelte di progetto sono in [docs/design.md](docs/design.md).
 - L'ha disegnata [Mattia Paluello](https://paluello.me); il codice l'ha scritto Claude, un
   modello di intelligenza artificiale di Anthropic, guidato e provato da Mattia.
-- Gli screenshot si rifanno da Actions › Screenshots, con l'app in modalità demo.
+- Gli screenshot si rifanno da Actions › Screenshots, con l'app in modalità demo. La demo ha
+  anche un Jade-Server finto, già collegato: `-JadeDemoRoute online|requests|request|checkup`
+  apre le sue pagine.
 
 ## Cosa arriva dopo
 - **Jade-Server**, facoltativo: cerca un album nel catalogo, richiedilo e ritrovalo in

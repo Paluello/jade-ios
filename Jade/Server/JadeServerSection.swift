@@ -30,7 +30,7 @@ struct JadeServerSection: View {
             }
         }
         .alert("Prima di richiedere", isPresented: Binding(
-            get: { server.isConnected && !responsibleUseSeen },
+            get: { server.isConnected && !responsibleUseSeen && !AppModel.isDemo },
             set: { if !$0 { responsibleUseSeen = true } }
         )) {
             Button("Ho capito") { responsibleUseSeen = true }

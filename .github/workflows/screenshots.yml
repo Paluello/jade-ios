@@ -70,6 +70,11 @@ jobs:
           shot player -JadeDemoPlayer
           shot testi -JadeDemoPlayer -JadeDemoPlayerMode lyrics
           shot coda -JadeDemoPlayer -JadeDemoPlayerMode queue
+          # Jade-Server: the demo mode has a pretend server, already connected.
+          shot online -JadeDemoRoute online
+          shot richieste -JadeDemoRoute requests
+          shot richiesta -JadeDemoRoute request
+          shot controllo -JadeDemoRoute checkup
           ls -l docs/images/screens
 
       - name: Commit screenshots
