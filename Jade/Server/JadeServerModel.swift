@@ -107,6 +107,10 @@ final class JadeServerModel {
     func libraryHealth() async throws -> LibraryHealth { try await perform { try await $0.libraryHealth() } }
     func playsSummary() async throws -> PlaysSummary { try await perform { try await $0.playsSummary() } }
     func indexLibrary() async throws { _ = try await perform { try await $0.indexLibrary(); return true } }
+    func libraryCheckup() async throws -> LibraryCheckup { try await perform { try await $0.libraryCheckup() } }
+    func moveToTrash(folders: [String]) async throws -> [MovedCopy] { try await perform { try await $0.moveToTrash(folders: folders) } }
+    func trash() async throws -> [TrashItem] { try await perform { try await $0.trash() } }
+    func restore(_ item: TrashItem) async throws { _ = try await perform { try await $0.restore(item); return true } }
 
     /// Sends finished plays to the server, signing in again if needed.
     func sendPlays(_ plays: [PlayUpload]) async throws {
@@ -141,6 +145,7 @@ extension JadeServerError {
         case .notJadeServer: "A quell'indirizzo risponde qualcosa, ma non è Jade-Server."
         case .unauthorized: "Jade-Server non riconosce il tuo accesso a Jellyfin. Esci e rientra in Jade, poi riprova."
         case .api(let code, let message): Self.italian[code] ?? message
+        case .alreadyInLibrary(let album): "Ce l'hai già in libreria: \(album.artist) – \(album.name)."
         case .decoding: "Jade-Server ha risposto in un formato inatteso. Forse va aggiornato."
         }
     }
@@ -156,6 +161,10 @@ extension JadeServerError {
         "busy": "L'album si sta spostando nella libreria, riprova tra un momento.",
         "admin_only": "Solo un amministratore di Jellyfin può farlo.",
         "no_seed": "Scegli un brano, un album o un artista.",
+        "would_remove_all": "Di ogni album deve restare almeno una copia.",
+        "not_a_duplicate": "La libreria è cambiata: ricarica il controllo e riprova.",
+        "confirm_required": "Serve la conferma prima di spostare file.",
+        "already_exists": "Nella libreria c'è già una cartella con quel nome.",
     ]
 }
 

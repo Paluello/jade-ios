@@ -68,6 +68,13 @@ struct JadeServerSection: View {
         } label: {
             Label("Suggerimenti", systemImage: "sparkles")
         }
+        if link.user.isAdmin {
+            NavigationLink {
+                LibraryCheckupView()
+            } label: {
+                Label("Controllo libreria", systemImage: "stethoscope")
+            }
+        }
         Button("Scollega", role: .destructive) { confirmsDisconnect = true }
     }
 

@@ -256,6 +256,7 @@ struct APIErrorBody: Decodable {
     struct Detail: Decodable {
         let code: String
         let message: String
+        let album: OwnedAlbum?
     }
     let error: Detail
 }
@@ -384,4 +385,108 @@ public struct HiddenSuggestion: Decodable, Sendable, Hashable, Identifiable {
 
 struct HiddenList: Decodable {
     let items: [HiddenSuggestion]
+}
+
+/// An album the server found in the library, and how: "musicbrainz" (same id), "name" or "folder".
+public struct OwnedAlbum: Codable, Sendable, Equatable, Hashable {
+    public let name: String
+    public let artist: String
+    public let how: String
+    public let albumId: String?
+
+    public init(name: String, artist: String, how: String, albumId: String? = nil) {
+        self.name = name
+        self.artist = artist
+        self.how = how
+        self.albumId = albumId
+    }
+}
+
+/// `GET /library/checkup`: albums in the library more than once, Jade imports that lost songs, stuck requests.
+public struct LibraryCheckup: Decodable, Sendable, Equatable {
+    public let duplicates: [DuplicateAlbum]
+    public let damaged: [DamagedAlbum]
+    public let stuck: [StuckRequest]
+    /// False until the library index has run once with this server version (it didn't save file paths before).
+    public let pathsKnown: Bool
+    public let indexedAt: String?
+    public let indexing: Bool
+    public let trashDays: Int
+
+    public var problemCount: Int { duplicates.count + damaged.count + stuck.count }
+}
+
+public struct DuplicateAlbum: Decodable, Sendable, Equatable, Hashable, Identifiable {
+    public let artist: String
+    public let title: String
+    /// "musicbrainz" when the copies share a MusicBrainz id, "name" when only the names match.
+    public let reason: String
+    /// Best copy first: the one the server recommends keeping.
+    public let copies: [DuplicateCopy]
+
+    public var id: String { copies.map { $0.id ?? $0.albumId ?? $0.name }.joined(separator: "|") }
+}
+
+public struct DuplicateCopy: Decodable, Sendable, Equatable, Hashable {
+    public struct JadeImport: Decodable, Sendable, Equatable, Hashable {
+        public let requestId: Int
+        public let at: String?
+    }
+
+    /// The folder, relative to the music folder; nil when the server can't find it on disk.
+    public let id: String?
+    public let name: String
+    public let artist: String
+    public let albumId: String?
+    public let tracks: Int
+    public let formats: [String]
+    public let sizeBytes: Int64
+    public let recommended: Bool
+    public let addedByJade: JadeImport?
+    public let canMove: Bool
+}
+
+public struct DamagedAlbum: Decodable, Sendable, Equatable, Hashable, Identifiable {
+    /// "incomplete" (songs missing) or "missing" (the folder is gone).
+    public let kind: String
+    public let requestId: Int
+    public let artist: String
+    public let title: String
+    public let expected: Int
+    public let found: Int
+
+    public var id: Int { requestId }
+}
+
+public struct StuckRequest: Decodable, Sendable, Equatable, Hashable, Identifiable {
+    public let requestId: Int
+    public let artist: String
+    public let title: String
+    public let state: String
+    public let since: String
+
+    public var id: Int { requestId }
+}
+
+public struct MovedCopy: Decodable, Sendable, Equatable {
+    public let folder: String
+    public let batch: String
+}
+
+struct MovedCopies: Decodable {
+    let moved: [MovedCopy]
+}
+
+/// A copy moved to the server's trash from the checkup: it can go back until `daysLeft` reaches 0.
+public struct TrashItem: Decodable, Sendable, Equatable, Hashable, Identifiable {
+    public let batch: String
+    public let folder: String
+    public let movedAt: String?
+    public let daysLeft: Int
+
+    public var id: String { batch + "/" + folder }
+}
+
+struct TrashList: Decodable {
+    let items: [TrashItem]
 }
