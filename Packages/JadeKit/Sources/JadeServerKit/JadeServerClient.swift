@@ -13,6 +13,8 @@ public enum JadeServerError: Error, Equatable, Sendable {
     /// The saved access is no longer valid: connect again.
     case unauthorized
     case api(code: String, message: String)
+    /// The album is already in the library (`409 already_in_library`): nothing was requested.
+    case alreadyInLibrary(OwnedAlbum)
     case decoding
 }
 
@@ -128,6 +130,9 @@ public struct JadeServerClient: Sendable {
                 if response.statusCode == 401, ["invalid_token", "not_signed_in"].contains(body.error.code) {
                     throw JadeServerError.unauthorized
                 }
+                if body.error.code == "already_in_library", let album = body.error.album {
+                    throw JadeServerError.alreadyInLibrary(album)
+                }
                 throw JadeServerError.api(code: body.error.code, message: body.error.message)
             }
             throw response.statusCode == 401 ? JadeServerError.unauthorized : JadeServerError.notJadeServer
@@ -199,9 +204,11 @@ public struct JadeServerClient: Sendable {
         try await get("catalog/albums/\(id)")
     }
 
-    public func requestAlbum(releaseGroupId: String, releaseId: String?) async throws -> CreateRequestResponse {
+    /// Asks for an album. Throws `.alreadyInLibrary` when the server finds it in the library, unless `force`.
+    public func requestAlbum(releaseGroupId: String, releaseId: String?, force: Bool = false) async throws -> CreateRequestResponse {
         var body: [String: Any] = ["releaseGroupId": releaseGroupId]
         if let releaseId { body["releaseId"] = releaseId }
+        if force { body["force"] = true }
         return try await post("requests", json: body)
     }
 
@@ -290,6 +297,27 @@ public struct JadeServerClient: Sendable {
     /// Starts reading the library again now (administrators only).
     public func indexLibrary() async throws {
         let _: [String: Bool] = try await post("library/index")
+    }
+
+    // MARK: - Library checkup (administrators)
+
+    public func libraryCheckup() async throws -> LibraryCheckup {
+        try await get("library/checkup")
+    }
+
+    /// Moves the chosen copies (their `id`) into the server's trash. The person has confirmed it in the app.
+    public func moveToTrash(folders: [String]) async throws -> [MovedCopy] {
+        let response: MovedCopies = try await post("library/checkup/move-to-trash", json: ["folders": folders, "confirm": true])
+        return response.moved
+    }
+
+    public func trash() async throws -> [TrashItem] {
+        let list: TrashList = try await get("library/trash")
+        return list.items
+    }
+
+    public func restore(_ item: TrashItem) async throws {
+        let _: [String: String] = try await post("library/trash/restore", json: ["batch": item.batch, "folder": item.folder])
     }
 
     public func playsSummary() async throws -> PlaysSummary {

@@ -231,4 +231,49 @@ final class JadeServerClientTests: XCTestCase {
         let edition = try JSONDecoder().decode(Edition.self, from: Data(json.utf8))
         XCTAssertEqual(edition.summary, "2024 · GB · CD · 11 brani")
     }
+
+    func testAlreadyInLibraryCarriesTheAlbumAndForceIsSent() async throws {
+        let transport = ScriptedTransport { request in
+            let body = (try? JSONSerialization.jsonObject(with: request.httpBody ?? Data())) as? [String: Any]
+            if body?["force"] as? Bool == true { return (200, #"{"created":true,"request":"# + requestJSON + "}") }
+            return (409, #"{"error":{"code":"already_in_library","message":"x","album":{"name":"Romance","artist":"Fontaines D.C.","how":"name","albumId":"a1"}}}"#)
+        }
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, token: "t", transport: transport)
+        do {
+            _ = try await client.requestAlbum(releaseGroupId: "rg", releaseId: nil)
+            XCTFail("expected already in library")
+        } catch {
+            XCTAssertEqual(error as? JadeServerError,
+                           .alreadyInLibrary(OwnedAlbum(name: "Romance", artist: "Fontaines D.C.", how: "name", albumId: "a1")))
+        }
+        let response = try await client.requestAlbum(releaseGroupId: "rg", releaseId: nil, force: true)
+        XCTAssertEqual(response.request.id, 7)
+    }
+
+    func testCheckupDecodesAndMoveSendsConfirmation() async throws {
+        let checkup = """
+        {"duplicates":[{"artist":"Sigur Rós","title":"Takk","reason":"name","copies":[
+          {"id":"Sigur Rós/Takk (2005)","name":"Takk","artist":"Sigur Rós","albumId":"a1","tracks":11,"formats":["flac"],
+           "sizeBytes":400000000,"recommended":true,"addedByJade":null,"canMove":true},
+          {"id":"Sigur Ros/Takk...","name":"Takk...","artist":"Sigur Ros","albumId":"a2","tracks":11,"formats":["mp3"],
+           "sizeBytes":90000000,"recommended":false,"addedByJade":{"requestId":4,"at":"2026-12-01T10:00:00Z"},"canMove":true}]}],
+         "damaged":[{"kind":"incomplete","requestId":5,"artist":"X","title":"Y","expected":10,"found":7}],
+         "stuck":[],"pathsKnown":true,"indexedAt":null,"indexing":false,"trashDays":30}
+        """
+        let transport = ScriptedTransport { request in
+            if request.url?.path.hasSuffix("move-to-trash") == true {
+                return (200, #"{"moved":[{"folder":"Sigur Ros/Takk...","batch":"checkup-1","movedAt":"x"}]}"#)
+            }
+            return (200, checkup)
+        }
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, token: "t", transport: transport)
+        let report = try await client.libraryCheckup()
+        XCTAssertEqual(report.problemCount, 2)
+        XCTAssertEqual(report.duplicates[0].copies[1].addedByJade?.requestId, 4)
+        let moved = try await client.moveToTrash(folders: ["Sigur Ros/Takk..."])
+        XCTAssertEqual(moved.first?.batch, "checkup-1")
+        let body = try JSONSerialization.jsonObject(with: transport.requests[1].httpBody ?? Data()) as? [String: Any]
+        XCTAssertEqual(body?["confirm"] as? Bool, true)
+        XCTAssertEqual(body?["folders"] as? [String], ["Sigur Ros/Takk..."])
+    }
 }
