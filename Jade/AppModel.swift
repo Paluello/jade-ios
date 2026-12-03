@@ -111,6 +111,12 @@ final class AppModel {
                 // Something is always playing in the demo, so the mini player is not empty.
                 if let tracks = try? database.tracks(ofAlbum: "demo-al-bigthief") {
                     player.showPreview(tracks, at: 4, album: try? database.album(id: "demo-al-bigthief"))
+                    // With -jade.shuffle on|smart the queue looks as the mode leaves it (screenshots).
+                    let more = ((try? database.tracks(ofAlbum: "demo-al-smiths")) ?? []).prefix(3)
+                        + ((try? database.tracks(ofAlbum: "demo-al-jannacci")) ?? []).prefix(1)
+                    let picks = ((try? database.tracks(ofAlbum: "demo-al-brunori")) ?? []).prefix(2)
+                        + ((try? database.tracks(ofAlbum: "demo-al-caparezza")) ?? []).prefix(1)
+                    player.showDemoQueue(adding: Array(more), suggestions: Array(picks))
                 }
             } catch {
                 phase = .failed(error.localizedDescription)

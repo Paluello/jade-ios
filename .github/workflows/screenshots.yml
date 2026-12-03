@@ -76,7 +76,7 @@ jobs:
           shot coda-intelligente -JadeDemoPlayer -JadeDemoPlayerMode queue -jade.shuffle smart
           shot ricerca-artista -JadeDemoTab search -JadeDemoSearch Caparezza
           shot ricerca-testi -JadeDemoTab search -JadeDemoSearch treno
-          shot piaciuti -JadeDemoRoute liked
+          shot piaciuti -JadeDemoRoute liked -JadeDemoLiked
           shot scaricati -JadeDemoRoute downloads -JadeDemoDownloads
           shot offline-home -JadeDemoOffline
           shot offline-libreria -JadeDemoTab library -JadeDemoOffline
