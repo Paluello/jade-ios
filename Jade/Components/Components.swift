@@ -65,7 +65,7 @@ struct DemoArt: View {
     private static let letters = Array("AJMRSKOWEZ")
 
     static func seed(_ id: String) -> Int {
-        id.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
+        id.unicodeScalars.reduce(0) { ($0 &* 59 &+ Int($1.value)) & 0xFFFF }
     }
 
     var body: some View {
@@ -73,7 +73,7 @@ struct DemoArt: View {
         let colors = Self.palette[seed % Self.palette.count]
         let bg = colors.0
         let fg = colors.1
-        let shape = (seed / Self.palette.count) % 6
+        let shape = (seed >> 4) % 6
         GeometryReader { geo in
             let s = min(geo.size.width, geo.size.height)
             ZStack {
