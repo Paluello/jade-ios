@@ -189,7 +189,7 @@ final class PlayerModel {
         duration = current?.durationSeconds ?? 0
         currentTime = duration * 0.38
         isPlaying = true
-        currentLiked = true
+        currentLiked = current?.isFavorite ?? false
     }
 
     func togglePlayPause() {

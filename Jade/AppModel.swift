@@ -84,7 +84,7 @@ final class AppModel {
         // The song playing (Big Thief, fifth track) with or without the heart.
         try? await database.setFavorite(trackId: "demo-t-19", args.contains("-JadeDemoLiked"))
         // Lyrics kept on the device, so search finds a line ("treno") inside them.
-        try? await database.saveLyrics(Self.demoLyrics(around: 0), trackId: "demo-t-11")
+        try? await database.saveLyrics(Self.demoLyrics(around: 0), trackId: "demo-t-27")
         // `-JadeDemoDownloads` (or offline): two albums on the phone, a third coming down.
         if args.contains("-JadeDemoDownloads") || Self.demoOffline {
             let done = ((try? database.tracks(ofAlbum: "demo-al-smiths")) ?? []) + ((try? database.tracks(ofAlbum: "demo-al-caparezza")) ?? [])
