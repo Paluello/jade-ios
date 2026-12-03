@@ -41,6 +41,21 @@ final class DownloadManager {
 
     nonisolated static var folder: URL { folderNonisolated }
 
+    /// Demo mode (screenshots): states come from the sample database, nothing is downloaded.
+    func startDemo(database: AppDatabase, progress: [String: Double]) {
+        self.database = database
+        self.progress = progress
+        observeTask?.cancel()
+        observeTask = Task { [weak self] in
+            do {
+                for try await value in database.observeDownloadStates() {
+                    self?.states = value
+                    self?.downloadedBytes = (try? database.downloadedBytes()) ?? 0
+                }
+            } catch {}
+        }
+    }
+
     /// Called once signed in. Reattaches to transfers started in a previous run.
     func start(database: AppDatabase, session: JellyfinSession) {
         self.database = database

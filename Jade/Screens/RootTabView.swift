@@ -16,7 +16,7 @@ struct RootTabView: View {
     @State private var showsPlayer = ProcessInfo.processInfo.arguments.contains("-JadeDemoPlayer")
     @State private var showsDemoCheckup = false
 
-    /// `-JadeDemoRoute online|requests|request|checkup` opens a Jade-Server page (screenshots, demo server).
+    /// `-JadeDemoRoute online|requests|request|checkup|downloads|liked` opens a Jade-Server page (screenshots, demo server).
     private static var demoRoute: String? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-JadeDemoRoute"), i + 1 < args.count else { return nil }
@@ -27,7 +27,7 @@ struct RootTabView: View {
     private static var initialTab: AppTab {
         switch demoRoute {
         case "online": return .search
-        case "requests", "request": return .library
+        case "requests", "request", "downloads", "liked": return .library
         case "checkup": return .account
         default: break
         }
@@ -107,6 +107,8 @@ struct RootTabView: View {
             libraryPath.append(LibraryRoute.requests)
             libraryPath.append(RequestRoute(id: 41))
         case "checkup": showsDemoCheckup = true
+        case "downloads": libraryPath.append(LibraryRoute.downloads)
+        case "liked": libraryPath.append(LibraryRoute.liked)
         default: break
         }
     }

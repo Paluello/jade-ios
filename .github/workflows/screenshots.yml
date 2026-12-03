@@ -70,6 +70,17 @@ jobs:
           shot player -JadeDemoPlayer
           shot testi -JadeDemoPlayer -JadeDemoPlayerMode lyrics
           shot coda -JadeDemoPlayer -JadeDemoPlayerMode queue
+          # More states for the website: the heart, the three shuffle modes, search, downloads, offline.
+          shot player-piaciuto -JadeDemoPlayer -JadeDemoLiked
+          shot coda-casuale -JadeDemoPlayer -JadeDemoPlayerMode queue -jade.shuffle on
+          shot coda-intelligente -JadeDemoPlayer -JadeDemoPlayerMode queue -jade.shuffle smart
+          shot ricerca-artista -JadeDemoTab search -JadeDemoSearch Caparezza
+          shot ricerca-testi -JadeDemoTab search -JadeDemoSearch treno
+          shot piaciuti -JadeDemoRoute liked
+          shot scaricati -JadeDemoRoute downloads -JadeDemoDownloads
+          shot offline-home -JadeDemoOffline
+          shot offline-libreria -JadeDemoTab library -JadeDemoOffline
+          shot offline-album -JadeDemoArtist -JadeDemoOffline
           # Jade-Server: the demo mode has a pretend server, already connected.
           shot online -JadeDemoRoute online
           shot richieste -JadeDemoRoute requests
