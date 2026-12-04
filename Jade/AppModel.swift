@@ -10,6 +10,9 @@ import JellyfinKit
 /// The UI reads the library only from the database; sync failures never block it.
 @Observable @MainActor
 final class AppModel {
+    /// One model for the whole app: the screens and Siri (which can start Jade in the background) share it.
+    static let shared = AppModel()
+
     enum Phase {
         case starting
         case signedOut
@@ -72,7 +75,15 @@ final class AppModel {
         pathMonitor.start(queue: DispatchQueue(label: "jade.network"))
     }
 
-    func start() async {
+    @ObservationIgnored private var startTask: Task<Void, Never>?
+
+    /// Starts once, whoever asks first: the window, or Siri when Jade is not open yet.
+    func ensureStarted() async {
+        if startTask == nil { startTask = Task { await start() } }
+        await startTask?.value
+    }
+
+    private func start() async {
         guard case .starting = phase else { return }
         watchNetwork()
         jadeServer.start(session: { [weak self] in self?.session })
@@ -297,6 +308,8 @@ final class AppModel {
                 // Playlists after the library, so their songs are already there.
                 try? await PlaylistSync(db: database, source: JellyfinPlaylistSource(client: client, session: session)).run()
                 indexLyricsInBackground(database: database, client: client)
+                // Siri learns the names of new albums, artists and playlists.
+                JadeShortcuts.updateAppShortcutParameters()
             } catch JellyfinError.serverUnreachable {
                 serverUnreachable = true
             } catch JellyfinError.invalidCredentials {
