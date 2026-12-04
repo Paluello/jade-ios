@@ -26,6 +26,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Il tag è sempre "vX.Y.Z" (anche se scrivi "1.4.0") e le note devono
+      # esserci prima di compilare: senza, la release usciva senza testo
+      # e AltStore mostrava una versione vuota.
+      - name: Check tag and release notes
+        id: rel
+        if: inputs.version != ''
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          TAG="v${VERSION#v}"
+          NOTES="docs/release-notes/$TAG.md"
+          test -s "$NOTES" || { echo "::error::$NOTES manca o è vuoto: scrivi le note prima di pubblicare"; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "notes=$NOTES" >> "$GITHUB_OUTPUT"
+
       - name: Select newest Xcode 26
         run: |
           XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
@@ -63,10 +78,10 @@ jobs:
         if: inputs.version != ''
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.version }}
+          tag_name: ${{ steps.rel.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: Jade ${{ inputs.version }}
-          body_path: docs/release-notes/${{ inputs.version }}.md
+          name: Jade ${{ steps.rel.outputs.tag }}
+          body_path: ${{ steps.rel.outputs.notes }}
           files: build/Jade.ipa
 
       - name: Draft release

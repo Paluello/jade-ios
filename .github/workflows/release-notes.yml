@@ -23,6 +23,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
-          test -f "docs/release-notes/$TAG.md" || { echo "docs/release-notes/$TAG.md not found"; exit 1; }
-          gh release edit "$TAG" --notes-file "docs/release-notes/$TAG.md"
+          # Le note sono sempre in vX.Y.Z.md, anche per i tag scritti senza "v" (es. 1.4.0).
+          NOTES="docs/release-notes/v${TAG#v}.md"
+          test -s "$NOTES" || { echo "$NOTES not found"; exit 1; }
+          gh release edit "$TAG" --notes-file "$NOTES"
           gh release view "$TAG" --json body --jq .body | head -20
