@@ -116,6 +116,8 @@ Scegli il tuo iPhone, imposta il tuo team in *Signing & Capabilities* e premi Ru
   [Uso responsabile](https://github.com/Paluello/jade-server#uso-responsabile)).
 - Ascolti inviati a Jellyfin, così i più ascoltati restano allineati anche con altre app.
 - Statistiche e proposte di nuovi album.
+- **Altri server oltre Jellyfin** (Navidrome, OpenSubsonic, Emby, Plex): si fa solo se lo
+  chiedono in tanti. Se ti interessa, [vota con 👍](https://github.com/Paluello/jade-ios/issues/20).
 
 ## Segnalare un problema o proporre un'idea
 Apri una [segnalazione](https://github.com/Paluello/jade-ios/issues/new): descrivi cosa
@@ -136,6 +138,7 @@ from a [Jellyfin](https://jellyfin.org) server.
 **Install:** download `Jade.ipa` from the [latest release](https://github.com/Paluello/jade-ios/releases/latest)
 and open it with AltStore or SideStore, or build it with Xcode 26 and XcodeGen.
 Requires iOS 26 and Jellyfin 10.10 or later. The app and docs are in Italian for now.
+Want Navidrome, OpenSubsonic, Emby or Plex? [Upvote the idea](https://github.com/Paluello/jade-ios/issues/20).
 
 </details>
 
