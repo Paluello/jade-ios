@@ -81,7 +81,7 @@ final class AppModel {
     /// Extra states of the demo, picked with launch arguments, for the screenshots of the website.
     private func prepareDemo(_ database: AppDatabase) async {
         let args = ProcessInfo.processInfo.arguments
-        // The song playing (Big Thief, fifth track) with or without the heart.
+        // The song playing (Vento Basso, fifth track) with or without the heart.
         try? await database.setFavorite(trackId: "demo-t-19", args.contains("-JadeDemoLiked"))
         // Lyrics kept on the device, so search finds a line ("treno") inside them.
         try? await database.saveLyrics(Self.demoLyrics(around: 0), trackId: "demo-t-27")

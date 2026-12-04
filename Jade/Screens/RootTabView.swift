@@ -101,7 +101,7 @@ struct RootTabView: View {
     private func openDemoRoute() {
         guard AppModel.isDemo, let route = Self.demoRoute else { return }
         switch route {
-        case "online": searchPath.append(OnlineSearchRoute(query: "Big Thief"))
+        case "online": searchPath.append(OnlineSearchRoute(query: "Vento Basso"))
         case "requests": libraryPath.append(LibraryRoute.requests)
         case "request":
             libraryPath.append(LibraryRoute.requests)

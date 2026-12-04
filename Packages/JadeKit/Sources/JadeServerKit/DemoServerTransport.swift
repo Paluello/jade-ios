@@ -42,7 +42,7 @@ public struct DemoServerTransport: HTTPTransport {
         case ("GET", "suggestions/for-you"): return (200, ["status": "ok", "tracks": forYou])
         case ("GET", "suggestions/rediscover"): return (200, ["status": "ok", "tracks": rediscover])
         case ("GET", "suggestions/radio"): return (200, ["status": "ok", "tracks": forYou + rediscover])
-        case ("GET", "suggestions/hidden"): return (200, ["items": [["kind": "artist", "key": "Enzo Jannacci", "label": "Enzo Jannacci"]]])
+        case ("GET", "suggestions/hidden"): return (200, ["items": [["kind": "artist", "key": "Gino Ferla", "label": "Gino Ferla"]]])
         case ("GET", "library/health"): return (200, libraryHealth)
         case ("GET", "library/checkup"): return (200, checkup)
         case ("GET", "library/trash"): return (200, ["items": [] as [Any]])
@@ -58,7 +58,7 @@ public struct DemoServerTransport: HTTPTransport {
             return (200, albumDetail(id: id))
         }
         if method == "GET", path.hasPrefix("catalog/artists/") {
-            return (200, ["id": "demo-mb-bigthief", "name": "Big Thief", "albums": albums])
+            return (200, ["id": "demo-mb-bigthief", "name": "Vento Basso", "albums": albums])
         }
         if path.hasPrefix("requests/"), let id = Int(path.dropFirst("requests/".count).prefix { $0.isNumber }),
            let found = requests.first(where: { ($0["id"] as? Int) == id }) {
@@ -84,13 +84,13 @@ public struct DemoServerTransport: HTTPTransport {
 
     static var artists: [[String: Any]] {
         [
-            ["id": "demo-mb-bigthief", "name": "Big Thief", "disambiguation": "Band indie folk di Brooklyn", "country": "US"],
+            ["id": "demo-mb-bigthief", "name": "Vento Basso", "disambiguation": "Band indie folk di Bologna", "country": "IT"],
         ]
     }
 
     static func album(_ id: String, _ title: String, _ year: Int, inLibrary: Bool = false,
                       requestId: Int? = nil, requestState: String? = nil, type: String = "Album") -> [String: Any] {
-        var value: [String: Any] = ["id": id, "title": title, "artist": "Big Thief", "artistId": "demo-mb-bigthief",
+        var value: [String: Any] = ["id": id, "title": title, "artist": "Vento Basso", "artistId": "demo-mb-bigthief",
                                     "year": year, "type": type, "inLibrary": inLibrary]
         if let requestId { value["requestId"] = requestId }
         if let requestState { value["requestState"] = requestState }
@@ -99,24 +99,24 @@ public struct DemoServerTransport: HTTPTransport {
 
     static var albums: [[String: Any]] {
         [
-            album("demo-rg-dragon", "Dragon New Warm Mountain I Believe in You", 2022, inLibrary: true),
-            album("demo-rg-capacity", "Capacity", 2017, requestId: 41, requestState: "awaiting_approval"),
-            album("demo-rg-twohands", "Two Hands", 2019),
-            album("demo-rg-ufof", "U.F.O.F.", 2019),
-            album("demo-rg-masterpiece", "Masterpiece", 2016),
+            album("demo-rg-dragon", "Montagna calda", 2022, inLibrary: true),
+            album("demo-rg-capacity", "Capienza", 2017, requestId: 41, requestState: "awaiting_approval"),
+            album("demo-rg-twohands", "Due mani", 2019),
+            album("demo-rg-ufof", "Luci sul lago", 2019),
+            album("demo-rg-masterpiece", "Capolavoro", 2016),
         ]
     }
 
     static var songs: [[String: Any]] {
         [
-            ["id": "demo-rec-1", "title": "Not", "artist": "Big Thief", "lengthMs": 366_000, "album": albums[2]],
-            ["id": "demo-rec-2", "title": "Paul", "artist": "Big Thief", "lengthMs": 255_000, "album": albums[4]],
-            ["id": "demo-rec-3", "title": "Cattails", "artist": "Big Thief", "lengthMs": 214_000, "album": albums[3]],
+            ["id": "demo-rec-1", "title": "Niente", "artist": "Vento Basso", "lengthMs": 366_000, "album": albums[2]],
+            ["id": "demo-rec-2", "title": "Paolo", "artist": "Vento Basso", "lengthMs": 255_000, "album": albums[4]],
+            ["id": "demo-rec-3", "title": "Canneti", "artist": "Vento Basso", "lengthMs": 214_000, "album": albums[3]],
         ]
     }
 
-    static let capacityTracks = ["Pretty Things", "Shark Smile", "Capacity", "Watering", "Coma", "Great White Shark",
-                                 "Mythological Beauty", "Objects", "Haley", "Mary", "Black Diamonds"]
+    static let capacityTracks = ["Cose belle", "Sorriso", "Capienza", "Annaffiare", "Sonno", "Squalo",
+                                 "Mitologia", "Oggetti", "Elena", "Maria", "Diamanti neri"]
 
     static func tracks(_ titles: [String]) -> [[String: Any]] {
         titles.enumerated().map { index, title in
@@ -128,7 +128,7 @@ public struct DemoServerTransport: HTTPTransport {
         let summary = albums.first { $0["id"] as? String == id } ?? albums[2]
         let titles = id == "demo-rg-capacity" ? capacityTracks : (1...10).map { "Brano \($0)" }
         var detail: [String: Any] = [
-            "id": summary["id"] ?? id, "title": summary["title"] ?? "", "artist": "Big Thief", "year": summary["year"] ?? 2019,
+            "id": summary["id"] ?? id, "title": summary["title"] ?? "", "artist": "Vento Basso", "year": summary["year"] ?? 2019,
             "defaultEditionId": "\(id)-ed",
             "inLibrary": summary["inLibrary"] ?? false,
             "editions": [[
@@ -143,7 +143,7 @@ public struct DemoServerTransport: HTTPTransport {
     static var importSource: [String: Any] {
         [
             "id": 1, "source": "import", "sourceName": "Cartella di importazione", "username": "",
-            "folder": "Big Thief - Capacity (2017) [FLAC]", "format": "flac", "trackCount": 11,
+            "folder": "Vento Basso - Capienza (2017) [FLAC]", "format": "flac", "trackCount": 11,
             "sizeBytes": 312_000_000, "score": 0.97, "autoOk": true, "status": "picked",
         ]
     }
@@ -153,55 +153,55 @@ public struct DemoServerTransport: HTTPTransport {
         return [
             [
                 "id": 41, "user": me, "state": "awaiting_approval", "releaseGroupId": "demo-rg-capacity",
-                "releaseId": "demo-rg-capacity-ed", "artist": "Big Thief", "title": "Capacity", "year": 2017,
+                "releaseId": "demo-rg-capacity-ed", "artist": "Vento Basso", "title": "Capienza", "year": 2017,
                 "trackCount": 11, "createdAt": iso(-3_000), "updatedAt": iso(-1_200), "finishedAt": iso(-1_200),
                 "checks": ["tracksMatch": true, "durationsOk": true, "tagged": true, "cover": true, "jellyfinRefreshed": true],
                 "source": importSource, "tracks": tracks(capacityTracks),
             ],
             [
                 "id": 42, "user": me, "state": "downloading", "releaseGroupId": "demo-rg-exuvia",
-                "releaseId": "demo-rg-exuvia-ed", "artist": "Caparezza", "title": "Exuvia", "year": 2021,
+                "releaseId": "demo-rg-exuvia-ed", "artist": "Tuono Gentile", "title": "Muta", "year": 2021,
                 "trackCount": 13, "progress": 0.62, "stepDetail": "8 brani su 13", "createdAt": iso(-900), "updatedAt": iso(-20),
             ],
             [
                 "id": 43, "user": ["id": "demo-2", "name": "Giulia"], "state": "queued", "releaseGroupId": "demo-rg-dalla",
-                "releaseId": "demo-rg-dalla-ed", "artist": "Lucio Dalla", "title": "Lucio Dalla", "year": 1979,
+                "releaseId": "demo-rg-dalla-ed", "artist": "Lia Montano", "title": "Lia Montano", "year": 1979,
                 "trackCount": 9, "createdAt": iso(-300), "updatedAt": iso(-300),
             ],
             [
                 "id": 39, "user": me, "state": "approved", "releaseGroupId": "demo-rg-strangeways",
-                "releaseId": "demo-rg-strangeways-ed", "artist": "The Smiths", "title": "Strangeways, Here We Come",
+                "releaseId": "demo-rg-strangeways-ed", "artist": "Le Persiane", "title": "Strade strette",
                 "year": 1987, "trackCount": 10, "createdAt": iso(-90_000), "updatedAt": iso(-80_000), "finishedAt": iso(-80_000),
             ],
             [
                 "id": 37, "user": me, "state": "approved", "releaseGroupId": "demo-rg-alba",
-                "releaseId": "demo-rg-alba-ed", "artist": "Brunori Sas", "title": "A casa tutto bene",
+                "releaseId": "demo-rg-alba-ed", "artist": "Ottavio Riva", "title": "Tutto in ordine",
                 "year": 2017, "trackCount": 11, "createdAt": iso(-260_000), "updatedAt": iso(-250_000), "finishedAt": iso(-250_000),
             ],
         ]
     }
 
-    // Song ids of the demo library (`seedDemoLibrary`): Smiths 1–10, Yellow House 11–14, Big Thief 15–22,
-    // Caparezza 23–27, Brunori Sas 28–32, Jannacci 33–36.
+    // Song ids of the demo library (`seedDemoLibrary`): Le Persiane 1–10, Marea Bassa 11–14, Vento Basso 15–22,
+    // Tuono Gentile 23–27, Ottavio Riva 28–32, Gino Ferla 33–36.
     static var forYou: [[String: Any]] {
         [
-            ["trackId": "demo-t-9", "name": "There Is a Light That Never Goes Out", "artist": "The Smiths", "because": ["kind": "favorite"]],
-            ["trackId": "demo-t-30", "name": "Mio fratello Alessandro", "artist": "Brunori Sas",
-             "because": ["kind": "similar", "artist": "Caparezza"]],
-            ["trackId": "demo-t-16", "name": "Time Escaping", "artist": "Big Thief", "because": ["kind": "top", "artist": "Big Thief"]],
-            ["trackId": "demo-t-34", "name": "Ho visto un re", "artist": "Enzo Jannacci", "because": ["kind": "genre", "tag": "cantautorato"]],
-            ["trackId": "demo-t-25", "name": "La caduta di Atlante", "artist": "Caparezza", "because": ["kind": "top", "artist": "Caparezza"]],
-            ["trackId": "demo-t-19", "name": "Dragon New Warm Mountain I Believe in You", "artist": "Big Thief",
-             "because": ["kind": "tags", "artist": "Yellow House", "tag": "indie folk"]],
+            ["trackId": "demo-t-9", "name": "Lampioni", "artist": "Le Persiane", "because": ["kind": "favorite"]],
+            ["trackId": "demo-t-30", "name": "Mia sorella Irene", "artist": "Ottavio Riva",
+             "because": ["kind": "similar", "artist": "Tuono Gentile"]],
+            ["trackId": "demo-t-16", "name": "Fiato corto", "artist": "Vento Basso", "because": ["kind": "top", "artist": "Vento Basso"]],
+            ["trackId": "demo-t-34", "name": "Il sarto di via Sarpi", "artist": "Gino Ferla", "because": ["kind": "genre", "tag": "cantautorato"]],
+            ["trackId": "demo-t-25", "name": "Il peso del cielo", "artist": "Tuono Gentile", "because": ["kind": "top", "artist": "Tuono Gentile"]],
+            ["trackId": "demo-t-19", "name": "Montagna calda", "artist": "Vento Basso",
+             "because": ["kind": "tags", "artist": "Marea Bassa", "tag": "indie folk"]],
         ]
     }
 
     static var rediscover: [[String: Any]] {
         [
-            ["trackId": "demo-t-33", "name": "Vengo anch'io. No, tu no", "artist": "Enzo Jannacci", "because": ["kind": "rediscover", "months": 5]],
-            ["trackId": "demo-t-2", "name": "Frankly, Mr. Shankly", "artist": "The Smiths", "because": ["kind": "rediscover", "months": 14]],
-            ["trackId": "demo-t-28", "name": "Il mondo si divide", "artist": "Brunori Sas", "because": ["kind": "rediscover", "months": 4]],
-            ["trackId": "demo-t-20", "name": "Sparrow", "artist": "Big Thief", "because": ["kind": "rediscover", "months": 3]],
+            ["trackId": "demo-t-33", "name": "Tram numero nove", "artist": "Gino Ferla", "because": ["kind": "rediscover", "months": 5]],
+            ["trackId": "demo-t-2", "name": "Lettera al sindaco", "artist": "Le Persiane", "because": ["kind": "rediscover", "months": 14]],
+            ["trackId": "demo-t-28", "name": "Metà e metà", "artist": "Ottavio Riva", "because": ["kind": "rediscover", "months": 4]],
+            ["trackId": "demo-t-20", "name": "Fili d'erba", "artist": "Vento Basso", "because": ["kind": "rediscover", "months": 3]],
         ]
     }
 
@@ -218,30 +218,30 @@ public struct DemoServerTransport: HTTPTransport {
         [
             "duplicates": [
                 [
-                    "artist": "The Smiths", "title": "The Queen Is Dead", "reason": "musicbrainz",
+                    "artist": "Le Persiane", "title": "Stanze vuote", "reason": "musicbrainz",
                     "copies": [
-                        ["id": "The Smiths/The Queen Is Dead (1986)", "name": "The Queen Is Dead", "artist": "The Smiths",
+                        ["id": "Le Persiane/Stanze vuote (1986)", "name": "Stanze vuote", "artist": "Le Persiane",
                          "albumId": "demo-al-smiths", "tracks": 10, "formats": ["FLAC"], "sizeBytes": 298_000_000,
                          "recommended": true, "canMove": true],
-                        ["id": "The Smiths/The Queen Is Dead (2017 Remaster)", "name": "The Queen Is Dead (2017 Remaster)",
-                         "artist": "The Smiths", "tracks": 10, "formats": ["MP3"], "sizeBytes": 98_000_000,
+                        ["id": "Le Persiane/Stanze vuote (2017 Remaster)", "name": "Stanze vuote (2017 Remaster)",
+                         "artist": "Le Persiane", "tracks": 10, "formats": ["MP3"], "sizeBytes": 98_000_000,
                          "recommended": false, "addedByJade": ["requestId": 12, "at": iso(-1_200_000)], "canMove": true],
                     ],
                 ],
                 [
-                    "artist": "Caparezza", "title": "Prisoner 709", "reason": "name",
+                    "artist": "Tuono Gentile", "title": "Cella 12", "reason": "name",
                     "copies": [
-                        ["id": "Caparezza/Prisoner 709 (2017)", "name": "Prisoner 709", "artist": "Caparezza",
+                        ["id": "Tuono Gentile/Cella 12 (2017)", "name": "Cella 12", "artist": "Tuono Gentile",
                          "albumId": "demo-al-caparezza", "tracks": 16, "formats": ["FLAC"], "sizeBytes": 412_000_000,
                          "recommended": true, "canMove": true],
-                        ["id": "Caparezza/Prisoner 709", "name": "Prisoner 709", "artist": "Caparezza", "tracks": 14,
+                        ["id": "Tuono Gentile/Cella 12", "name": "Cella 12", "artist": "Tuono Gentile", "tracks": 14,
                          "formats": ["MP3"], "sizeBytes": 121_000_000, "recommended": false, "canMove": true],
                     ],
                 ],
             ],
             "damaged": [
-                ["kind": "incomplete", "requestId": 31, "artist": "Brunori Sas",
-                 "title": "Vol. 3 – Il cammino di Santiago in taxi", "expected": 11, "found": 9],
+                ["kind": "incomplete", "requestId": 31, "artist": "Ottavio Riva",
+                 "title": "Vol. 3 – In taxi fino al mare", "expected": 11, "found": 9],
             ],
             "stuck": [] as [Any],
             "pathsKnown": true, "indexedAt": iso(-7_200), "indexing": false, "trashDays": 30,

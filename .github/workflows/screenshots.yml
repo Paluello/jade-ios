@@ -74,7 +74,7 @@ jobs:
           shot player-piaciuto -JadeDemoPlayer -JadeDemoLiked
           shot coda-casuale -JadeDemoPlayer -JadeDemoPlayerMode queue -jade.shuffle on
           shot coda-intelligente -JadeDemoPlayer -JadeDemoPlayerMode queue -jade.shuffle smart
-          shot ricerca-artista -JadeDemoTab search -JadeDemoSearch Caparezza
+          shot ricerca-artista -JadeDemoTab search -JadeDemoSearch Tuono
           shot ricerca-testi -JadeDemoTab search -JadeDemoSearch treno
           shot piaciuti -JadeDemoRoute liked -JadeDemoLiked
           shot scaricati -JadeDemoRoute downloads -JadeDemoDownloads
