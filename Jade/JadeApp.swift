@@ -21,7 +21,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 @main
 struct JadeApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var model = AppModel()
+    @State private var model = AppModel.shared
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -30,7 +30,7 @@ struct JadeApp: App {
                 .environment(model)
                 .tint(.jade)
                 .preferredColorScheme(.dark)
-                .task { await model.start() }
+                .task { await model.ensureStarted() }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { model.syncInBackground(); model.reportPlays() }
                 }
