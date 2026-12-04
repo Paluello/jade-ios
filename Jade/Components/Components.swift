@@ -44,23 +44,83 @@ struct Artwork: View {
     }
 }
 
-/// Abstract cover art for the demo library (screenshots), so no real artwork is needed.
+/// Abstract cover art for the demo library (screenshots and the website), so no real artwork is needed.
+/// Saturated colours and a different composition for each id, so a shelf of covers looks varied.
+/// The same rules are in the Android app, so both draw the same cover for the same id.
 struct DemoArt: View {
     let id: String
 
+    private static let palette: [(Color, Color)] = [
+        (Color(red: 1.00, green: 0.79, blue: 0.24), Color(red: 0.08, green: 0.08, blue: 0.08)),
+        (Color(red: 0.15, green: 0.28, blue: 1.00), Color(red: 1.00, green: 0.44, blue: 0.71)),
+        (Color(red: 0.95, green: 0.22, blue: 0.17), Color(red: 0.96, green: 0.92, blue: 0.84)),
+        (Color(red: 0.71, green: 0.95, blue: 0.29), Color(red: 0.15, green: 0.28, blue: 1.00)),
+        (Color(red: 1.00, green: 0.44, blue: 0.71), Color(red: 1.00, green: 0.79, blue: 0.24)),
+        (Color(red: 0.07, green: 0.71, blue: 0.65), Color(red: 1.00, green: 0.48, blue: 0.10)),
+        (Color(red: 0.48, green: 0.23, blue: 1.00), Color(red: 0.71, green: 0.95, blue: 0.29)),
+        (Color(red: 1.00, green: 0.48, blue: 0.10), Color(red: 0.08, green: 0.08, blue: 0.08)),
+        (Color(red: 0.96, green: 0.92, blue: 0.84), Color(red: 0.95, green: 0.22, blue: 0.17)),
+        (Color(red: 0.08, green: 0.08, blue: 0.08), Color(red: 1.00, green: 0.79, blue: 0.24)),
+    ]
+    private static let letters = Array("AJMRSKOWEZ")
+
+    static func seed(_ id: String) -> Int {
+        id.unicodeScalars.reduce(0) { ($0 &* 59 &+ Int($1.value)) & 0xFFFF }
+    }
+
     var body: some View {
-        let seed = id.unicodeScalars.reduce(0) { ($0 &* 17 &+ Int($1.value)) & 0xFFFF }
+        let seed = Self.seed(id)
+        let colors = Self.palette[seed % Self.palette.count]
+        let bg = colors.0
+        let fg = colors.1
+        let shape = (seed >> 4) % 6
         GeometryReader { geo in
+            let s = min(geo.size.width, geo.size.height)
             ZStack {
-                LinearGradient(colors: [Artwork.color(for: id), Artwork.color(for: id, offset: 3)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                Circle()
-                    .fill(Artwork.color(for: id, offset: 5).opacity(0.85))
-                    .frame(width: geo.size.width * 0.62)
-                    .offset(x: geo.size.width * (CGFloat(seed % 5) - 2) * 0.08,
-                            y: geo.size.height * (CGFloat(seed % 3) - 1) * 0.12)
-                    .blur(radius: geo.size.width * 0.02)
+                bg
+                switch shape {
+                case 0: // a sun over the horizon
+                    Circle().fill(fg).frame(width: s * 0.5).offset(y: -s * 0.08)
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        fg.frame(height: s * 0.3)
+                    }
+                case 1: // a grid of dots
+                    VStack(spacing: s * 0.09) {
+                        ForEach(0..<4, id: \.self) { _ in
+                            HStack(spacing: s * 0.09) {
+                                ForEach(0..<4, id: \.self) { _ in
+                                    Circle().fill(fg).frame(width: s * 0.13, height: s * 0.13)
+                                }
+                            }
+                        }
+                    }
+                case 2: // one big letter
+                    Text(String(Self.letters[seed % Self.letters.count]))
+                        .font(.system(size: s * 0.95, weight: .black))
+                        .foregroundStyle(fg)
+                        .offset(x: s * 0.12, y: s * 0.1)
+                case 3: // rings from a corner
+                    ForEach(1..<6, id: \.self) { i in
+                        Circle()
+                            .stroke(fg, lineWidth: s * 0.055)
+                            .frame(width: s * 0.36 * CGFloat(i), height: s * 0.36 * CGFloat(i))
+                    }
+                    .offset(x: -s * 0.5, y: s * 0.5)
+                case 4: // slanted stripes
+                    HStack(spacing: s * 0.07) {
+                        ForEach(0..<10, id: \.self) { _ in
+                            fg.frame(width: s * 0.07)
+                        }
+                    }
+                    .frame(width: s * 1.6, height: s * 1.6)
+                    .rotationEffect(.degrees(35))
+                default: // a quarter circle
+                    Circle().fill(fg).frame(width: s * 1.5, height: s * 1.5).offset(x: s * 0.5, y: s * 0.5)
+                }
             }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .clipped()
         }
     }
 }

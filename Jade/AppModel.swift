@@ -57,10 +57,16 @@ final class AppModel {
 
     /// `-JadeDemo` launch argument: a sample library, no server. For screenshots.
     static let isDemo = ProcessInfo.processInfo.arguments.contains("-JadeDemo")
+    /// `-JadeDemoOffline`: the demo behaves as in airplane mode (screenshots of offline listening).
+    static let demoOffline = isDemo && ProcessInfo.processInfo.arguments.contains("-JadeDemoOffline")
 
     @ObservationIgnored private let pathMonitor = NWPathMonitor()
 
     private func watchNetwork() {
+        if Self.demoOffline {
+            hasNetwork = false
+            return
+        }
         pathMonitor.pathUpdateHandler = { [weak self] path in
             let available = path.status == .satisfied
             Task { @MainActor in
@@ -70,6 +76,24 @@ final class AppModel {
             }
         }
         pathMonitor.start(queue: DispatchQueue(label: "jade.network"))
+    }
+
+    /// Extra states of the demo, picked with launch arguments, for the screenshots of the website.
+    private func prepareDemo(_ database: AppDatabase) async {
+        let args = ProcessInfo.processInfo.arguments
+        // The song playing (Vento Basso, fifth track) with or without the heart.
+        try? await database.setFavorite(trackId: "demo-t-19", args.contains("-JadeDemoLiked"))
+        // Lyrics kept on the device, so search finds a line ("treno") inside them.
+        try? await database.saveLyrics(Self.demoLyrics(around: 0), trackId: "demo-t-27")
+        // `-JadeDemoDownloads` (or offline): two albums on the phone, a third coming down.
+        if args.contains("-JadeDemoDownloads") || Self.demoOffline {
+            let done = ((try? database.tracks(ofAlbum: "demo-al-smiths")) ?? []) + ((try? database.tracks(ofAlbum: "demo-al-caparezza")) ?? [])
+            let coming = (try? database.tracks(ofAlbum: "demo-al-bigthief")) ?? []
+            try? await database.enqueueDownloads(trackIds: done.map(\.id) + (Self.demoOffline ? [] : coming.map(\.id)))
+            for track in done { try? await database.markDownloaded(trackId: track.id, fileName: "demo", bytes: 9_400_000) }
+            if !Self.demoOffline, let first = coming.first?.id { try? await database.markDownloaded(trackId: first, fileName: "demo", bytes: 9_400_000) }
+            downloads.startDemo(database: database, progress: Dictionary(uniqueKeysWithValues: coming.dropFirst().prefix(1).map { ($0.id, 0.62) }))
+        }
     }
 
     func start() async {
@@ -83,9 +107,16 @@ final class AppModel {
                 session = JellyfinSession(baseURL: URL(string: "https://demo.invalid")!, serverId: "demo", userId: "demo",
                                           userName: "mattia", accessToken: "demo")
                 phase = .signedIn(database)
+                await prepareDemo(database)
                 // Something is always playing in the demo, so the mini player is not empty.
                 if let tracks = try? database.tracks(ofAlbum: "demo-al-bigthief") {
                     player.showPreview(tracks, at: 4, album: try? database.album(id: "demo-al-bigthief"))
+                    // With -jade.shuffle on|smart the queue looks as the mode leaves it (screenshots).
+                    let more = ((try? database.tracks(ofAlbum: "demo-al-smiths")) ?? []).prefix(3)
+                        + ((try? database.tracks(ofAlbum: "demo-al-jannacci")) ?? []).prefix(1)
+                    let picks = ((try? database.tracks(ofAlbum: "demo-al-brunori")) ?? []).prefix(2)
+                        + ((try? database.tracks(ofAlbum: "demo-al-caparezza")) ?? []).prefix(1)
+                    player.showDemoQueue(adding: Array(more), suggestions: Array(picks))
                 }
             } catch {
                 phase = .failed(error.localizedDescription)

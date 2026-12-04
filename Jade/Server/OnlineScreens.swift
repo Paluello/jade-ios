@@ -19,6 +19,8 @@ struct RemoteCover: View {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image {
                         image.resizable().scaledToFill()
+                    } else if AppModel.isDemo {
+                        DemoArt(id: seed)
                     } else {
                         Image(systemName: "music.note").font(.title3).foregroundStyle(.white.opacity(0.6))
                     }
