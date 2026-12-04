@@ -4,8 +4,15 @@ import JadeCore
 /// One field, results grouped by Artists, Albums, Songs. Searches the local library, so it works offline.
 struct SearchView: View {
     @Environment(AppModel.self) private var model
-    @State private var text = ""
+    @State private var text = Self.demoQuery
     @State private var results = SearchResults()
+
+    /// `-JadeDemoSearch <text>` opens search with that text typed (screenshots).
+    private static var demoQuery: String {
+        let args = ProcessInfo.processInfo.arguments
+        guard AppModel.isDemo, let i = args.firstIndex(of: "-JadeDemoSearch"), i + 1 < args.count else { return "" }
+        return args[i + 1]
+    }
     @AppStorage("jade.recentSearches") private var recentStorage = ""
 
     private var recent: [String] { recentStorage.split(separator: "\n").map(String.init) }

@@ -189,7 +189,17 @@ final class PlayerModel {
         duration = current?.durationSeconds ?? 0
         currentTime = duration * 0.38
         isPlaying = true
-        currentLiked = true
+        currentLiked = current?.isFavorite ?? false
+    }
+
+    /// Demo (screenshots): a longer queue, mixed as the shuffle mode would mix it, always the same way.
+    func showDemoQueue(adding more: [TrackRecord], suggestions: [TrackRecord]) {
+        playQueue.append(more)
+        guard shuffleMode != .off else { return }
+        let upcoming = Array(playQueue.upcoming)
+        unshuffled = upcoming
+        playQueue.replaceUpcoming(upcoming.enumerated().sorted { ($0.offset * 3) % 7 < ($1.offset * 3) % 7 }.map(\.element))
+        if shuffleMode == .smart { insertSuggestions(suggestions) }
     }
 
     func togglePlayPause() {
