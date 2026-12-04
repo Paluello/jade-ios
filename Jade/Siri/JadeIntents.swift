@@ -141,7 +141,7 @@ struct PlaylistQuery: EntityStringQuery {
 
 // MARK: - Actions
 
-/// "Ehi Siri, ascolta musica su Jade" → "Cosa vuoi ascoltare?" → any artist, album, playlist or song.
+/// "Ehi Siri, cerca su Jade" → "Cosa vuoi ascoltare?" → any artist, album, playlist or song.
 struct PlaySearchIntent: AudioPlaybackIntent {
     static var title: LocalizedStringResource { "Ascolta su Jade" }
     static var description: IntentDescription { IntentDescription("Cerca nella tua libreria un artista, un album, una playlist o un brano e lo fa partire.") }
@@ -252,41 +252,41 @@ struct ShuffleLibraryIntent: AudioPlaybackIntent {
 // MARK: - Phrases
 
 /// What Siri understands without setting anything up. Every phrase must contain the app's name.
+/// No "metti", "ascolta", "riproduci": Siri takes those as its own music requests and answers that
+/// Jade doesn't support them (that path needs the paid Siri capability). Tested on iOS 26.
 struct JadeShortcuts: AppShortcutsProvider {
     static var shortcutTileColor: ShortcutTileColor { .yellow }
 
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: PlayAlbumIntent(), phrases: [
-            "Metti \(\.$album) su \(.applicationName)",
-            "Ascolta \(\.$album) su \(.applicationName)",
-            "Riproduci \(\.$album) su \(.applicationName)",
-            "Metti un album su \(.applicationName)",
+            "Album \(\.$album) su \(.applicationName)",
+            "\(.applicationName) album \(\.$album)",
+            "Un album su \(.applicationName)",
         ], shortTitle: "Album", systemImageName: "square.stack")
         AppShortcut(intent: PlayArtistIntent(), phrases: [
-            "Metti \(\.$artist) su \(.applicationName)",
-            "Ascolta \(\.$artist) su \(.applicationName)",
-            "Riproduci \(\.$artist) su \(.applicationName)",
-            "Metti un artista su \(.applicationName)",
+            "Artista \(\.$artist) su \(.applicationName)",
+            "\(.applicationName) artista \(\.$artist)",
+            "Un artista su \(.applicationName)",
         ], shortTitle: "Artista", systemImageName: "music.mic")
         AppShortcut(intent: PlayPlaylistIntent(), phrases: [
-            "Metti la playlist \(\.$playlist) su \(.applicationName)",
-            "Ascolta la playlist \(\.$playlist) su \(.applicationName)",
-            "Metti una playlist su \(.applicationName)",
+            "Playlist \(\.$playlist) su \(.applicationName)",
+            "\(.applicationName) playlist \(\.$playlist)",
+            "Una playlist su \(.applicationName)",
         ], shortTitle: "Playlist", systemImageName: "music.note.list")
         AppShortcut(intent: PlayLikedIntent(), phrases: [
-            "Metti i brani piaciuti su \(.applicationName)",
-            "Ascolta i brani piaciuti su \(.applicationName)",
-            "Metti i miei preferiti su \(.applicationName)",
+            "Brani piaciuti su \(.applicationName)",
+            "Preferiti su \(.applicationName)",
+            "\(.applicationName) brani piaciuti",
         ], shortTitle: "Brani piaciuti", systemImageName: "heart.fill")
         AppShortcut(intent: ShuffleLibraryIntent(), phrases: [
-            "Metti musica a caso su \(.applicationName)",
-            "Riproduzione casuale su \(.applicationName)",
             "Casuale su \(.applicationName)",
+            "Musica a caso su \(.applicationName)",
+            "\(.applicationName) casuale",
         ], shortTitle: "Casuale", systemImageName: "shuffle")
         AppShortcut(intent: PlaySearchIntent(), phrases: [
-            "Ascolta musica su \(.applicationName)",
+            "Cerca su \(.applicationName)",
             "Cerca musica su \(.applicationName)",
-            "Metti qualcosa su \(.applicationName)",
+            "Chiedi a \(.applicationName)",
         ], shortTitle: "Cerca e ascolta", systemImageName: "magnifyingglass")
     }
 }

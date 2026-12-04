@@ -40,8 +40,8 @@ Tocca la coda e la copertina sale per far posto ai prossimi brani; tocca i testi
 a tempo con la canzone, come in Apple Music.
 
 - Riproduzione continua in background, dalla schermata di blocco e dal Centro di controllo
-- Siri e Comandi Rapidi: «Ehi Siri, metti Rumours su Jade», anche con artisti, playlist,
-  brani piaciuti e casuale. Il nome «Jade» va detto nella frase (lo chiede Apple)
+- Siri e Comandi Rapidi: «Ehi Siri, album Rumours su Jade», «artista…», «playlist…»,
+  «brani piaciuti su Jade», «casuale su Jade». Il nome «Jade» va detto nella frase (lo chiede Apple)
 - Coda modificabile: riproduci dopo, aggiungi in coda, riordina, togli
 - Scorri un brano verso destra per metterlo in coda, verso sinistra per il preferito
 
@@ -129,7 +129,7 @@ Apri una [segnalazione](https://github.com/Paluello/jade-ios/issues/new): descri
 **Jade** is a free, open source music app for iPhone and iPad that plays your own music
 from a [Jellyfin](https://jellyfin.org) server.
 
-- Siri and Shortcuts: "Hey Siri, play Rumours on Jade" (Italian phrases for now)
+- Siri and Shortcuts: "Hey Siri, album Rumours su Jade" (Italian phrases for now)
 - Native SwiftUI player with Liquid Glass, AirPlay, an animated queue and synced lyrics
 - Albums, artists, songs and playlists, synced to an on-device database
 - Real offline mode: background downloads of original files, with a progress page
