@@ -51,6 +51,14 @@ final class PlayerModel {
     @ObservationIgnored private var database: AppDatabase?
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var endObserver: NSObjectProtocol?
+    @ObservationIgnored private var interruptionObserver: NSObjectProtocol?
+    @ObservationIgnored private var routeObserver: NSObjectProtocol?
+    @ObservationIgnored private var foregroundObserver: NSObjectProtocol?
+    @ObservationIgnored private var statusObservation: NSKeyValueObservation?
+    /// The user wants music playing (they pressed play, or picked a song). The system can pause the
+    /// player behind our back (a voice message, a video in another app, headphones unplugged): this
+    /// remembers whether to start again once the interruption is over.
+    @ObservationIgnored private var wantsToPlay = false
     @ObservationIgnored private var remoteConfigured = false
     @ObservationIgnored private var localFile: @MainActor (String) -> URL? = { _ in nil }
     /// Called when a play is closed in the database, to send it on (Jellyfin, Jade-Server).
@@ -79,6 +87,30 @@ final class PlayerModel {
         }
         endObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.trackEnded() }
+        }
+        // The button follows the player, not what we last asked it: when iOS pauses the music
+        // for another app's sound, the button shows "play" and one tap starts it again.
+        statusObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor in self?.syncWithPlayer() }
+        }
+        interruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance(), queue: .main) { [weak self] note in
+            let info = note.userInfo ?? [:]
+            let type = (info[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init(rawValue:))
+            let options = AVAudioSession.InterruptionOptions(rawValue: info[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
+            let reason = (info[AVAudioSessionInterruptionReasonKey] as? UInt).flatMap(AVAudioSession.InterruptionReason.init(rawValue:))
+            MainActor.assumeIsolated { self?.handleInterruption(type, shouldResume: options.contains(.shouldResume), reason: reason) }
+        }
+        // Headphones unplugged: iOS pauses, and the music must not come back by itself later.
+        routeObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: AVAudioSession.sharedInstance(), queue: .main) { [weak self] note in
+            let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap(AVAudioSession.RouteChangeReason.init(rawValue:))
+            guard reason == .oldDeviceUnavailable else { return }
+            MainActor.assumeIsolated {
+                self?.wantsToPlay = false
+                self?.syncWithPlayer()
+            }
+        }
+        foregroundObserver = NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.syncWithPlayer() }
         }
         configureRemoteCommands()
     }
@@ -192,6 +224,38 @@ final class PlayerModel {
         currentLiked = current?.isFavorite ?? false
     }
 
+    /// Shows what the player is really doing. Buffering counts as playing.
+    private func syncWithPlayer() {
+        guard player.currentItem != nil else { return }
+        let playing = player.timeControlStatus != .paused
+        guard playing != isPlaying else { return }
+        if !playing { savePlayProgress() }
+        isPlaying = playing
+        updateNowPlaying()
+    }
+
+    private func handleInterruption(_ type: AVAudioSession.InterruptionType?, shouldResume: Bool, reason: AVAudioSession.InterruptionReason?) {
+        switch type {
+        case .began:
+            // An old interruption that iOS reports late, after the app was suspended: nothing stopped now.
+            if reason == .appWasSuspended { return }
+            syncWithPlayer()
+        case .ended:
+            // iOS says when the other app is done (a voice message, a call) and it's fine to go on.
+            // Without that hint (most videos), the music stays paused, as in Apple Music.
+            if shouldResume, wantsToPlay, current != nil {
+                try? AVAudioSession.sharedInstance().setActive(true)
+                player.play()
+                isPlaying = true
+                updateNowPlaying()
+            } else {
+                syncWithPlayer()
+            }
+        default:
+            break
+        }
+    }
+
     /// Demo (screenshots): a longer queue, mixed as the shuffle mode would mix it, always the same way.
     func showDemoQueue(adding more: [TrackRecord], suggestions: [TrackRecord]) {
         playQueue.append(more)
@@ -203,16 +267,30 @@ final class PlayerModel {
     }
 
     func togglePlayPause() {
+        // What the player is doing now, in case iOS paused it while the app was away.
+        // (Without a song loaded, as in the demo, the button follows the flag.)
+        let playing = player.currentItem == nil ? isPlaying : player.timeControlStatus != .paused
+        if playing { pause() } else { resume() }
+    }
+
+    func resume() {
         guard let track = current else { return }
-        if isPlaying {
-            player.pause()
-            savePlayProgress()
-        } else {
-            // Playing again a song that had ended (end of the queue) is a new play.
-            if playRow == nil { beginPlay(track) }
-            player.play()
-        }
-        isPlaying.toggle()
+        // Playing again a song that had ended (end of the queue) is a new play.
+        if playRow == nil { beginPlay(track) }
+        // After an interruption the audio session may have been turned off.
+        try? AVAudioSession.sharedInstance().setActive(true)
+        player.play()
+        wantsToPlay = true
+        isPlaying = true
+        updateNowPlaying()
+    }
+
+    func pause() {
+        guard current != nil else { return }
+        player.pause()
+        savePlayProgress()
+        wantsToPlay = false
+        isPlaying = false
         updateNowPlaying()
     }
 
@@ -248,6 +326,7 @@ final class PlayerModel {
         player.pause()
         player.replaceCurrentItem(with: nil)
         playQueue = PlayQueue()
+        wantsToPlay = false
         isPlaying = false
         currentTime = 0
         duration = 0
@@ -273,6 +352,7 @@ final class PlayerModel {
         currentLiked = ((try? database?.track(id: track.id)) ?? track).isFavorite
         if autoplay {
             player.play()
+            wantsToPlay = true
             isPlaying = true
         }
         updateNowPlaying()
@@ -289,6 +369,7 @@ final class PlayerModel {
         } else if canGoNext {
             next()
         } else {
+            wantsToPlay = false
             isPlaying = false
             seek(to: 0)
         }
@@ -367,11 +448,11 @@ final class PlayerModel {
         remoteConfigured = true
         let center = MPRemoteCommandCenter.shared()
         center.playCommand.addTarget { @Sendable [weak self] _ in
-            Task { @MainActor in if self?.isPlaying == false { self?.togglePlayPause() } }
+            Task { @MainActor in self?.resume() }
             return .success
         }
         center.pauseCommand.addTarget { @Sendable [weak self] _ in
-            Task { @MainActor in if self?.isPlaying == true { self?.togglePlayPause() } }
+            Task { @MainActor in self?.pause() }
             return .success
         }
         center.togglePlayPauseCommand.addTarget { @Sendable [weak self] _ in
