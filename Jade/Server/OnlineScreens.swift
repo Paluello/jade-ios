@@ -107,6 +107,8 @@ struct OnlineSearchView: View {
     @State private var requested: Set<String> = []
     /// Albums the server said are already in the library when asked for.
     @State private var owned: Set<String> = []
+    /// Jade-Server can connect by itself, so the note may not have been seen in Account yet.
+    @AppStorage("jade.server.responsibleUseSeen") private var responsibleUseSeen = false
 
     var body: some View {
         List {
@@ -183,6 +185,14 @@ struct OnlineSearchView: View {
         }
         .listStyle(.plain)
         .navigationTitle("Online")
+        .alert("Prima di richiedere", isPresented: Binding(
+            get: { !responsibleUseSeen && !AppModel.isDemo },
+            set: { if !$0 { responsibleUseSeen = true } }
+        )) {
+            Button("Ho capito") { responsibleUseSeen = true }
+        } message: {
+            Text(JadeServerSection.responsibleUse)
+        }
         .task { await load() }
     }
 

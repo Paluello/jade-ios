@@ -58,6 +58,16 @@ final class JadeServerModel {
         }
     }
 
+    /// At launch and after signing in: if no link is saved (a new install, an app installed again from AltStore,
+    /// or a link lost earlier), looks for Jade-Server next to Jellyfin and connects by itself. It uses the same
+    /// Jellyfin access, so there is nothing to ask. Errors are left for Account › Jade-Server to show.
+    func connectIfFound() async {
+        guard !AppModel.isDemo, !isConnected else { return }
+        await discover()
+        guard case .found(let url) = discovery else { return }
+        try? await connect(to: url)
+    }
+
     /// Connects to an address the person typed (or the one found automatically).
     func connect(address: String) async throws {
         let urls = try JadeServerClient.candidates(from: address)
@@ -131,9 +141,13 @@ final class JadeServerModel {
             return try await call(client)
         } catch JadeServerError.unauthorized {
             guard let link else { throw JadeServerError.unauthorized }
+            // Only a real refusal forgets the link. Any other error (away from home, server restarting)
+            // is thrown as it is and the link stays: it was forgotten before, and the app then looked
+            // as if Jade-Server had never been connected.
             do {
                 try await connect(to: link.baseURL)
-            } catch {
+            } catch JadeServerError.unauthorized {
+                // Jade-Server really refuses this Jellyfin access: forget the link.
                 disconnect()
                 throw JadeServerError.unauthorized
             }

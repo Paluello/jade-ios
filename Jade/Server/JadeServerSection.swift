@@ -102,7 +102,8 @@ struct JadeServerSection: View {
             VStack(alignment: .leading, spacing: 4) {
                 Label("Jade-Server trovato", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(Color.green)
-                Text(url.host() ?? url.absoluteString).font(.footnote).foregroundStyle(.secondary)
+                Text("\(url.host() ?? url.absoluteString) · non ancora collegato: tocca Collega")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             Button {
                 Task { await connect { try await server.connect(to: url) } }
