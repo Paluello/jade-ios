@@ -83,6 +83,7 @@ jobs:
           shot offline-album -JadeDemoArtist -JadeDemoOffline
           # Jade-Server: the demo mode has a pretend server, already connected.
           shot online -JadeDemoRoute online
+          shot ricerca-online -JadeDemoTab search -JadeDemoSearch "Eros Ramazzotti"
           shot richieste -JadeDemoRoute requests
           shot richiesta -JadeDemoRoute request
           shot controllo -JadeDemoRoute checkup
