@@ -144,6 +144,7 @@ final class AppModel {
                 try? await database.closeOpenPlays()
                 syncInBackground()
                 reportPlays()
+                Task { await jadeServer.connectIfFound() }
             } else {
                 phase = .signedOut
             }
@@ -168,6 +169,7 @@ final class AppModel {
         phase = .signedIn(database)
         downloads.start(database: database, session: newSession)
         syncInBackground()
+        Task { await jadeServer.connectIfFound() }
     }
 
     /// Signs out at once (the login screen shows right away), then cleans up: stops the sync,
