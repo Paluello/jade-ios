@@ -76,7 +76,7 @@ struct AlbumDetailView: View {
         var parts: [String] = []
         if let year = album.year { parts.append(String(year)) }
         if !tracks.isEmpty {
-            parts.append(tracks.count == 1 ? "1 brano" : "\(tracks.count) brani")
+            parts.append(tracks.count == 1 ? String(localized: "1 brano") : String(localized: "\(tracks.count) brani"))
             parts.append(Format.totalMinutes(tracks))
         }
         return parts.joined(separator: " · ")
@@ -206,7 +206,7 @@ struct ArtistDetailView: View {
                             .foregroundStyle(.white)
                             .lineLimit(2)
                             .minimumScaleFactor(0.6)
-                        Text(albums.count == 1 ? "1 album" : "\(albums.count) album")
+                        Text(albums.count == 1 ? String(localized: "1 album") : String(localized: "\(albums.count) album"))
                             .font(.subheadline).foregroundStyle(.white.opacity(0.75))
                     }
                     Spacer(minLength: 12)
@@ -248,7 +248,7 @@ struct ArtistDetailView: View {
     }
 
     private func subtitle(for track: TrackRecord) -> String {
-        let album = track.albumId.flatMap { albumNames[$0] } ?? "Singolo"
+        let album = track.albumId.flatMap { albumNames[$0] } ?? String(localized: "Singolo")
         return "\(album) · \(track.artistNames ?? track.albumArtistName ?? artist.name)"
     }
 

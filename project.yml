@@ -18,6 +18,10 @@ targets:
       path: Jade/Info.plist
       properties:
         CFBundleDisplayName: Jade
+        CFBundleDevelopmentRegion: it
+        CFBundleLocalizations:
+          - it
+          - en
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}

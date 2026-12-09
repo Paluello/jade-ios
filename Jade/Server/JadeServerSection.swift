@@ -55,13 +55,13 @@ struct JadeServerSection: View {
             LabeledContent("Versione", value: health.version)
             statusRow("Jellyfin", ok: health.jellyfinOK)
             if let sources = health.sources {
-                if sources.isEmpty { statusRow("Sorgenti", ok: false) }
+                if sources.isEmpty { statusRow(String(localized: "Sorgenti"), ok: false) }
                 ForEach(sources) { statusRow($0.name, ok: $0.ok) }
             } else {
-                statusRow("Sorgente", ok: health.slskdOK)
+                statusRow(String(localized: "Sorgente"), ok: health.slskdOK)
             }
         } else {
-            statusRow("Server", ok: false)
+            statusRow(String(localized: "Server"), ok: false)
         }
         NavigationLink {
             SuggestionSettingsView()
@@ -78,11 +78,11 @@ struct JadeServerSection: View {
         Button("Scollega", role: .destructive) { confirmsDisconnect = true }
     }
 
-    static let responsibleUse = "Richiedi solo musica che hai il diritto di avere, come album che hai comprato o con licenza libera. Da dove arriva la decide il tuo Jade-Server, e chi lo gestisce ne è responsabile."
+    static let responsibleUse = String(localized: "Richiedi solo musica che hai il diritto di avere, come album che hai comprato o con licenza libera. Da dove arriva la decide il tuo Jade-Server, e chi lo gestisce ne è responsabile.")
 
     private func statusRow(_ title: String, ok: Bool) -> some View {
-        LabeledContent(title) {
-            Label(ok ? "Ok" : "Non raggiungibile", systemImage: "circle.fill")
+        LabeledContent(title) { // title arrives already localized
+            Label(ok ? String(localized: "Ok") : String(localized: "Non raggiungibile"), systemImage: "circle.fill")
                 .labelStyle(.titleAndIcon)
                 .font(.caption)
                 .foregroundStyle(ok ? Color.green : Color.orange)

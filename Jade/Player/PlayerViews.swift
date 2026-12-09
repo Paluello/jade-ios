@@ -30,7 +30,7 @@ struct MiniPlayerView: View {
                     Artwork(itemId: player.currentAlbum?.id, tag: player.currentAlbum?.imageTag, cornerRadius: 6, pixelSize: 120)
                         .frame(width: 32)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(player.current?.name ?? "Niente in riproduzione")
+                        Text(player.current?.name ?? String(localized: "Niente in riproduzione"))
                             .font(.subheadline.weight(.medium))
                             .lineLimit(1)
                         if placement != .inline, let artist = player.current?.artistNames ?? player.current?.albumArtistName {
@@ -53,7 +53,7 @@ struct MiniPlayerView: View {
             }
             .buttonStyle(.plain)
             .disabled(player.current == nil)
-            .accessibilityLabel(player.isPlaying ? "Pausa" : "Riproduci")
+            .accessibilityLabel(player.isPlaying ? String(localized: "Pausa") : String(localized: "Riproduci"))
 
             if placement != .inline, let track = player.current {
                 Button {
@@ -65,7 +65,7 @@ struct MiniPlayerView: View {
                         .frame(width: 36, height: 36)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(player.currentLiked ? "Non mi piace più" : "Mi piace")
+                .accessibilityLabel(player.currentLiked ? String(localized: "Non mi piace più") : String(localized: "Mi piace"))
             }
 
             if placement != .inline {
@@ -188,7 +188,7 @@ struct PlayerView: View {
             }
         } label: {
             VStack(alignment: .leading, spacing: compact ? 2 : 4) {
-                Text(player.current?.name ?? "Niente in riproduzione")
+                Text(player.current?.name ?? String(localized: "Niente in riproduzione"))
                     .font(compact ? .headline : .title2.bold())
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -220,7 +220,7 @@ struct PlayerView: View {
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(liked ? "Non mi piace più" : "Mi piace")
+            .accessibilityLabel(liked ? String(localized: "Non mi piace più") : String(localized: "Mi piace"))
         }
     }
 
@@ -263,7 +263,7 @@ struct PlayerView: View {
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 64, height: 56)
             }
-            .accessibilityLabel(player.isPlaying ? "Pausa" : "Riproduci")
+            .accessibilityLabel(player.isPlaying ? String(localized: "Pausa") : String(localized: "Riproduci"))
             Spacer(minLength: 8)
             Button { player.next() } label: {
                 Image(systemName: "forward.fill").font(mode == .song ? .largeTitle : .title)
@@ -283,7 +283,7 @@ struct PlayerView: View {
         let player = model.player
         return ZStack {
             VStack(spacing: 2) {
-                Label(player.isLocal ? "Sul dispositivo" : "Streaming",
+                Label(player.isLocal ? String(localized: "Sul dispositivo") : String(localized: "Streaming"),
                       systemImage: player.isLocal ? "arrow.down.circle.fill" : "dot.radiowaves.left.and.right")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -292,9 +292,9 @@ struct PlayerView: View {
                     .accessibilityLabel("AirPlay")
             }
             HStack {
-                modeButton(.lyrics, systemImage: "quote.bubble", label: "Testo")
+                modeButton(.lyrics, systemImage: "quote.bubble", label: String(localized: "Testo"))
                 Spacer()
-                modeButton(.queue, systemImage: "list.bullet", label: "In coda")
+                modeButton(.queue, systemImage: "list.bullet", label: String(localized: "In coda"))
             }
         }
     }
@@ -325,7 +325,7 @@ struct QueueContent: View {
                 ForEach(Array(player.playQueue.upcoming.enumerated()), id: \.offset) { offset, track in
                     TrackRow(track: track, queue: player.queue, showsCover: true, swipes: false, showsMore: true,
                              onTap: { player.jump(to: player.index + 1 + offset) },
-                             tag: player.suggestedIds.contains(track.id) ? "Consigliato" : nil)
+                             tag: player.suggestedIds.contains(track.id) ? String(localized: "Consigliato") : nil)
                     .padding(.vertical, 6)
                     .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
                     .listRowBackground(Color.clear)
@@ -392,9 +392,9 @@ struct ShuffleButton: View {
 
     static func label(_ mode: PlayerModel.ShuffleMode) -> String {
         switch mode {
-        case .off: "Casuale disattivato"
-        case .on: "Casuale"
-        case .smart: "Casuale intelligente"
+        case .off: String(localized: "Casuale disattivato")
+        case .on: String(localized: "Casuale")
+        case .smart: String(localized: "Casuale intelligente")
         }
     }
 }
@@ -422,9 +422,9 @@ struct RepeatButton: View {
 
     static func label(_ mode: PlayerModel.RepeatMode) -> String {
         switch mode {
-        case .off: "Ripeti disattivato"
-        case .all: "Ripeti tutto"
-        case .one: "Ripeti il brano"
+        case .off: String(localized: "Ripeti disattivato")
+        case .all: String(localized: "Ripeti tutto")
+        case .one: String(localized: "Ripeti il brano")
         }
     }
 }

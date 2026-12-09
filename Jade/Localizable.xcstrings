@@ -1,0 +1,4636 @@
+{
+  "sourceLanguage": "it",
+  "strings": {
+    " (%@ in coda)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (%@ queued)"
+          }
+        }
+      }
+    },
+    " (ha un posto libero)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (has a free slot)"
+          }
+        }
+      }
+    },
+    " Motivo: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Reason: %@."
+          }
+        }
+      }
+    },
+    " Se non parte entro le %@ provo un'altra copia.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " If it hasn't started by %@ I'll try another copy."
+          }
+        }
+      }
+    },
+    "%@ di %@ brani arrivati.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@ songs arrived."
+          }
+        }
+      }
+    },
+    "%@ e nessuna è arrivata. Scegline un'altra qui sotto o cerca di nuovo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ and none arrived. Pick another one below or search again."
+          }
+        }
+      }
+    },
+    "%@ ha iniziato a mandarlo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ started sending it"
+          }
+        }
+      }
+    },
+    "%@ ha rifiutato%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ declined%@"
+          }
+        }
+      }
+    },
+    "%@ mi ha messo in coda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ queued me"
+          }
+        }
+      }
+    },
+    "%@ mi ha messo in coda, al %@° posto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ queued me, at #%@"
+          }
+        }
+      }
+    },
+    "%@ non ha accettato la richiesta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ didn't accept the request"
+          }
+        }
+      }
+    },
+    "%@ non l'ha mandato in tempo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ didn't send it in time"
+          }
+        }
+      }
+    },
+    "%@ ti ha messo in coda%@.%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ put you in their queue%@.%@"
+          }
+        }
+      }
+    },
+    "%@ · %lld brani": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld songs"
+          }
+        }
+      }
+    },
+    "%@ · %lld brani su %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld of %lld songs"
+          }
+        }
+      }
+    },
+    "%@ · %lld copie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld copies"
+          }
+        }
+      }
+    },
+    "%@ · ferma %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · stuck %@"
+          }
+        }
+      }
+    },
+    "%@ · la cartella non c'è più": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · the folder is gone"
+          }
+        }
+      }
+    },
+    "%@ · non ancora collegato: tocca Collega": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · not connected yet: tap Connect"
+          }
+        }
+      }
+    },
+    "%@ è offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is offline"
+          }
+        }
+      }
+    },
+    "%@. La richiesta aspetta senza perdere tempo e riparte da sola.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. The request waits and starts again by itself."
+          }
+        }
+      }
+    },
+    "%@. Resta nella tua libreria.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. It stays in your library."
+          }
+        }
+      }
+    },
+    "%@.%@ È nel cestino del server per 30 giorni.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@.%@ It's in the server trash for 30 days."
+          }
+        }
+      }
+    },
+    "%lld album": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld albums"
+          }
+        }
+      }
+    },
+    "%lld album in studio che non hai. Live e raccolte li puoi chiedere uno per uno.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld studio albums you don't have. You can request live albums and compilations one by one."
+          }
+        }
+      }
+    },
+    "%lld album non sono stati richiesti. Riprova tra poco.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld albums weren't requested. Try again in a moment."
+          }
+        }
+      }
+    },
+    "%lld brani": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld songs"
+          }
+        }
+      }
+    },
+    "%lld cose da sistemare": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld things to fix"
+          }
+        }
+      }
+    },
+    "%lld da controllare": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld to review"
+          }
+        }
+      }
+    },
+    "%lld da scaricare": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld to download"
+          }
+        }
+      }
+    },
+    "%lld di %lld brani · %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld songs · %@ · %@"
+          }
+        }
+      }
+    },
+    "%lld in coda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld queued"
+          }
+        }
+      }
+    },
+    "%lld in download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld downloading"
+          }
+        }
+      }
+    },
+    "%lld li avevi già e li ho saltati.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld were already in your library, so I skipped them."
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        }
+      }
+    },
+    "%lld non riusciti, riprova": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld failed, try again"
+          }
+        }
+      }
+    },
+    "%lld su %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld"
+          }
+        }
+      }
+    },
+    ", al %lld° posto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", at #%lld"
+          }
+        }
+      }
+    },
+    ", sicura": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", safe"
+          }
+        }
+      }
+    },
+    "1 album": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 album"
+          }
+        }
+      }
+    },
+    "1 brano": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 song"
+          }
+        }
+      }
+    },
+    "1 cosa da sistemare": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 thing to fix"
+          }
+        }
+      }
+    },
+    "A quell'indirizzo risponde qualcosa, ma non è Jade-Server.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something answers at that address, but it isn't Jade-Server."
+          }
+        }
+      }
+    },
+    "Accedi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign In"
+          }
+        }
+      }
+    },
+    "Account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account"
+          }
+        }
+      }
+    },
+    "Aggiorna libreria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh Library"
+          }
+        }
+      }
+    },
+    "Aggiorno Jellyfin": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updating Jellyfin"
+          }
+        }
+      }
+    },
+    "Aggiungi in coda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Queue"
+          }
+        }
+      }
+    },
+    "Aggiunti di recente": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recently Added"
+          }
+        }
+      }
+    },
+    "AirPlay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay"
+          }
+        }
+      }
+    },
+    "Album": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Albums"
+          }
+        }
+      }
+    },
+    "Album arrivati da Jade-Server a cui mancano brani, o spostati fuori dalla libreria.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Albums that came from Jade-Server with missing songs, or moved out of the library."
+          }
+        }
+      }
+    },
+    "Album doppi (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate Albums (%lld)"
+          }
+        }
+      }
+    },
+    "Album doppio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate Album"
+          }
+        }
+      }
+    },
+    "Album in libreria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Album in library"
+          }
+        }
+      }
+    },
+    "Album non disponibile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Album unavailable"
+          }
+        }
+      }
+    },
+    "Album richiesto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Album requested"
+          }
+        }
+      }
+    },
+    "Album rovinati": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damaged Albums"
+          }
+        }
+      }
+    },
+    "Album senza ID MusicBrainz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Albums Without a MusicBrainz ID"
+          }
+        }
+      }
+    },
+    "Altre azioni": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More actions"
+          }
+        }
+      }
+    },
+    "Altro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        }
+      }
+    },
+    "Ancora niente qui": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing here yet"
+          }
+        }
+      }
+    },
+    "Anno": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Year"
+          }
+        }
+      }
+    },
+    "Annulla": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Annulla download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Download"
+          }
+        }
+      }
+    },
+    "Annulla richiesta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Request"
+          }
+        }
+      }
+    },
+    "Annullato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelled"
+          }
+        }
+      }
+    },
+    "Approvato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approved"
+          }
+        }
+      }
+    },
+    "Approvato %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approved %@"
+          }
+        }
+      }
+    },
+    "Approvato da te": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approved by you"
+          }
+        }
+      }
+    },
+    "Apre il menu del brano": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the song menu"
+          }
+        }
+      }
+    },
+    "Apre la pagina dell'artista": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the artist page"
+          }
+        }
+      }
+    },
+    "Apri e ascolta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open and Listen"
+          }
+        }
+      }
+    },
+    "Apri nella libreria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Library"
+          }
+        }
+      }
+    },
+    "Arrivata da Jade-Server %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Came from Jade-Server %@"
+          }
+        }
+      }
+    },
+    "Arrivata sul server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrived on the server"
+          }
+        }
+      }
+    },
+    "Arrivato %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrived %@"
+          }
+        }
+      }
+    },
+    "Arrivato %@. Ascoltalo e dimmi se va bene.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrived %@. Listen to it and tell me if it's right."
+          }
+        }
+      }
+    },
+    "Artista": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artist"
+          }
+        }
+      }
+    },
+    "Artista non disponibile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artist unavailable"
+          }
+        }
+      }
+    },
+    "Artisti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artists"
+          }
+        }
+      }
+    },
+    "Artisti conosciuti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Known artists"
+          }
+        }
+      }
+    },
+    "Artisti, album e brani da richiedere": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artists, albums and songs to request"
+          }
+        }
+      }
+    },
+    "Artisti, album, brani, testi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artists, albums, songs, lyrics"
+          }
+        }
+      }
+    },
+    "Ascoltati di recente": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recently Played"
+          }
+        }
+      }
+    },
+    "Ascolti la musica scaricata sul dispositivo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're listening to music downloaded on this device."
+          }
+        }
+      }
+    },
+    "Ascolti ricevuti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plays received"
+          }
+        }
+      }
+    },
+    "Aspetto Soulseek": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for Soulseek"
+          }
+        }
+      }
+    },
+    "Aspetto che chi lo condivide inizi a mandarlo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the source to start sending it."
+          }
+        }
+      }
+    },
+    "Avrai due copie dello stesso album. Ha senso solo se vuoi un'altra edizione; i doppioni li trovi poi in Account › Jade-Server › Controllo libreria.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You'll have two copies of the same album. It only makes sense if you want another edition; you'll find duplicates in Account › Jade-Server › Library Checkup."
+          }
+        }
+      }
+    },
+    "Avvia radio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Radio"
+          }
+        }
+      }
+    },
+    "Benvenuto in Jade": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to Jade"
+          }
+        }
+      }
+    },
+    "Brani": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Songs"
+          }
+        }
+      }
+    },
+    "Brani che ami e non senti da un po'": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Songs you love and haven't heard in a while"
+          }
+        }
+      }
+    },
+    "Brani collegati a MusicBrainz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Songs linked to MusicBrainz"
+          }
+        }
+      }
+    },
+    "Brani e durate corrispondono all'edizione": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Songs and durations match the edition"
+          }
+        }
+      }
+    },
+    "Brani nella libreria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Songs in the library"
+          }
+        }
+      }
+    },
+    "Brani piaciuti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liked Songs"
+          }
+        }
+      }
+    },
+    "Brani più ascoltati": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top Songs"
+          }
+        }
+      }
+    },
+    "Brani, durate e formato.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Songs, durations and format."
+          }
+        }
+      }
+    },
+    "Brano": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Song"
+          }
+        }
+      }
+    },
+    "Buon pomeriggio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good afternoon"
+          }
+        }
+      }
+    },
+    "Buonasera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good evening"
+          }
+        }
+      }
+    },
+    "Buongiorno": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good morning"
+          }
+        }
+      }
+    },
+    "Cambia copia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change Copy"
+          }
+        }
+      }
+    },
+    "Cancella": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        }
+      }
+    },
+    "Cancellata tra %lld giorni": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted in %lld days"
+          }
+        }
+      }
+    },
+    "Cancellata tra 1 giorno": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted in 1 day"
+          }
+        }
+      }
+    },
+    "Casuale": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shuffle"
+          }
+        }
+      }
+    },
+    "Casuale disattivato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shuffle Off"
+          }
+        }
+      }
+    },
+    "Casuale intelligente": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart Shuffle"
+          }
+        }
+      }
+    },
+    "Casuale intelligente: ogni tre brani uno consigliato dalla tua libreria. Scorri per toglierlo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart shuffle: every third song is a suggestion from your library. Swipe to remove it."
+          }
+        }
+      }
+    },
+    "Ce l'hai già in libreria: %@ – %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's already in your library: %@ – %@."
+          }
+        }
+      }
+    },
+    "Ce l'hai già in libreria: non ho scaricato niente": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's already in your library: nothing was downloaded"
+          }
+        }
+      }
+    },
+    "Ce l'hai già. Richiederlo comunque?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You already have it. Request it anyway?"
+          }
+        }
+      }
+    },
+    "Cerca ancora": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search again"
+          }
+        }
+      }
+    },
+    "Cerca di nuovo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Again"
+          }
+        }
+      }
+    },
+    "Cerca online": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Online"
+          }
+        }
+      }
+    },
+    "Cerca un album che non hai e tocca “Cerca online”.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search for an album you don't have and tap “Search Online”."
+          }
+        }
+      }
+    },
+    "Cercalo nella libreria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look for It in the Library"
+          }
+        }
+      }
+    },
+    "Cerco Jade-Server…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for Jade-Server…"
+          }
+        }
+      }
+    },
+    "Cerco di nuovo con meno parole:%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searching again with fewer words:%@"
+          }
+        }
+      }
+    },
+    "Cerco una copia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for a copy"
+          }
+        }
+      }
+    },
+    "Cerco%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searching%@"
+          }
+        }
+      }
+    },
+    "Cestino": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trash"
+          }
+        }
+      }
+    },
+    "Cestino di Jade-Server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jade-Server Trash"
+          }
+        }
+      }
+    },
+    "Chi lo condivide ha rifiutato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sharer declined"
+          }
+        }
+      }
+    },
+    "Chi lo condivide non l'ha mai mandato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sharer never sent it"
+          }
+        }
+      }
+    },
+    "Chi lo condivide è offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sharer is offline"
+          }
+        }
+      }
+    },
+    "Chiedo l'album a %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking %@ for the album"
+          }
+        }
+      }
+    },
+    "Chiesto da %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requested by %@"
+          }
+        }
+      }
+    },
+    "Collega": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect"
+          }
+        }
+      }
+    },
+    "Collega a questo indirizzo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect to This Address"
+          }
+        }
+      }
+    },
+    "Collegalo da Account per cercare e richiedere album.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect it from Account to search and request albums."
+          }
+        }
+      }
+    },
+    "Collegato a": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected to"
+          }
+        }
+      }
+    },
+    "Come «%@» di %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as “%@” by %@"
+          }
+        }
+      }
+    },
+    "Compaiono qui dopo la prima sincronizzazione.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They show up here after the first sync."
+          }
+        }
+      }
+    },
+    "Consigliata": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested"
+          }
+        }
+      }
+    },
+    "Consigliato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested"
+          }
+        }
+      }
+    },
+    "Contano gli ascolti di almeno 30 secondi e di metà brano (o 4 minuti). Restano sul tuo Jade-Server e non vengono mandati a nessuno.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A play counts after at least 30 seconds and half the song (or 4 minutes). Plays stay on your Jade-Server and are never sent to anyone."
+          }
+        }
+      }
+    },
+    "Continua": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "Controlla come l'hai scritto, o prova con meno parole.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the spelling, or try fewer words."
+          }
+        }
+      }
+    },
+    "Controllo i file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the files"
+          }
+        }
+      }
+    },
+    "Controllo libreria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library Checkup"
+          }
+        }
+      }
+    },
+    "Controllo non disponibile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checkup Unavailable"
+          }
+        }
+      }
+    },
+    "Copia scelta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chosen copy"
+          }
+        }
+      }
+    },
+    "Copia trovata": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy found"
+          }
+        }
+      }
+    },
+    "Copie trovate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies found"
+          }
+        }
+      }
+    },
+    "Copie trovate · %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies found · %lld"
+          }
+        }
+      }
+    },
+    "Cosa non va?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's wrong?"
+          }
+        }
+      }
+    },
+    "Cosa è successo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Happened"
+          }
+        }
+      }
+    },
+    "DA CONTROLLARE": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TO REVIEW"
+          }
+        }
+      }
+    },
+    "Da controllare": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To Review"
+          }
+        }
+      }
+    },
+    "Da fare": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To do"
+          }
+        }
+      }
+    },
+    "Di ogni album deve restare almeno una copia.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At least one copy of every album has to stay."
+          }
+        }
+      }
+    },
+    "Di solito ci vuole meno di un minuto.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It usually takes less than a minute."
+          }
+        }
+      }
+    },
+    "Di solito va bene quella proposta: è l'edizione più diffusa.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The suggested one is usually right: it's the most common edition."
+          }
+        }
+      }
+    },
+    "Discografia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discography"
+          }
+        }
+      }
+    },
+    "Download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloads"
+          }
+        }
+      }
+    },
+    "Download in attesa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download waiting"
+          }
+        }
+      }
+    },
+    "Download in corso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading"
+          }
+        }
+      }
+    },
+    "Download incompleto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download incomplete"
+          }
+        }
+      }
+    },
+    "Download non riuscito": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download failed"
+          }
+        }
+      }
+    },
+    "Download · %@ di %@ brani": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading · %@ of %@ songs"
+          }
+        }
+      }
+    },
+    "Download, %lld in corso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloads, %lld in progress"
+          }
+        }
+      }
+    },
+    "Edizione": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edition"
+          }
+        }
+      }
+    },
+    "Elimina": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
+    "Elimina tutti i download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete All Downloads"
+          }
+        }
+      }
+    },
+    "Eliminare tutti i brani scaricati?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all downloaded songs?"
+          }
+        }
+      }
+    },
+    "Esci": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign Out"
+          }
+        }
+      }
+    },
+    "Esci ed elimina i download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign Out and Delete Downloads"
+          }
+        }
+      }
+    },
+    "Fatto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "File controllati": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files checked"
+          }
+        }
+      }
+    },
+    "Filtra album": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter albums"
+          }
+        }
+      }
+    },
+    "Filtra artisti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter artists"
+          }
+        }
+      }
+    },
+    "Giallo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yellow"
+          }
+        }
+      }
+    },
+    "Gli album compaiono qui appena finisce la prima sincronizzazione.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Albums show up here as soon as the first sync finishes."
+          }
+        }
+      }
+    },
+    "Gli album di %@ compaiono dopo la sincronizzazione.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Albums by %@ show up after syncing."
+          }
+        }
+      }
+    },
+    "Gli chiedo di leggere la cartella nuova.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking it to read the new folder."
+          }
+        }
+      }
+    },
+    "Hai già (o hai chiesto) tutti gli album in studio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You already have (or requested) every studio album"
+          }
+        }
+      }
+    },
+    "Hai scelto la copia di %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You chose %@'s copy"
+          }
+        }
+      }
+    },
+    "Hai scelto la copia nella cartella di importazione": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You chose the copy in the import folder"
+          }
+        }
+      }
+    },
+    "Hanno lo stesso ID MusicBrainz: sono di sicuro lo stesso album.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They share the same MusicBrainz ID: they're definitely the same album."
+          }
+        }
+      }
+    },
+    "Hanno lo stesso nome. Controlla che non siano due album diversi con lo stesso titolo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They have the same name. Check they aren't two different albums with the same title."
+          }
+        }
+      }
+    },
+    "Ho bisogno di te": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I need you"
+          }
+        }
+      }
+    },
+    "Ho capito": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got It"
+          }
+        }
+      }
+    },
+    "Ho cercato anche con meno parole. Puoi riprovare più tardi: chi condivide non è sempre collegato.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I also searched with fewer words. You can try again later: sharers aren't always online."
+          }
+        }
+      }
+    },
+    "Ho provato %lld copie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tried %lld copies"
+          }
+        }
+      }
+    },
+    "Ho provato tutte le copie buone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tried every good copy"
+          }
+        }
+      }
+    },
+    "Home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        }
+      }
+    },
+    "I %lld brani scaricati (%@) verranno eliminati da questo iPhone. Potrai riscaricarli dopo aver fatto di nuovo l'accesso.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The %lld downloaded songs (%@) will be deleted from this iPhone. You can download them again after signing back in."
+          }
+        }
+      }
+    },
+    "I brani scaricati si ascoltano anche senza connessione. Si scarica il file originale, nella qualità del server.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloaded songs play without a connection. Jade downloads the original file, in the server's quality."
+          }
+        }
+      }
+    },
+    "I file di %@ non corrispondono all'album": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s files don't match the album"
+          }
+        }
+      }
+    },
+    "I file non corrispondono all'album": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The files don't match the album"
+          }
+        }
+      }
+    },
+    "I suggerimenti collegano gli artisti grazie agli ID MusicBrainz nei tag dei brani. Gli album arrivati da Jade-Server li hanno già; per gli altri puoi usare MusicBrainz Picard. La libreria viene riletta ogni 6 ore.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggestions connect artists through the MusicBrainz IDs in your song tags. Albums from Jade-Server already have them; for the rest you can use MusicBrainz Picard. The library is rescanned every 6 hours."
+          }
+        }
+      }
+    },
+    "I testi si caricano quando sei online.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyrics load when you're online."
+          }
+        }
+      }
+    },
+    "I tuoi ascolti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Listening"
+          }
+        }
+      }
+    },
+    "Icona": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icon"
+          }
+        }
+      }
+    },
+    "Icona %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Icon"
+          }
+        }
+      }
+    },
+    "Il cestino è vuoto.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The trash is empty."
+          }
+        }
+      }
+    },
+    "Il download da %@ si è fermato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The download from %@ stalled"
+          }
+        }
+      }
+    },
+    "Il download si è fermato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The download stalled"
+          }
+        }
+      }
+    },
+    "Il server ci sta mettendo troppo a rispondere. Riprova tra poco.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server is taking too long to answer. Try again in a moment."
+          }
+        }
+      }
+    },
+    "Il server ha risposto %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server answered %lld"
+          }
+        }
+      }
+    },
+    "Il server ha risposto con un errore (%lld).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server answered with an error (%lld)."
+          }
+        }
+      }
+    },
+    "Il server ha risposto in un formato inatteso.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server answered in an unexpected format."
+          }
+        }
+      }
+    },
+    "Il server non conosce ancora le cartelle degli album: rileggi la libreria e torna qui tra qualche minuto.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server doesn't know the album folders yet: rescan the library and come back in a few minutes."
+          }
+        }
+      }
+    },
+    "Il server usa Jellyfin %@. Jade richiede Jellyfin 10.10 o successivo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server runs Jellyfin %@. Jade needs Jellyfin 10.10 or later."
+          }
+        }
+      }
+    },
+    "Il tuo server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your server"
+          }
+        }
+      }
+    },
+    "In attesa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting"
+          }
+        }
+      }
+    },
+    "In attesa di Soulseek": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for Soulseek"
+          }
+        }
+      }
+    },
+    "In coda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queue"
+          }
+        }
+      }
+    },
+    "In coda da %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queued by %@"
+          }
+        }
+      }
+    },
+    "In coda da %@ · %lld° posto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queued by %@ · #%lld"
+          }
+        }
+      }
+    },
+    "In corso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Progress"
+          }
+        }
+      }
+    },
+    "In download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading"
+          }
+        }
+      }
+    },
+    "In libreria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Library"
+          }
+        }
+      }
+    },
+    "In pausa: riprende da solo quando torni online": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused: resumes by itself when you're back online"
+          }
+        }
+      }
+    },
+    "Indirizzo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address"
+          }
+        }
+      }
+    },
+    "Indirizzo, per esempio 192.168.1.10:8484": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address, for example 192.168.1.10:8484"
+          }
+        }
+      }
+    },
+    "Inizia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get Started"
+          }
+        }
+      }
+    },
+    "Inserisci l'indirizzo a mano": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the Address Manually"
+          }
+        }
+      }
+    },
+    "Jade": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jade"
+          }
+        }
+      }
+    },
+    "Jade non riesce ad aprire la libreria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jade can't open the library"
+          }
+        }
+      }
+    },
+    "Jade si collega al tuo Jellyfin. Lo cerco sulla rete Wi-Fi, oppure scrivi tu l'indirizzo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jade connects to your Jellyfin. I'll look for it on your Wi-Fi, or you can type the address."
+          }
+        }
+      }
+    },
+    "Jade sta imparando i tuoi gusti. Ascolta un po' di musica e qui compariranno i suggerimenti.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jade is learning your taste. Listen to some music and suggestions will show up here."
+          }
+        }
+      }
+    },
+    "Jade-Server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jade-Server"
+          }
+        }
+      }
+    },
+    "Jade-Server ha risposto in un formato inatteso. Forse va aggiornato.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jade-Server answered in an unexpected format. It may need an update."
+          }
+        }
+      }
+    },
+    "Jade-Server li scarica due alla volta. Ognuno arriva in Richieste da controllare.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jade-Server gets them two at a time. Each one lands in Requests for you to review."
+          }
+        }
+      }
+    },
+    "Jade-Server non collegato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jade-Server not connected"
+          }
+        }
+      }
+    },
+    "Jade-Server non riconosce il tuo accesso a Jellyfin. Esci e rientra in Jade, poi riprova.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jade-Server doesn't recognize your Jellyfin sign-in. Sign out of Jade and back in, then try again."
+          }
+        }
+      }
+    },
+    "Jade-Server non riesce a raggiungere Jellyfin.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jade-Server can't reach Jellyfin."
+          }
+        }
+      }
+    },
+    "Jade-Server trovato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jade-Server found"
+          }
+        }
+      }
+    },
+    "Jade-Server è facoltativo: aggiunge la ricerca online e le richieste di album. Si installa accanto a Jellyfin, e l'accesso è lo stesso di Jellyfin.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jade-Server is optional: it adds online search and album requests. It's installed next to Jellyfin, and you sign in with your Jellyfin account."
+          }
+        }
+      }
+    },
+    "Jellyfin": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin"
+          }
+        }
+      }
+    },
+    "Jellyfin non ha il testo di questo brano.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin has no lyrics for this song."
+          }
+        }
+      }
+    },
+    "Jellyfin non ha risposto: lo troverà alla prossima scansione": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin didn't answer: it'll find it at the next scan"
+          }
+        }
+      }
+    },
+    "Jellyfin non risponde: gli album arrivati non si vedono ancora.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin isn't responding: new albums won't show up yet."
+          }
+        }
+      }
+    },
+    "L'album si sta spostando nella libreria, riprova tra un momento.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The album is being moved into the library, try again in a moment."
+          }
+        }
+      }
+    },
+    "L'album viene tolto dalla libreria. Resta 30 giorni in un cestino sul server, nel caso cambiassi idea.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The album is removed from the library. It stays in a trash on the server for 30 days, in case you change your mind."
+          }
+        }
+      }
+    },
+    "L'indirizzo del server non è valido.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server address isn't valid."
+          }
+        }
+      }
+    },
+    "L'indirizzo non è valido.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The address isn't valid."
+          }
+        }
+      }
+    },
+    "La copia di %@ non è andata": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s copy didn't work"
+          }
+        }
+      }
+    },
+    "La libreria locale viene cancellata; torna al prossimo accesso.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The local library is erased; it comes back next time you sign in."
+          }
+        }
+      }
+    },
+    "La libreria si sta caricando": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading your library"
+          }
+        }
+      }
+    },
+    "La libreria è cambiata: ricarica il controllo e riprova.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The library has changed: reload the checkup and try again."
+          }
+        }
+      }
+    },
+    "La ricerca guarda anche dentro i testi delle canzoni, anche senza connessione.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search also looks inside song lyrics, even without a connection."
+          }
+        }
+      }
+    },
+    "La ricerca si è persa: ricomincio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The search got lost: starting over"
+          }
+        }
+      }
+    },
+    "La tua musica di Jellyfin, anche offline.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Jellyfin music, offline too."
+          }
+        }
+      }
+    },
+    "Lascia perdere": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forget It"
+          }
+        }
+      }
+    },
+    "Le copie sicure non sono andate. Scegline un'altra qui sotto o cerca di nuovo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The safe copies didn't work. Pick another one below or search again."
+          }
+        }
+      }
+    },
+    "Le copie tolte restano qui %lld giorni e si possono rimettere a posto.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed copies stay here for %lld days and can be put back."
+          }
+        }
+      }
+    },
+    "Le copie tolte vanno nel cestino di Jade-Server per %lld giorni: non viene cancellato niente, e puoi rimetterle a posto dal cestino. Una copia resta sempre.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed copies go to the Jade-Server trash for %lld days: nothing is deleted, and you can put them back from the trash. One copy always stays."
+          }
+        }
+      }
+    },
+    "Le playlist che crei in Jellyfin compaiono qui dopo la sincronizzazione.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playlists you make in Jellyfin show up here after syncing."
+          }
+        }
+      }
+    },
+    "Le richieste restano sul server; puoi ricollegarti quando vuoi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requests stay on the server; you can reconnect any time."
+          }
+        }
+      }
+    },
+    "Libreria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library"
+          }
+        }
+      }
+    },
+    "Libreria letta %@. Viene riletta da sola ogni 6 ore.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library scanned %@. It's rescanned automatically every 6 hours."
+          }
+        }
+      }
+    },
+    "Lo metto in libreria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adding to the library"
+          }
+        }
+      }
+    },
+    "Lo stesso album in più cartelle. Apri un album per scegliere quale copia tenere.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The same album in more than one folder. Open an album to choose which copy to keep."
+          }
+        }
+      }
+    },
+    "Meglio una con tutti i brani e un posto libero. Puoi riprovare anche una copia non riuscita.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best to pick one with every song and a free slot. You can also retry a copy that failed."
+          }
+        }
+      }
+    },
+    "Messo in libreria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added to the library"
+          }
+        }
+      }
+    },
+    "Mi piace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Like"
+          }
+        }
+      }
+    },
+    "Mostra di nuovo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Again"
+          }
+        }
+      }
+    },
+    "MusicBrainz non risponde in questo momento. Riprova tra poco.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MusicBrainz isn't answering right now. Try again in a moment."
+          }
+        }
+      }
+    },
+    "Nascondi le copie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Copies"
+          }
+        }
+      }
+    },
+    "Ne hai già %lld in libreria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You already have %lld in your library"
+          }
+        }
+      }
+    },
+    "Nel testo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Lyrics"
+          }
+        }
+      }
+    },
+    "Nella libreria c'è già una cartella con quel nome.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There's already a folder with that name in the library."
+          }
+        }
+      }
+    },
+    "Nelle ultime 24 ore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the last 24 hours"
+          }
+        }
+      }
+    },
+    "Nero col punto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Black with Dot"
+          }
+        }
+      }
+    },
+    "Nessun artista": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Artists"
+          }
+        }
+      }
+    },
+    "Nessun brano piaciuto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Liked Songs"
+          }
+        }
+      }
+    },
+    "Nessun download in corso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No downloads in progress"
+          }
+        }
+      }
+    },
+    "Nessun problema trovato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Problems Found"
+          }
+        }
+      }
+    },
+    "Nessun risultato per “%@”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No results for “%@”"
+          }
+        }
+      }
+    },
+    "Nessun server trovato in automatico. Succede con Tailscale o reti diverse: scrivi l'indirizzo qui sotto.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No server found automatically. This happens with Tailscale or separate networks: type the address below."
+          }
+        }
+      }
+    },
+    "Nessun testo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Lyrics"
+          }
+        }
+      }
+    },
+    "Nessuna copia era sicuramente giusta, quindi scegli tu. Meglio una con tutti i brani.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No copy was clearly right, so it's your pick. Best to choose one with every song."
+          }
+        }
+      }
+    },
+    "Nessuna copia era sicuramente giusta. Scegline una qui sotto.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No copy was clearly right. Pick one below."
+          }
+        }
+      }
+    },
+    "Nessuna copia trovata": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No copy found"
+          }
+        }
+      }
+    },
+    "Nessuna di queste copie è nella cartella della musica che Jade-Server vede, quindi da qui non si può spostare niente. Rileggi la libreria e riprova; se resta così, sistemala a mano sul server.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None of these copies are in the music folder Jade-Server can see, so nothing can be moved from here. Rescan the library and try again; if it stays like this, fix it by hand on the server."
+          }
+        }
+      }
+    },
+    "Nessuna playlist": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Playlists"
+          }
+        }
+      }
+    },
+    "Nessuna richiesta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Requests"
+          }
+        }
+      }
+    },
+    "Nessuno l'ha mandato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nobody sent it"
+          }
+        }
+      }
+    },
+    "Nient'altro in coda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing else in the queue"
+          }
+        }
+      }
+    },
+    "Niente da ascoltare offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to play offline"
+          }
+        }
+      }
+    },
+    "Niente di scaricato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing Downloaded"
+          }
+        }
+      }
+    },
+    "Niente in riproduzione": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Playing"
+          }
+        }
+      }
+    },
+    "Niente. Nei suggerimenti tieni premuto un brano e scegli \"Non mi interessa\".": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing yet. In suggestions, touch and hold a song and choose \"Not Interested\"."
+          }
+        }
+      }
+    },
+    "Nome utente": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Username"
+          }
+        }
+      }
+    },
+    "Nome utente o password non corretti.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrong username or password."
+          }
+        }
+      }
+    },
+    "Non ho trovato Jade-Server accanto a Jellyfin.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't find Jade-Server next to Jellyfin."
+          }
+        }
+      }
+    },
+    "Non la trovo sul disco del server: non si può spostare da qui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I can't find it on the server's disk: it can't be moved from here."
+          }
+        }
+      }
+    },
+    "Non mi interessa questo brano": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Interested in This Song"
+          }
+        }
+      }
+    },
+    "Non mi interessano": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Interested"
+          }
+        }
+      }
+    },
+    "Non mi piace più": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlike"
+          }
+        }
+      }
+    },
+    "Non raggiungibile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unreachable"
+          }
+        }
+      }
+    },
+    "Non riesco a raggiungere il server. Controlla l'indirizzo e la connessione.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't reach the server. Check the address and your connection."
+          }
+        }
+      }
+    },
+    "Non riusciti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
+          }
+        }
+      }
+    },
+    "Non riuscito": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
+          }
+        }
+      }
+    },
+    "Non sono riuscito a metterlo in libreria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't add it to the library"
+          }
+        }
+      }
+    },
+    "Non suggerirmi più %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Suggesting %@"
+          }
+        }
+      }
+    },
+    "Non trovato.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not found."
+          }
+        }
+      }
+    },
+    "Non trovo Jade-Server a quell'indirizzo. Controlla che sia acceso e che il telefono sia nella stessa rete.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't find Jade-Server at that address. Check that it's running and that your phone is on the same network."
+          }
+        }
+      }
+    },
+    "Non va bene…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Right…"
+          }
+        }
+      }
+    },
+    "Non vanno avanti da più di un giorno. Puoi annullarle o riprovare.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They haven't moved in over a day. You can cancel or retry them."
+          }
+        }
+      }
+    },
+    "Non è nella tua libreria. Puoi cercarlo online e chiederlo a Jade-Server.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's not in your library. You can search online and request it from Jade-Server."
+          }
+        }
+      }
+    },
+    "Offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        }
+      }
+    },
+    "Ok": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Online": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online"
+          }
+        }
+      }
+    },
+    "Ordina": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort"
+          }
+        }
+      }
+    },
+    "Ordina per": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort By"
+          }
+        }
+      }
+    },
+    "Parte appena si libera un posto: ne scarico due alla volta.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts as soon as a slot frees up: two are fetched at a time."
+          }
+        }
+      }
+    },
+    "Password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
+          }
+        }
+      }
+    },
+    "Pausa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        }
+      }
+    },
+    "Per te": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For You"
+          }
+        }
+      }
+    },
+    "Piaciuto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liked"
+          }
+        }
+      }
+    },
+    "Playlist": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playlists"
+          }
+        }
+      }
+    },
+    "Precedente": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous"
+          }
+        }
+      }
+    },
+    "Prima di richiedere": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before you request"
+          }
+        }
+      }
+    },
+    "Prossimi brani": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up Next"
+          }
+        }
+      }
+    },
+    "Prova un'altra copia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Another Copy"
+          }
+        }
+      }
+    },
+    "Quando torni online, scarica album e playlist con il tasto Scarica: qui li ritrovi anche senza connessione.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you're back online, download albums and playlists with the Download button: you'll find them here without a connection."
+          }
+        }
+      }
+    },
+    "Quello che usi per aprire Jellyfin nel browser. Con Tailscale usa l'indirizzo del server che inizia con 100. oppure il suo nome MagicDNS.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The one you use to open Jellyfin in the browser. With Tailscale, use the server address starting with 100. or its MagicDNS name."
+          }
+        }
+      }
+    },
+    "Questa azione non è più possibile: la richiesta è cambiata nel frattempo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This action isn't possible anymore: the request changed in the meantime."
+          }
+        }
+      }
+    },
+    "Questa copia non è più disponibile.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This copy isn't available anymore."
+          }
+        }
+      }
+    },
+    "Questa edizione non ha l'elenco dei brani su MusicBrainz.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This edition has no track list on MusicBrainz."
+          }
+        }
+      }
+    },
+    "Questo album non ha edizioni da scaricare.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This album has no editions to get."
+          }
+        }
+      }
+    },
+    "Ricerca": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        }
+      }
+    },
+    "Ricerca non riuscita": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search failed"
+          }
+        }
+      }
+    },
+    "Ricerche recenti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent Searches"
+          }
+        }
+      }
+    },
+    "Richiedere %lld album di %@?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request %lld albums by %@?"
+          }
+        }
+      }
+    },
+    "Richiedi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request"
+          }
+        }
+      }
+    },
+    "Richiedi comunque": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request Anyway"
+          }
+        }
+      }
+    },
+    "Richiedi comunque…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request Anyway…"
+          }
+        }
+      }
+    },
+    "Richiedi questo album": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request This Album"
+          }
+        }
+      }
+    },
+    "Richiedi solo musica che hai il diritto di avere, come album che hai comprato o con licenza libera. Da dove arriva la decide il tuo Jade-Server, e chi lo gestisce ne è responsabile.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only request music you have the right to own, like albums you bought or freely licensed ones. Where it comes from is up to your Jade-Server, and whoever runs it is responsible for it."
+          }
+        }
+      }
+    },
+    "Richiedi tutta la discografia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request the Whole Discography"
+          }
+        }
+      }
+    },
+    "Richiedi tutti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request All"
+          }
+        }
+      }
+    },
+    "Richiedo %lld di %lld…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requesting %lld of %lld…"
+          }
+        }
+      }
+    },
+    "Richiedo a %@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking %@ again for %@"
+          }
+        }
+      }
+    },
+    "Richiesta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request"
+          }
+        }
+      }
+    },
+    "Richiesta non disponibile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request unavailable"
+          }
+        }
+      }
+    },
+    "Richieste": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requests"
+          }
+        }
+      }
+    },
+    "Richieste ferme": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuck Requests"
+          }
+        }
+      }
+    },
+    "Richieste non disponibili": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requests unavailable"
+          }
+        }
+      }
+    },
+    "Richiesto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requested"
+          }
+        }
+      }
+    },
+    "Richiesto: vedi lo stato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requested: see status"
+          }
+        }
+      }
+    },
+    "Ricomincio da capo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting over"
+          }
+        }
+      }
+    },
+    "Rileggi la libreria adesso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rescan Library Now"
+          }
+        }
+      }
+    },
+    "Rimetti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put Back"
+          }
+        }
+      }
+    },
+    "Rimuovi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        }
+      }
+    },
+    "Rimuovi download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Download"
+          }
+        }
+      }
+    },
+    "Ripeti disattivato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeat Off"
+          }
+        }
+      }
+    },
+    "Ripeti il brano": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeat Song"
+          }
+        }
+      }
+    },
+    "Ripeti tutto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeat All"
+          }
+        }
+      }
+    },
+    "Riproduci": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        }
+      }
+    },
+    "Riproduci dopo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Next"
+          }
+        }
+      }
+    },
+    "Riprova": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        }
+      }
+    },
+    "Riprova i %lld non riusciti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry %lld failed"
+          }
+        }
+      }
+    },
+    "Riprova tutti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry All"
+          }
+        }
+      }
+    },
+    "Riscopri": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rediscover"
+          }
+        }
+      }
+    },
+    "Saltati": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped"
+          }
+        }
+      }
+    },
+    "Salute della libreria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library Health"
+          }
+        }
+      }
+    },
+    "Scarica": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download"
+          }
+        }
+      }
+    },
+    "Scarica album e playlist per quando sei senza rete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download albums and playlists for when you're offline"
+          }
+        }
+      }
+    },
+    "Scarica album, playlist o singoli brani per ascoltarli senza connessione.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download albums, playlists or single songs to listen without a connection."
+          }
+        }
+      }
+    },
+    "Scarica comunque": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download Anyway"
+          }
+        }
+      }
+    },
+    "Scaricati": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloaded"
+          }
+        }
+      }
+    },
+    "Scaricati (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloaded (%lld)"
+          }
+        }
+      }
+    },
+    "Scaricato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloaded"
+          }
+        }
+      }
+    },
+    "Scartato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejected"
+          }
+        }
+      }
+    },
+    "Scartato %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejected %@"
+          }
+        }
+      }
+    },
+    "Scartato: cerco un'altra copia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejected: looking for another copy"
+          }
+        }
+      }
+    },
+    "Scegli": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick"
+          }
+        }
+      }
+    },
+    "Scegli tu la copia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a copy"
+          }
+        }
+      }
+    },
+    "Scegli un brano, un album o un artista.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a song, an album or an artist."
+          }
+        }
+      }
+    },
+    "Scelgo la copia di %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choosing %@'s copy"
+          }
+        }
+      }
+    },
+    "Scollega": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect"
+          }
+        }
+      }
+    },
+    "Scollegare Jade-Server?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect Jade-Server?"
+          }
+        }
+      }
+    },
+    "Scorri verso sinistra per farli tornare nei suggerimenti.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe left to bring them back into suggestions."
+          }
+        }
+      }
+    },
+    "Scrivo i tag e la copertina.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing tags and cover art."
+          }
+        }
+      }
+    },
+    "Sei offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're offline"
+          }
+        }
+      }
+    },
+    "Senza album": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No album"
+          }
+        }
+      }
+    },
+    "Serve la conferma prima di spostare file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmation is needed before moving files."
+          }
+        }
+      }
+    },
+    "Serve te": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs You"
+          }
+        }
+      }
+    },
+    "Server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        }
+      }
+    },
+    "Sincronizzazione in corso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syncing"
+          }
+        }
+      }
+    },
+    "Singolo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single"
+          }
+        }
+      }
+    },
+    "Solo un amministratore di Jellyfin può farlo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only a Jellyfin administrator can do this."
+          }
+        }
+      }
+    },
+    "Sorgente": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source"
+          }
+        }
+      }
+    },
+    "Sorgenti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sources"
+          }
+        }
+      }
+    },
+    "Soulseek non è collegato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soulseek isn't connected"
+          }
+        }
+      }
+    },
+    "Soulseek non è collegato. Le richieste aspettano che torni.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soulseek isn't connected. Requests wait until it's back."
+          }
+        }
+      }
+    },
+    "Soulseek si è scollegato: aspetto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soulseek disconnected: waiting"
+          }
+        }
+      }
+    },
+    "Soulseek è tornato, riprendo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soulseek is back, resuming"
+          }
+        }
+      }
+    },
+    "Spazio usato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space Used"
+          }
+        }
+      }
+    },
+    "Sposta nel cestino": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Trash"
+          }
+        }
+      }
+    },
+    "Spostare %lld copie nel cestino?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move %lld copies to the trash?"
+          }
+        }
+      }
+    },
+    "Spostare 1 copia nel cestino?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move 1 copy to the trash?"
+          }
+        }
+      }
+    },
+    "Sto rileggendo la libreria…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rescanning the library…"
+          }
+        }
+      }
+    },
+    "Storico": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History"
+          }
+        }
+      }
+    },
+    "Streaming": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streaming"
+          }
+        }
+      }
+    },
+    "Successivo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
+          }
+        }
+      }
+    },
+    "Suggerimenti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggestions"
+          }
+        }
+      }
+    },
+    "Sul dispositivo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On This Device"
+          }
+        }
+      }
+    },
+    "Sul server restano meno di 2 GB liberi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less than 2 GB is left free on the server."
+          }
+        }
+      }
+    },
+    "Sulla tua rete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On your network"
+          }
+        }
+      }
+    },
+    "Tag e copertina scritti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags and cover art written"
+          }
+        }
+      }
+    },
+    "Tag scritti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags written"
+          }
+        }
+      }
+    },
+    "Testi sincronizzati, coda e AirPlay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synced lyrics, queue and AirPlay"
+          }
+        }
+      }
+    },
+    "Testi sul dispositivo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyrics on this device"
+          }
+        }
+      }
+    },
+    "Testo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyrics"
+          }
+        }
+      }
+    },
+    "Tieni": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep"
+          }
+        }
+      }
+    },
+    "Tieni premuto un brano e scegli Mi piace, oppure tocca il cuore nel player.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch and hold a song and choose Like, or tap the heart in the player."
+          }
+        }
+      }
+    },
+    "Tieni premuto un brano o scorri verso destra per aggiungerlo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch and hold a song, or swipe right, to add it."
+          }
+        }
+      }
+    },
+    "Titolo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title"
+          }
+        }
+      }
+    },
+    "Tocca per cambiare": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to change"
+          }
+        }
+      }
+    },
+    "Tocca una copia per lasciare quella in corso e passare a questa.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a copy to drop the current one and switch to it."
+          }
+        }
+      }
+    },
+    "Togli": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        }
+      }
+    },
+    "Togli %lld copie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %lld Copies"
+          }
+        }
+      }
+    },
+    "Togli 1 copia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove 1 Copy"
+          }
+        }
+      }
+    },
+    "Trovata 1 copia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found 1 copy"
+          }
+        }
+      }
+    },
+    "Trovate %lld copie, %lld sicure": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found %lld copies, %lld safe"
+          }
+        }
+      }
+    },
+    "Tutta la tua libreria, sempre in ordine": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your whole library, always tidy"
+          }
+        }
+      }
+    },
+    "Tutti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        }
+      }
+    },
+    "Tutti i brani sono arrivati": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All songs arrived"
+          }
+        }
+      }
+    },
+    "Un attimo…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One moment…"
+          }
+        }
+      }
+    },
+    "Un mix nuovo ogni giorno": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new mix every day"
+          }
+        }
+      }
+    },
+    "Una cartella con questo nome è già in libreria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A folder with this name is already in the library"
+          }
+        }
+      }
+    },
+    "Usa il tuo account di %@. Ognuno in famiglia può avere il proprio.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use your %@ account. Everyone in the family can have their own."
+          }
+        }
+      }
+    },
+    "Uscire da Jade?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out of Jade?"
+          }
+        }
+      }
+    },
+    "Uso la copia nella cartella di importazione": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Using the copy in the import folder"
+          }
+        }
+      }
+    },
+    "Va bene, tienilo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looks Good, Keep It"
+          }
+        }
+      }
+    },
+    "Vai all'album": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Album"
+          }
+        }
+      }
+    },
+    "Vai all'artista": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Artist"
+          }
+        }
+      }
+    },
+    "Vedi tutto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See All"
+          }
+        }
+      }
+    },
+    "Versione": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        }
+      }
+    },
+    "cambiata da te": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "changed by you"
+          }
+        }
+      }
+    },
+    "chi lo condivide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the sharer"
+          }
+        }
+      }
+    },
+    "es. 192.168.1.5:8096": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. 192.168.1.5:8096"
+          }
+        }
+      }
+    },
+    "file sbagliati": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wrong files"
+          }
+        }
+      }
+    },
+    "ha rifiutato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "declined"
+          }
+        }
+      }
+    },
+    "in uso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in use"
+          }
+        }
+      }
+    },
+    "non ha accettato la richiesta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't accept the request"
+          }
+        }
+      }
+    },
+    "non l'ha mai mandata": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "never sent it"
+          }
+        }
+      }
+    },
+    "non riuscita": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "failed"
+          }
+        }
+      }
+    },
+    "offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "offline"
+          }
+        }
+      }
+    },
+    "persa da slskd": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lost by slskd"
+          }
+        }
+      }
+    },
+    "posto libero": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free slot"
+          }
+        }
+      }
+    },
+    "provata": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tried"
+          }
+        }
+      }
+    },
+    "request.queued": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queued"
+          }
+        }
+      }
+    },
+    "scartata da te": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rejected by you"
+          }
+        }
+      }
+    },
+    "si è fermata": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stalled"
+          }
+        }
+      }
+    },
+    "slskd aveva perso il download: lo richiedo a %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slskd had lost the download: asking %@ again"
+          }
+        }
+      }
+    },
+    "slskd ha perso di nuovo il download da %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slskd lost the download from %@ again"
+          }
+        }
+      }
+    },
+    "slskd ha perso il download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slskd lost the download"
+          }
+        }
+      }
+    },
+    "slskd non risponde": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slskd isn't responding"
+          }
+        }
+      }
+    },
+    "slskd non risponde. Le richieste aspettano che torni.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slskd isn't responding. Requests wait until it's back."
+          }
+        }
+      }
+    },
+    "slskd non risponde: aspetto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slskd isn't responding: waiting"
+          }
+        }
+      }
+    },
+    "stesso utente di una copia non riuscita": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "same user as a failed copy"
+          }
+        }
+      }
+    },
+    "un brano": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a song"
+          }
+        }
+      }
+    },
+    "È già nella tua libreria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already in your library"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

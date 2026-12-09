@@ -177,7 +177,7 @@ struct SuggestionSettingsView: View {
                 Section("Album senza ID MusicBrainz") {
                     ForEach(albums, id: \.self) { album in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(album.album.isEmpty ? "Senza album" : album.album)
+                            Text(album.album.isEmpty ? String(localized: "Senza album") : album.album)
                             Text("\(album.albumArtist) · \(album.tracks) brani").font(.footnote).foregroundStyle(.secondary)
                         }
                     }
@@ -217,9 +217,9 @@ struct SuggestionSettingsView: View {
 
     private static func kindName(_ kind: String) -> String {
         switch kind {
-        case "artist": "Artista"
-        case "album": "Album"
-        default: "Brano"
+        case "artist": String(localized: "Artista")
+        case "album": String(localized: "Album")
+        default: String(localized: "Brano")
         }
     }
 

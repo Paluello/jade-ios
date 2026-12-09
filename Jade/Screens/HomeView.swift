@@ -17,7 +17,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 28) {
                 if model.isOffline {
                     offlineBanner
-                    AlbumShelf(title: "Sul dispositivo", albums: downloadedAlbums, cardWidth: 160)
+                    AlbumShelf(title: String(localized: "Sul dispositivo"), albums: downloadedAlbums, cardWidth: 160)
                     if downloadedAlbums.isEmpty {
                         ContentUnavailableView("Niente da ascoltare offline", systemImage: "wifi.slash",
                                                description: Text("Quando torni online, scarica album e playlist con il tasto Scarica: qui li ritrovi anche senza connessione."))
@@ -26,12 +26,12 @@ struct HomeView: View {
                     shortcuts
                     if model.jadeServer.isConnected {
                         if learning && forYou.isEmpty { LearningCard() }
-                        SuggestionShelf(title: "Per te", subtitle: "Un mix nuovo ogni giorno", songs: forYou, onHide: hide)
+                        SuggestionShelf(title: String(localized: "Per te"), subtitle: String(localized: "Un mix nuovo ogni giorno"), songs: forYou, onHide: hide)
                     }
-                    AlbumShelf(title: "Ascoltati di recente", albums: recentlyPlayed, cardWidth: 160)
-                    AlbumShelf(title: "Aggiunti di recente", albums: recentlyAdded, cardWidth: 130)
+                    AlbumShelf(title: String(localized: "Ascoltati di recente"), albums: recentlyPlayed, cardWidth: 160)
+                    AlbumShelf(title: String(localized: "Aggiunti di recente"), albums: recentlyAdded, cardWidth: 130)
                     if model.jadeServer.isConnected {
-                        SuggestionShelf(title: "Riscopri", subtitle: "Brani che ami e non senti da un po'", songs: rediscover, onHide: hide)
+                        SuggestionShelf(title: String(localized: "Riscopri"), subtitle: String(localized: "Brani che ami e non senti da un po'"), songs: rediscover, onHide: hide)
                     }
                 }
                 if !model.isOffline && recentlyPlayed.isEmpty && recentlyAdded.isEmpty {
@@ -91,13 +91,13 @@ struct HomeView: View {
 
     private var shortcuts: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-            NavigationLink(value: LibraryRoute.liked) { ShortcutTile(title: "Brani piaciuti", systemImage: "heart.fill") }
-            NavigationLink(value: LibraryRoute.albums) { ShortcutTile(title: "Album", systemImage: "square.stack.fill") }
-            NavigationLink(value: LibraryRoute.artists) { ShortcutTile(title: "Artisti", systemImage: "music.mic") }
+            NavigationLink(value: LibraryRoute.liked) { ShortcutTile(title: String(localized: "Brani piaciuti"), systemImage: "heart.fill") }
+            NavigationLink(value: LibraryRoute.albums) { ShortcutTile(title: String(localized: "Album"), systemImage: "square.stack.fill") }
+            NavigationLink(value: LibraryRoute.artists) { ShortcutTile(title: String(localized: "Artisti"), systemImage: "music.mic") }
             Button {
                 Task { await shuffleAll() }
             } label: {
-                ShortcutTile(title: "Casuale", systemImage: "shuffle")
+                ShortcutTile(title: String(localized: "Casuale"), systemImage: "shuffle")
             }
         }
         .buttonStyle(.plain)
@@ -106,9 +106,9 @@ struct HomeView: View {
 
     private var greeting: String {
         switch Calendar.current.component(.hour, from: Date()) {
-        case 5..<13: "Buongiorno"
-        case 13..<18: "Buon pomeriggio"
-        default: "Buonasera"
+        case 5..<13: String(localized: "Buongiorno")
+        case 13..<18: String(localized: "Buon pomeriggio")
+        default: String(localized: "Buonasera")
         }
     }
 

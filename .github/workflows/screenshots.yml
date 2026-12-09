@@ -2,10 +2,17 @@ name: Screenshots
 
 # A mano dalla scheda Actions: compila Jade per il simulatore, la apre in modalità
 # demo (libreria finta, nessun server) e salva le schermate in docs/images/screens/
-# con un commit sul ramo da cui parte.
+# con un commit sul ramo da cui parte. Con lingua "en" l'app parte in inglese e le
+# schermate vanno in docs/images/screens-en/.
 
 on:
   workflow_dispatch:
+    inputs:
+      language:
+        description: "Lingua dell'app (it o en)"
+        type: choice
+        options: [it, en]
+        default: it
 
 permissions:
   contents: write
@@ -52,15 +59,19 @@ jobs:
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Jade.app
 
       - name: Take screenshots
+        env:
+          LANG_CODE: ${{ inputs.language || 'it' }}
         run: |
-          mkdir -p docs/images/screens
+          if [ "$LANG_CODE" = "en" ]; then DIR=docs/images/screens-en; LOCALE=en_US; else DIR=docs/images/screens; LOCALE=it_IT; fi
+          echo "DIR=$DIR" >> "$GITHUB_ENV"
+          mkdir -p "$DIR"
           BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' build/Build/Products/Debug-iphonesimulator/Jade.app/Info.plist)
           shot() {
             name=$1; shift
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
-            xcrun simctl launch "$UDID" "$BUNDLE" -JadeDemo "$@"
+            xcrun simctl launch "$UDID" "$BUNDLE" -AppleLanguages "($LANG_CODE)" -AppleLocale "$LOCALE" -JadeDemo "$@"
             sleep 8
-            xcrun simctl io "$UDID" screenshot "docs/images/screens/$name.png"
+            xcrun simctl io "$UDID" screenshot "$DIR/$name.png"
           }
           shot home
           shot album -JadeDemoAlbum
@@ -87,12 +98,12 @@ jobs:
           shot richieste -JadeDemoRoute requests
           shot richiesta -JadeDemoRoute request
           shot controllo -JadeDemoRoute checkup
-          ls -l docs/images/screens
+          ls -l "$DIR"
 
       - name: Commit screenshots
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/images/screens
-          git commit -m "docs: app screenshots from the demo mode" || exit 0
+          git add "$DIR"
+          git commit -m "docs: app screenshots from the demo mode ($DIR)" || exit 0
           git push origin "HEAD:${GITHUB_REF_NAME}"

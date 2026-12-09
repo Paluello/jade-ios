@@ -258,7 +258,7 @@ final class DownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked S
         let result: Result<(String, Int64), DownloadFailure>
         let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
         if !(200..<300).contains(status) {
-            result = .failure(.failed("Il server ha risposto \(status)"))
+            result = .failure(.failed(String(localized: "Il server ha risposto \(status)")))
         } else {
             let name = DownloadNaming.fileName(trackId: info.trackId, suggested: downloadTask.response?.suggestedFilename, container: info.container)
             let destination = DownloadManager.folderNonisolated.appendingPathComponent(name)
@@ -289,7 +289,7 @@ final class DownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked S
         if let error {
             result = (error as? URLError)?.code == .cancelled ? .failure(.cancelled) : .failure(.failed(error.localizedDescription))
         } else {
-            result = moved ?? .failure(.failed("Download incompleto"))
+            result = moved ?? .failure(.failed(String(localized: "Download incompleto")))
         }
         Task { @MainActor [weak manager] in manager?.didFinish(trackId: id, result: result) }
     }

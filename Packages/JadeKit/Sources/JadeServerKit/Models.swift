@@ -89,7 +89,7 @@ public struct Edition: Decodable, Sendable, Identifiable, Hashable {
         if let date, date.count >= 4 { parts.append(String(date.prefix(4))) }
         if let country { parts.append(country) }
         if let formats, !formats.isEmpty { parts.append(formats.joined(separator: "+")) }
-        parts.append("\(trackCount) brani")
+        parts.append(String(localized: "\(trackCount) brani"))
         if let disambiguation { parts.append(disambiguation) }
         return parts.joined(separator: " · ")
     }
@@ -237,10 +237,10 @@ public struct ServerStatus: Decodable, Sendable, Equatable {
 
     /// One sentence for the bar on top of Requests, or nil when everything works.
     public var problem: String? {
-        if soulseek.enabled && !soulseek.reachable { return "slskd non risponde. Le richieste aspettano che torni." }
-        if soulseek.enabled && !soulseek.loggedIn { return "Soulseek non è collegato. Le richieste aspettano che torni." }
-        if !jellyfin.reachable { return "Jellyfin non risponde: gli album arrivati non si vedono ancora." }
-        if let free = disk.freeBytes, free < 2_000_000_000 { return "Sul server restano meno di 2 GB liberi." }
+        if soulseek.enabled && !soulseek.reachable { return String(localized: "slskd non risponde. Le richieste aspettano che torni.") }
+        if soulseek.enabled && !soulseek.loggedIn { return String(localized: "Soulseek non è collegato. Le richieste aspettano che torni.") }
+        if !jellyfin.reachable { return String(localized: "Jellyfin non risponde: gli album arrivati non si vedono ancora.") }
+        if let free = disk.freeBytes, free < 2_000_000_000 { return String(localized: "Sul server restano meno di 2 GB liberi.") }
         return nil
     }
 }

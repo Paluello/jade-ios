@@ -499,16 +499,16 @@ enum AppRoute: Hashable {
 }
 
 extension JellyfinError {
-    /// Message shown to the person, in Italian.
+    /// Message shown to the person, in the app language.
     var message: String {
         switch self {
-        case .invalidAddress: "L'indirizzo del server non è valido."
-        case .serverUnreachable: "Non riesco a raggiungere il server. Controlla l'indirizzo e la connessione."
-        case .timedOut: "Il server ci sta mettendo troppo a rispondere. Riprova tra poco."
-        case .unsupportedVersion(let version): "Il server usa Jellyfin \(version). Jade richiede Jellyfin 10.10 o successivo."
-        case .invalidCredentials: "Nome utente o password non corretti."
-        case .http(let code): "Il server ha risposto con un errore (\(code))."
-        case .decoding: "Il server ha risposto in un formato inatteso."
+        case .invalidAddress: String(localized: "L'indirizzo del server non è valido.")
+        case .serverUnreachable: String(localized: "Non riesco a raggiungere il server. Controlla l'indirizzo e la connessione.")
+        case .timedOut: String(localized: "Il server ci sta mettendo troppo a rispondere. Riprova tra poco.")
+        case .unsupportedVersion(let version): String(localized: "Il server usa Jellyfin \(version). Jade richiede Jellyfin 10.10 o successivo.")
+        case .invalidCredentials: String(localized: "Nome utente o password non corretti.")
+        case .http(let code): String(localized: "Il server ha risposto con un errore (\(code)).")
+        case .decoding: String(localized: "Il server ha risposto in un formato inatteso.")
         }
     }
 }
