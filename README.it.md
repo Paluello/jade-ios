@@ -79,9 +79,9 @@ server.
 Per ora Jade si installa fuori dall'App Store, gratis, con il tuo Apple ID.
 
 1. Installa [AltStore](https://altstore.io) o [SideStore](https://sidestore.io) sull'iPhone.
-2. In AltStore o SideStore vai in *Sorgenti › +* e aggiungi la sorgente di Jade:
+2. In AltStore o SideStore vai in *Sorgenti › +* e aggiungi la sorgente di paluello.me (ci sono tutte le mie app):
    ```
-   https://raw.githubusercontent.com/Paluello/jade-ios/main/altstore.json
+   https://paluello.me/altstore.json
    ```
 3. Installa Jade dalla sorgente. Gli aggiornamenti poi compaiono da soli nell'app.
 
