@@ -6,12 +6,12 @@ extension AppDatabase {
     public func seedDemoLibrary(now: Date = Date()) async throws {
         try await writer.write { db in
             let albums: [(String, String, String, Int, [String])] = [
-                ("The Queen Is Dead", "The Smiths", "smiths", 1986, ["The Queen Is Dead", "Frankly, Mr. Shankly", "I Know It's Over", "Never Had No One Ever", "Cemetry Gates", "Bigmouth Strikes Again", "The Boy with the Thorn in His Side", "Vicar in a Tutu", "There Is a Light That Never Goes Out", "Some Girls Are Bigger Than Others"]),
-                ("Better Views", "Yellow House", "yellowhouse", 2021, ["[Brano 1]", "[Brano 2]", "[Brano 3]", "[Brano 4]"]),
-                ("Dragon New Warm Mountain I Believe in You", "Big Thief", "bigthief", 2022, ["Change", "Time Escaping", "Spud Infinity", "Certainty", "Dragon New Warm Mountain I Believe in You", "Sparrow", "Little Things", "Heavy Bend"]),
-                ("Prisoner 709", "Caparezza", "caparezza", 2017, ["Prosopagno sia!", "Prisoner 709", "La caduta di Atlante", "Forever Jung", "Il testo che avrei voluto scrivere"]),
-                ("Cip!", "Brunori Sas", "brunori", 2020, ["Il mondo si divide", "Capita così", "Mio fratello Alessandro", "Anche senza di noi", "Al di là dell'amore"]),
-                ("Grandi successi", "Enzo Jannacci", "jannacci", 1975, ["Vengo anch'io. No, tu no", "Ho visto un re", "Vincenzina e la fabbrica", "El portava i scarp del tennis"]),
+                ("Stanze vuote", "Le Persiane", "smiths", 1986, ["Stanze vuote", "Lettera al sindaco", "Il tram delle sei", "Nessuno alla porta", "Giardini d'inverno", "Parole grosse", "Il ragazzo del bar", "Domenica lunga", "Lampioni", "Altre storie"]),
+                ("Viste migliori", "Marea Bassa", "yellowhouse", 2021, ["Viste migliori", "Ponte basso", "Sabbia", "Fine estate"]),
+                ("Montagna calda", "Vento Basso", "bigthief", 2022, ["Neve tardi", "Fiato corto", "Ruggine", "Certezze", "Montagna calda", "Fili d'erba", "Ultima corsa", "Curva stretta"]),
+                ("Cella 12", "Tuono Gentile", "caparezza", 2017, ["Specchi rotti", "Cella 12", "Il peso del cielo", "Psiche a noleggio", "Biglietto di sola andata"]),
+                ("Fischio", "Ottavio Riva", "brunori", 2020, ["Metà e metà", "Succede anche a noi", "Mia sorella Irene", "Senza fretta", "Oltre la siepe"]),
+                ("Canzoni di cortile", "Gino Ferla", "jannacci", 1975, ["Tram numero nove", "Il sarto di via Sarpi", "La fabbrica di vetro", "Le scarpe di tela"]),
             ]
             var trackIndex = 0
             for (offset, album) in albums.enumerated() {
@@ -28,7 +28,8 @@ extension AppDatabase {
                 }
             }
             for (i, trackId) in ["demo-t-3", "demo-t-17", "demo-t-24", "demo-t-12"].enumerated() {
-                try db.execute(sql: "INSERT INTO play (trackId, playedAt) VALUES (?, ?)", arguments: [trackId, now.addingTimeInterval(Double(-i) * 3600)])
+                try db.execute(sql: "INSERT INTO play (trackId, playedAt, endedAt, counted, sentToJellyfin, sentToServer) VALUES (?, ?, ?, 1, 1, 1)",
+                               arguments: [trackId, now.addingTimeInterval(Double(-i) * 3600), now.addingTimeInterval(Double(-i) * 3600 + 200)])
             }
         }
     }

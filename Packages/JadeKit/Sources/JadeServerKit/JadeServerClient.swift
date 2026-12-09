@@ -13,6 +13,8 @@ public enum JadeServerError: Error, Equatable, Sendable {
     /// The saved access is no longer valid: connect again.
     case unauthorized
     case api(code: String, message: String)
+    /// The album is already in the library (`409 already_in_library`): nothing was requested.
+    case alreadyInLibrary(OwnedAlbum)
     case decoding
 }
 
@@ -128,6 +130,9 @@ public struct JadeServerClient: Sendable {
                 if response.statusCode == 401, ["invalid_token", "not_signed_in"].contains(body.error.code) {
                     throw JadeServerError.unauthorized
                 }
+                if body.error.code == "already_in_library", let album = body.error.album {
+                    throw JadeServerError.alreadyInLibrary(album)
+                }
                 throw JadeServerError.api(code: body.error.code, message: body.error.message)
             }
             throw response.statusCode == 401 ? JadeServerError.unauthorized : JadeServerError.notJadeServer
@@ -199,9 +204,11 @@ public struct JadeServerClient: Sendable {
         try await get("catalog/albums/\(id)")
     }
 
-    public func requestAlbum(releaseGroupId: String, releaseId: String?) async throws -> CreateRequestResponse {
+    /// Asks for an album. Throws `.alreadyInLibrary` when the server finds it in the library, unless `force`.
+    public func requestAlbum(releaseGroupId: String, releaseId: String?, force: Bool = false) async throws -> CreateRequestResponse {
         var body: [String: Any] = ["releaseGroupId": releaseGroupId]
         if let releaseId { body["releaseId"] = releaseId }
+        if force { body["force"] = true }
         return try await post("requests", json: body)
     }
 
@@ -234,6 +241,87 @@ public struct JadeServerClient: Sendable {
 
     public func retry(id: Int) async throws -> AlbumRequest {
         try await post("requests/\(id)/retry")
+    }
+
+    /// Sends finished plays (`POST /plays`, at most 1,000 at a time). The server ignores ones it already has,
+    /// so sending the same play twice after a lost answer is harmless.
+    @discardableResult
+    public func sendPlays(_ plays: [PlayUpload]) async throws -> Int {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let body = try encoder.encode(plays)
+        let response: PlaysAccepted = try decode(try await send(try request("POST", "plays", body: body)))
+        return response.accepted
+    }
+
+    // MARK: - Suggestions
+
+    public func forYou(limit: Int = 50) async throws -> SuggestionList {
+        try await get("suggestions/for-you", query: [URLQueryItem(name: "limit", value: String(limit))])
+    }
+
+    public func rediscover(limit: Int = 30) async throws -> SuggestionList {
+        try await get("suggestions/rediscover", query: [URLQueryItem(name: "limit", value: String(limit))])
+    }
+
+    /// A radio from a song, an album or an artist (by name); give one of them.
+    public func radio(trackId: String? = nil, albumId: String? = nil, artist: String? = nil, limit: Int = 50) async throws -> SuggestionList {
+        var query = [URLQueryItem(name: "limit", value: String(limit))]
+        if let trackId { query.append(URLQueryItem(name: "trackId", value: trackId)) }
+        if let albumId { query.append(URLQueryItem(name: "albumId", value: albumId)) }
+        if let artist { query.append(URLQueryItem(name: "artist", value: artist)) }
+        return try await get("suggestions/radio", query: query)
+    }
+
+    /// `kind` is "track", "album" or "artist"; `key` is the song or album id, or the artist's name.
+    public func hide(kind: String, key: String, label: String) async throws {
+        let _: [String: Bool] = try await post("suggestions/hidden", json: ["kind": kind, "key": key, "label": label])
+    }
+
+    public func unhide(kind: String, key: String) async throws {
+        let call = try self.request("DELETE", "suggestions/hidden", query: [
+            URLQueryItem(name: "kind", value: kind), URLQueryItem(name: "key", value: key),
+        ])
+        _ = try await send(call)
+    }
+
+    public func hidden() async throws -> [HiddenSuggestion] {
+        let list: HiddenList = try await get("suggestions/hidden")
+        return list.items
+    }
+
+    public func libraryHealth() async throws -> LibraryHealth {
+        try await get("library/health")
+    }
+
+    /// Starts reading the library again now (administrators only).
+    public func indexLibrary() async throws {
+        let _: [String: Bool] = try await post("library/index")
+    }
+
+    // MARK: - Library checkup (administrators)
+
+    public func libraryCheckup() async throws -> LibraryCheckup {
+        try await get("library/checkup")
+    }
+
+    /// Moves the chosen copies (their `id`) into the server's trash. The person has confirmed it in the app.
+    public func moveToTrash(folders: [String]) async throws -> [MovedCopy] {
+        let response: MovedCopies = try await post("library/checkup/move-to-trash", json: ["folders": folders, "confirm": true])
+        return response.moved
+    }
+
+    public func trash() async throws -> [TrashItem] {
+        let list: TrashList = try await get("library/trash")
+        return list.items
+    }
+
+    public func restore(_ item: TrashItem) async throws {
+        let _: [String: String] = try await post("library/trash/restore", json: ["batch": item.batch, "folder": item.folder])
+    }
+
+    public func playsSummary() async throws -> PlaysSummary {
+        try await get("plays/summary")
     }
 
     public func cancel(id: Int) async throws -> AlbumRequest {

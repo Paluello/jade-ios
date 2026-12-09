@@ -18,7 +18,7 @@
   &nbsp;·&nbsp;
   <a href="https://jade.paluello.me"><b>🌐 jade.paluello.me</b></a>
   <br>
-  <sub>Version 1.2.0 · iPhone and iPad on iOS 26 · Jellyfin 10.10 or later · free and open source (MPL-2.0)</sub>
+  <sub>Version 1.5.2 · iPhone and iPad on iOS 26 · Jellyfin 10.10 or later · free and open source (MPL-2.0)</sub>
 </p>
 
 <p align="center">
@@ -48,6 +48,8 @@ bottom bar. Tap the queue and the cover slides up to make room for what's next; 
 they scroll in time with the song.
 
 - Continuous playback in the background, from the Lock Screen and Control Center
+- Siri and Shortcuts: "Hey Siri, album Rumours su Jade", "artista…", "playlist…". The phrases are
+  in Italian for now, and "Jade" has to be part of the phrase (Apple requires it)
 - Editable queue: play next, add to queue, reorder, remove
 - Swipe a song right to queue it, left to like it
 
@@ -118,7 +120,9 @@ Pick your iPhone, set your team in *Signing & Capabilities* and press Run.
 - Texts live in `Jade/Localizable.xcstrings`: Italian is the source language, English is a
   translation. A new language is a new column in that file.
 - Design decisions are in [docs/design.md](docs/design.md) (in Italian).
-- Screenshots are regenerated from Actions › Screenshots, with the app in demo mode.
+- Screenshots are regenerated from Actions › Screenshots, with the app in demo mode. The demo
+  also has a fake Jade-Server, already connected: `-JadeDemoRoute online|requests|request|checkup`
+  opens its pages.
 
 ## What's next
 - **Jade-Server**, optional: search an album in the catalogue, request it and find it in your

@@ -1,6 +1,7 @@
 name: Jade
 options:
   bundleIdPrefix: me.paluello
+  # Italian is the app's language: Siri reads the App Shortcuts phrases in this language.
   developmentLanguage: it
   deploymentTarget:
     iOS: "26.0"
@@ -48,8 +49,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: me.paluello.jade
-        MARKETING_VERSION: "1.2.0"
-        CURRENT_PROJECT_VERSION: "3"
+        MARKETING_VERSION: "1.5.2"
+        CURRENT_PROJECT_VERSION: "9"
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconPunto
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES

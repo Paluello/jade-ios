@@ -20,10 +20,30 @@ final class PlayerModel {
     /// Album of the current track, for its cover.
     private(set) var currentAlbum: AlbumRecord?
     /// Whether the current song is liked; kept here so the heart updates at once.
-    var currentLiked = false
+    var currentLiked = false {
+        didSet { MPRemoteCommandCenter.shared().likeCommand.isActive = currentLiked }
+    }
+    /// The heart on the lock screen and in Control Center (AppModel saves it to Jellyfin).
+    @ObservationIgnored var onToggleLike: @MainActor () -> Void = {}
 
     var current: TrackRecord? { playQueue.current }
     var hasNext: Bool { playQueue.hasNext }
+
+    /// Shuffle, like Spotify: off, on, or smart (on, plus a suggested song from your library every
+    /// few songs). Kept between launches.
+    enum ShuffleMode: String { case off, on, smart }
+    private(set) var shuffleMode = ShuffleMode(rawValue: UserDefaults.standard.string(forKey: "jade.shuffle") ?? "") ?? .off
+    /// Repeat: off, the whole queue (an album, a playlist), or the song playing. Kept between launches.
+    enum RepeatMode: String { case off, all, one }
+    private(set) var repeatMode = RepeatMode(rawValue: UserDefaults.standard.string(forKey: "jade.repeat") ?? "") ?? .off
+    /// "Avanti" works at the end of the queue when repeating it.
+    var canGoNext: Bool { hasNext || (repeatMode == .all && !queue.isEmpty) }
+    /// Songs smart shuffle added to the queue, shown as "Consigliato".
+    private(set) var suggestedIds: Set<String> = []
+    /// Smart shuffle wants more suggestions (AppModel asks Jade-Server or Jellyfin and calls `insertSuggestions`).
+    @ObservationIgnored var onNeedSuggestions: @MainActor () -> Void = {}
+    /// The songs after the current one in their order before shuffling, to go back to it.
+    @ObservationIgnored private var unshuffled: [TrackRecord] = []
 
     @ObservationIgnored private let player = AVPlayer()
     @ObservationIgnored private var session: JellyfinSession?
@@ -31,8 +51,25 @@ final class PlayerModel {
     @ObservationIgnored private var database: AppDatabase?
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var endObserver: NSObjectProtocol?
+    @ObservationIgnored private var interruptionObserver: NSObjectProtocol?
+    @ObservationIgnored private var routeObserver: NSObjectProtocol?
+    @ObservationIgnored private var foregroundObserver: NSObjectProtocol?
+    @ObservationIgnored private var statusObservation: NSKeyValueObservation?
+    /// The user wants music playing (they pressed play, or picked a song). The system can pause the
+    /// player behind our back (a voice message, a video in another app, headphones unplugged): this
+    /// remembers whether to start again once the interruption is over.
+    @ObservationIgnored private var wantsToPlay = false
     @ObservationIgnored private var remoteConfigured = false
     @ObservationIgnored private var localFile: @MainActor (String) -> URL? = { _ in nil }
+    /// Called when a play is closed in the database, to send it on (Jellyfin, Jade-Server).
+    @ObservationIgnored var onPlayFinished: @MainActor () -> Void = {}
+
+    // The play being listened to: its database row (once written) and the seconds actually heard,
+    // which leave out seeks and pauses.
+    @ObservationIgnored private var playRow: Task<Int64?, Never>?
+    @ObservationIgnored private var listened: Double = 0
+    @ObservationIgnored private var listenedSaved: Double = 0
+    @ObservationIgnored private var lastTick: Double?
 
     func configure(session: JellyfinSession, deviceId: String, database: AppDatabase, localFile: @escaping @MainActor (String) -> URL?) {
         self.localFile = localFile
@@ -44,20 +81,112 @@ final class PlayerModel {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.currentTime = time.seconds.isFinite ? time.seconds : 0
+                self.countListening(at: self.currentTime)
                 if let seconds = self.player.currentItem?.duration.seconds, seconds.isFinite { self.duration = seconds }
             }
         }
         endObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.trackEnded() }
         }
+        // The button follows the player, not what we last asked it: when iOS pauses the music
+        // for another app's sound, the button shows "play" and one tap starts it again.
+        statusObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor in self?.syncWithPlayer() }
+        }
+        interruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance(), queue: .main) { [weak self] note in
+            let info = note.userInfo ?? [:]
+            let type = (info[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init(rawValue:))
+            let options = AVAudioSession.InterruptionOptions(rawValue: info[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
+            let reason = (info[AVAudioSessionInterruptionReasonKey] as? UInt).flatMap(AVAudioSession.InterruptionReason.init(rawValue:))
+            MainActor.assumeIsolated { self?.handleInterruption(type, shouldResume: options.contains(.shouldResume), reason: reason) }
+        }
+        // Headphones unplugged: iOS pauses, and the music must not come back by itself later.
+        routeObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: AVAudioSession.sharedInstance(), queue: .main) { [weak self] note in
+            let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap(AVAudioSession.RouteChangeReason.init(rawValue:))
+            guard reason == .oldDeviceUnavailable else { return }
+            MainActor.assumeIsolated {
+                self?.wantsToPlay = false
+                self?.syncWithPlayer()
+            }
+        }
+        foregroundObserver = NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.syncWithPlayer() }
+        }
         configureRemoteCommands()
     }
 
+    /// With shuffle on, the chosen song plays first and the others follow in random order.
     func play(_ tracks: [TrackRecord], startAt start: Int) {
         guard !tracks.isEmpty else { return }
-        playQueue = PlayQueue(items: tracks, index: start)
+        let first = min(max(start, 0), tracks.count - 1)
+        suggestedIds = []
+        if shuffleMode == .off {
+            unshuffled = []
+            playQueue = PlayQueue(items: tracks, index: first)
+        } else {
+            var rest = tracks
+            let chosen = rest.remove(at: first)
+            unshuffled = rest
+            playQueue = PlayQueue(items: [chosen] + rest.shuffled(), index: 0)
+        }
         loadCurrent(autoplay: true)
     }
+
+    /// The whole queue → the song → off.
+    func cycleRepeat() {
+        switch repeatMode {
+        case .off: repeatMode = .all
+        case .all: repeatMode = .one
+        case .one: repeatMode = .off
+        }
+        UserDefaults.standard.set(repeatMode.rawValue, forKey: "jade.repeat")
+    }
+
+    /// Off → on → smart → off. Smart only when suggestions can be had (online).
+    func cycleShuffle(smartAvailable: Bool) {
+        switch shuffleMode {
+        case .off: setShuffle(.on)
+        case .on: setShuffle(smartAvailable ? .smart : .off)
+        case .smart: setShuffle(.off)
+        }
+    }
+
+    func setShuffle(_ mode: ShuffleMode) {
+        let old = shuffleMode
+        guard mode != old else { return }
+        shuffleMode = mode
+        UserDefaults.standard.set(mode.rawValue, forKey: "jade.shuffle")
+        if old == .off {
+            unshuffled = Array(playQueue.upcoming)
+            playQueue.replaceUpcoming(unshuffled.shuffled())
+        }
+        if old == .smart {
+            playQueue.replaceUpcoming(playQueue.upcoming.filter { !suggestedIds.contains($0.id) })
+            suggestedIds = current.map { suggestedIds.contains($0.id) ? [$0.id] : [] } ?? []
+        }
+        if mode == .off {
+            playQueue.replaceUpcoming(SmartShuffle.restoreOrder(Array(playQueue.upcoming), original: unshuffled, id: \.id))
+            unshuffled = []
+        }
+        if mode == .smart { onNeedSuggestions() }
+    }
+
+    /// Smart shuffle: one suggestion every 3 songs after the last one added; at the end of the queue they
+    /// follow one another, so the music goes on. Songs already in the queue are left out.
+    func insertSuggestions(_ tracks: [TrackRecord]) {
+        guard shuffleMode == .smart, current != nil else { return }
+        var seen = Set(queue.map(\.id))
+        let fresh = tracks.filter { seen.insert($0.id).inserted }
+        guard !fresh.isEmpty else { return }
+        let upcoming = Array(playQueue.upcoming)
+        let head = upcoming.lastIndex { suggestedIds.contains($0.id) }.map { $0 + 1 } ?? 0
+        let tail = Array(upcoming[head...])
+        let batch = Array(fresh.prefix(max(3, tail.count / 3)))
+        playQueue.replaceUpcoming(Array(upcoming[..<head]) + SmartShuffle.interleave(tail, with: batch, every: 3))
+        suggestedIds.formUnion(batch.map(\.id))
+    }
+
+    private var upcomingSuggestions: Int { playQueue.upcoming.filter { suggestedIds.contains($0.id) }.count }
 
     /// "Riproduci dopo". With nothing playing, starts playing them.
     func playNext(_ tracks: [TrackRecord]) {
@@ -92,19 +221,87 @@ final class PlayerModel {
         duration = current?.durationSeconds ?? 0
         currentTime = duration * 0.38
         isPlaying = true
-        currentLiked = true
+        currentLiked = current?.isFavorite ?? false
+    }
+
+    /// Shows what the player is really doing. Buffering counts as playing.
+    private func syncWithPlayer() {
+        guard player.currentItem != nil else { return }
+        let playing = player.timeControlStatus != .paused
+        guard playing != isPlaying else { return }
+        if !playing { savePlayProgress() }
+        isPlaying = playing
+        updateNowPlaying()
+    }
+
+    private func handleInterruption(_ type: AVAudioSession.InterruptionType?, shouldResume: Bool, reason: AVAudioSession.InterruptionReason?) {
+        switch type {
+        case .began:
+            // An old interruption that iOS reports late, after the app was suspended: nothing stopped now.
+            if reason == .appWasSuspended { return }
+            syncWithPlayer()
+        case .ended:
+            // iOS says when the other app is done (a voice message, a call) and it's fine to go on.
+            // Without that hint (most videos), the music stays paused, as in Apple Music.
+            if shouldResume, wantsToPlay, current != nil {
+                try? AVAudioSession.sharedInstance().setActive(true)
+                player.play()
+                isPlaying = true
+                updateNowPlaying()
+            } else {
+                syncWithPlayer()
+            }
+        default:
+            break
+        }
+    }
+
+    /// Demo (screenshots): a longer queue, mixed as the shuffle mode would mix it, always the same way.
+    func showDemoQueue(adding more: [TrackRecord], suggestions: [TrackRecord]) {
+        playQueue.append(more)
+        guard shuffleMode != .off else { return }
+        let upcoming = Array(playQueue.upcoming)
+        unshuffled = upcoming
+        playQueue.replaceUpcoming(upcoming.enumerated().sorted { ($0.offset * 3) % 7 < ($1.offset * 3) % 7 }.map(\.element))
+        if shuffleMode == .smart { insertSuggestions(suggestions) }
     }
 
     func togglePlayPause() {
+        // What the player is doing now, in case iOS paused it while the app was away.
+        // (Without a song loaded, as in the demo, the button follows the flag.)
+        let playing = player.currentItem == nil ? isPlaying : player.timeControlStatus != .paused
+        if playing { pause() } else { resume() }
+    }
+
+    func resume() {
+        guard let track = current else { return }
+        // Playing again a song that had ended (end of the queue) is a new play.
+        if playRow == nil { beginPlay(track) }
+        // After an interruption the audio session may have been turned off.
+        try? AVAudioSession.sharedInstance().setActive(true)
+        player.play()
+        wantsToPlay = true
+        isPlaying = true
+        updateNowPlaying()
+    }
+
+    func pause() {
         guard current != nil else { return }
-        isPlaying ? player.pause() : player.play()
-        isPlaying.toggle()
+        player.pause()
+        savePlayProgress()
+        wantsToPlay = false
+        isPlaying = false
         updateNowPlaying()
     }
 
     func next() {
-        guard hasNext else { return }
-        playQueue.select(index + 1)
+        if hasNext {
+            playQueue.select(index + 1)
+        } else if repeatMode == .all, !queue.isEmpty {
+            playQueue.select(0)
+        } else {
+            return
+        }
         loadCurrent(autoplay: true)
     }
 
@@ -125,9 +322,11 @@ final class PlayerModel {
     }
 
     func stop() {
+        endPlay(endedByUser: false)
         player.pause()
         player.replaceCurrentItem(with: nil)
         playQueue = PlayQueue()
+        wantsToPlay = false
         isPlaying = false
         currentTime = 0
         duration = 0
@@ -139,6 +338,8 @@ final class PlayerModel {
 
     private func loadCurrent(autoplay: Bool) {
         guard let track = current, let session else { return }
+        // Moving to another song closes the play of the one before (a skip if it lasted under 30 seconds).
+        endPlay(endedByUser: true)
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         try? AVAudioSession.sharedInstance().setActive(true)
         let local = localFile(track.id)
@@ -151,23 +352,68 @@ final class PlayerModel {
         currentLiked = ((try? database?.track(id: track.id)) ?? track).isFavorite
         if autoplay {
             player.play()
+            wantsToPlay = true
             isPlaying = true
         }
         updateNowPlaying()
         loadArtwork()
-        if let database {
-            let id = track.id
-            Task { try? await database.recordPlay(trackId: id) }
-        }
+        beginPlay(track)
+        if shuffleMode == .smart, upcomingSuggestions < 2 { onNeedSuggestions() }
     }
 
     private func trackEnded() {
-        if hasNext {
+        endPlay(endedByUser: false)
+        if repeatMode == .one {
+            // The same song again, counted as a new play.
+            loadCurrent(autoplay: true)
+        } else if canGoNext {
             next()
         } else {
+            wantsToPlay = false
             isPlaying = false
             seek(to: 0)
         }
+    }
+
+    // MARK: - Plays
+
+    private func beginPlay(_ track: TrackRecord) {
+        guard let database else { return }
+        let id = track.id
+        let duration = track.durationSeconds
+        listened = 0
+        listenedSaved = 0
+        lastTick = nil
+        playRow = Task { try? await database.startPlay(trackId: id, durationSeconds: duration) }
+    }
+
+    private func endPlay(endedByUser: Bool) {
+        guard let database, let row = playRow else { return }
+        playRow = nil
+        let seconds = listened
+        let finished = onPlayFinished
+        Task { @MainActor in
+            guard let id = await row.value else { return }
+            try? await database.finishPlay(id: id, secondsPlayed: seconds, endedByUser: endedByUser)
+            finished()
+        }
+    }
+
+    /// Adds the time heard since the last tick (every half second while playing). Jumps from seeking are left out.
+    private func countListening(at time: Double) {
+        defer { lastTick = time }
+        guard isPlaying, playRow != nil, let last = lastTick else { return }
+        let delta = time - last
+        guard delta > 0, delta < 1.5 else { return }
+        listened += delta
+        if listened - listenedSaved >= 15 { savePlayProgress() }
+    }
+
+    private func savePlayProgress() {
+        guard let database, let row = playRow else { return }
+        listenedSaved = listened
+        let seconds = listened
+        Task { if let id = await row.value { try? await database.updatePlay(id: id, secondsPlayed: seconds) } }
     }
 
     private func updateNowPlaying() {
@@ -202,11 +448,11 @@ final class PlayerModel {
         remoteConfigured = true
         let center = MPRemoteCommandCenter.shared()
         center.playCommand.addTarget { @Sendable [weak self] _ in
-            Task { @MainActor in if self?.isPlaying == false { self?.togglePlayPause() } }
+            Task { @MainActor in self?.resume() }
             return .success
         }
         center.pauseCommand.addTarget { @Sendable [weak self] _ in
-            Task { @MainActor in if self?.isPlaying == true { self?.togglePlayPause() } }
+            Task { @MainActor in self?.pause() }
             return .success
         }
         center.togglePlayPauseCommand.addTarget { @Sendable [weak self] _ in
@@ -219,6 +465,15 @@ final class PlayerModel {
         }
         center.previousTrackCommand.addTarget { @Sendable [weak self] _ in
             Task { @MainActor in self?.previous() }
+            return .success
+        }
+        // The heart on the lock screen and in Control Center, as other music apps have.
+        center.likeCommand.localizedTitle = "Mi piace"
+        center.likeCommand.localizedShortTitle = "Mi piace"
+        center.likeCommand.isEnabled = true
+        center.likeCommand.isActive = currentLiked
+        center.likeCommand.addTarget { @Sendable [weak self] _ in
+            Task { @MainActor in self?.onToggleLike() }
             return .success
         }
         center.changePlaybackPositionCommand.addTarget { @Sendable [weak self] event in

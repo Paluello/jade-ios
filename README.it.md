@@ -18,7 +18,7 @@
   &nbsp;·&nbsp;
   <a href="https://jade.paluello.me"><b>🌐 jade.paluello.me</b></a>
   <br>
-  <sub>Versione 1.2.0 · iPhone e iPad con iOS 26 · Jellyfin 10.10 o successivo · gratuita e open source (MPL-2.0)</sub>
+  <sub>Versione 1.5.2 · iPhone e iPad con iOS 26 · Jellyfin 10.10 o successivo · gratuita e open source (MPL-2.0)</sub>
 </p>
 
 <p align="center">
@@ -42,6 +42,8 @@ Tocca la coda e la copertina sale per far posto ai prossimi brani; tocca i testi
 a tempo con la canzone, come in Apple Music.
 
 - Riproduzione continua in background, dalla schermata di blocco e dal Centro di controllo
+- Siri e Comandi Rapidi: «Ehi Siri, album Rumours su Jade», «artista…», «playlist…»,
+  «brani piaciuti su Jade», «casuale su Jade». Il nome «Jade» va detto nella frase (lo chiede Apple)
 - Coda modificabile: riproduci dopo, aggiungi in coda, riordina, togli
 - Scorri un brano verso destra per metterlo in coda, verso sinistra per il preferito
 
@@ -113,7 +115,9 @@ Scegli il tuo iPhone, imposta il tuo team in *Signing & Capabilities* e premi Ru
 - Le scelte di progetto sono in [docs/design.md](docs/design.md).
 - L'ha disegnata [Mattia Paluello](https://paluello.me); il codice l'ha scritto Claude, un
   modello di intelligenza artificiale di Anthropic, guidato e provato da Mattia.
-- Gli screenshot si rifanno da Actions › Screenshots, con l'app in modalità demo.
+- Gli screenshot si rifanno da Actions › Screenshots, con l'app in modalità demo. La demo ha
+  anche un Jade-Server finto, già collegato: `-JadeDemoRoute online|requests|request|checkup`
+  apre le sue pagine.
 
 ## Cosa arriva dopo
 - **Jade-Server**, facoltativo: cerca un album nel catalogo, richiedilo e ritrovalo in

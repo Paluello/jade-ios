@@ -1,5 +1,6 @@
 import SwiftUI
 import JadeCore
+import JadeServerKit
 
 /// Home: a clean mix in the Spotify spirit. Shortcuts, recently played, recently added.
 struct HomeView: View {
@@ -7,6 +8,9 @@ struct HomeView: View {
     @State private var recentlyPlayed: [AlbumRecord] = []
     @State private var recentlyAdded: [AlbumRecord] = []
     @State private var downloadedAlbums: [AlbumRecord] = []
+    @State private var forYou: [SuggestedSong] = []
+    @State private var rediscover: [SuggestedSong] = []
+    @State private var learning = false
 
     var body: some View {
         ScrollView {
@@ -20,8 +24,15 @@ struct HomeView: View {
                     }
                 } else {
                     shortcuts
+                    if model.jadeServer.isConnected {
+                        if learning && forYou.isEmpty { LearningCard() }
+                        SuggestionShelf(title: String(localized: "Per te"), subtitle: String(localized: "Un mix nuovo ogni giorno"), songs: forYou, onHide: hide)
+                    }
                     AlbumShelf(title: String(localized: "Ascoltati di recente"), albums: recentlyPlayed, cardWidth: 160)
                     AlbumShelf(title: String(localized: "Aggiunti di recente"), albums: recentlyAdded, cardWidth: 130)
+                    if model.jadeServer.isConnected {
+                        SuggestionShelf(title: String(localized: "Riscopri"), subtitle: String(localized: "Brani che ami e non senti da un po'"), songs: rediscover, onHide: hide)
+                    }
                 }
                 if !model.isOffline && recentlyPlayed.isEmpty && recentlyAdded.isEmpty {
                     ContentUnavailableView("La libreria si sta caricando", systemImage: "music.note.house",
@@ -35,7 +46,11 @@ struct HomeView: View {
             SyncStatusItem()
             ToolbarItem(placement: .topBarTrailing) { DownloadsToolbarButton() }
         }
-        .refreshable { model.syncInBackground() }
+        .refreshable {
+            model.syncInBackground()
+            await loadSuggestions()
+        }
+        .task(id: model.jadeServer.isConnected && !model.isOffline) { await loadSuggestions() }
         .animation(.default, value: model.isOffline)
         .task {
             guard let database = model.database else { return }
@@ -94,6 +109,39 @@ struct HomeView: View {
         case 5..<13: String(localized: "Buongiorno")
         case 13..<18: String(localized: "Buon pomeriggio")
         default: String(localized: "Buonasera")
+        }
+    }
+
+    /// "Per te" and "Riscopri" from Jade-Server. Without it, or offline, the rows simply don't show.
+    private func loadSuggestions() async {
+        guard model.jadeServer.isConnected, !model.isOffline else { return }
+        if let list = try? await model.jadeServer.forYou() {
+            forYou = model.songs(from: list)
+            learning = list.isLearning
+        }
+        if let list = try? await model.jadeServer.rediscover() {
+            rediscover = model.songs(from: list)
+        }
+    }
+
+    /// "Non mi interessa": the song (or every song of its artist) leaves the rows at once.
+    private func hide(_ song: SuggestedSong, wholeArtist: Bool) {
+        let track = song.track
+        let artist = track.albumArtistName ?? track.artistNames ?? ""
+        if wholeArtist {
+            let sameArtist: (SuggestedSong) -> Bool = { ($0.track.albumArtistName ?? $0.track.artistNames ?? "") == artist }
+            forYou.removeAll(where: sameArtist)
+            rediscover.removeAll(where: sameArtist)
+        } else {
+            forYou.removeAll { $0.id == track.id }
+            rediscover.removeAll { $0.id == track.id }
+        }
+        Task {
+            if wholeArtist {
+                try? await model.jadeServer.hide(kind: "artist", key: artist, label: artist)
+            } else {
+                try? await model.jadeServer.hide(kind: "track", key: track.id, label: "\(track.name) · \(artist)")
+            }
         }
     }
 

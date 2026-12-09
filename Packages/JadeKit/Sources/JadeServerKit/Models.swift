@@ -6,7 +6,7 @@ public struct ServerHealth: Decodable, Sendable, Equatable {
     public let version: String
     public let jellyfin: String
     public let slskd: String
-    /// Where the server looks for copies (import folder, Soulseek…). Missing on servers before 1.1.
+    /// Where the server looks for copies (import folder and others). Missing on servers before 1.1.
     public let sources: [Source]?
 
     public struct Source: Decodable, Sendable, Equatable, Identifiable {
@@ -145,7 +145,7 @@ public struct SearchTracksResponse: Decodable, Sendable {
 /// One copy of the album found in one of the server's sources.
 public struct RequestCandidate: Decodable, Sendable, Identifiable, Hashable {
     public let id: Int
-    /// "import", "soulseek"… and its name for people. Missing on servers before 1.1.
+    /// The source id ("import"…) and its name for people. Missing on servers before 1.1.
     public let source: String?
     public let sourceName: String?
     public let username: String
@@ -256,6 +256,237 @@ struct APIErrorBody: Decodable {
     struct Detail: Decodable {
         let code: String
         let message: String
+        let album: OwnedAlbum?
     }
     let error: Detail
+}
+
+/// One play sent to Jade-Server: which song, when, for how long, and whether it was skipped.
+public struct PlayUpload: Encodable, Sendable, Equatable {
+    public let trackId: String
+    public let startedAt: Date
+    public let secondsPlayed: Double
+    public let durationSeconds: Double?
+    public let skipped: Bool
+    public let source: String
+
+    public init(trackId: String, startedAt: Date, secondsPlayed: Double, durationSeconds: Double?, skipped: Bool, source: String = "jade-ios") {
+        self.trackId = trackId; self.startedAt = startedAt; self.secondsPlayed = secondsPlayed
+        self.durationSeconds = durationSeconds; self.skipped = skipped; self.source = source
+    }
+}
+
+struct PlaysAccepted: Decodable {
+    let accepted: Int
+}
+
+// MARK: - Suggestions
+
+/// Why a song is suggested, as the server says it. `text` turns it into a short Italian sentence.
+public struct SuggestionReason: Decodable, Sendable, Hashable {
+    public let kind: String
+    public let artist: String?
+    public let tag: String?
+    public let months: Int?
+    public let relation: String?
+
+    public init(kind: String, artist: String? = nil, tag: String? = nil, months: Int? = nil, relation: String? = nil) {
+        self.kind = kind; self.artist = artist; self.tag = tag; self.months = months; self.relation = relation
+    }
+
+    /// One line under the song. Nil when there is nothing worth saying (the song a radio starts from).
+    public var text: String? {
+        switch kind {
+        case "favorite": return "Tra i tuoi brani piaciuti"
+        case "top": return artist.map { "Ascolti spesso \($0)" } ?? "Lo ascolti spesso"
+        case "similar": return artist.map { "Chi ascolta \($0) ascolta anche questo" }
+        case "related":
+            guard let artist else { return nil }
+            switch relation {
+            case "member of band", "subgroup", "is person": return "Legato a \(artist)"
+            case "collaboration": return "Ha collaborato con \(artist)"
+            default: return "Collegato a \(artist)"
+            }
+        case "tags":
+            if let artist, let tag { return "Come \(artist): \(tag)" }
+            return artist.map { "Simile a \($0)" }
+        case "genre": return tag.map { "Perché ascolti \($0)" }
+        case "rediscover":
+            guard let months else { return "Non lo ascolti da un po'" }
+            return months >= 12 ? "Non lo ascolti da più di un anno" : "Non lo ascolti da \(months) mesi"
+        case "same_artist": return nil
+        case "seed": return nil
+        default: return nil
+        }
+    }
+}
+
+public struct SuggestedTrack: Decodable, Sendable, Hashable, Identifiable {
+    public let trackId: String
+    public let name: String
+    public let artist: String
+    public let albumId: String?
+    public let because: SuggestionReason
+    public var id: String { trackId }
+}
+
+public struct SuggestionList: Decodable, Sendable, Equatable {
+    /// "ok"; "learning" when there aren't enough plays yet; "empty" when there is nothing to suggest.
+    public let status: String
+    public let tracks: [SuggestedTrack]
+
+    public var isLearning: Bool { status == "learning" }
+}
+
+/// `GET /library/health`: how much of the library is linked to MusicBrainz.
+public struct LibraryHealth: Decodable, Sendable, Equatable {
+    public struct Linked: Decodable, Sendable, Equatable {
+        public let recording: Int
+        public let artist: Int
+        public let releaseGroup: Int
+    }
+    public struct Artists: Decodable, Sendable, Equatable {
+        public let total: Int
+        public let profiled: Int
+    }
+    public struct UnlinkedAlbum: Decodable, Sendable, Equatable, Hashable {
+        public let album: String
+        public let albumArtist: String
+        public let tracks: Int
+    }
+
+    public let tracks: Int
+    public let linked: Linked
+    public let artists: Artists
+    public let unlinkedAlbums: [UnlinkedAlbum]
+    public let indexedAt: String?
+    public let indexing: Bool
+
+    /// Share of songs whose artist is linked, from 0 to 1.
+    public var linkedShare: Double { tracks == 0 ? 0 : Double(linked.artist) / Double(tracks) }
+}
+
+/// `GET /plays/summary`: the plays the server has received from the apps.
+public struct PlaysSummary: Decodable, Sendable, Equatable {
+    public let total: Int
+    public let counted: Int
+    public let skipped: Int
+    public let countedLast24h: Int
+    public let lastPlayedAt: String?
+}
+
+/// "Non mi interessa": something the person doesn't want suggested again.
+public struct HiddenSuggestion: Decodable, Sendable, Hashable, Identifiable {
+    public let kind: String
+    public let key: String
+    public let label: String
+    public var id: String { kind + ":" + key }
+}
+
+struct HiddenList: Decodable {
+    let items: [HiddenSuggestion]
+}
+
+/// An album the server found in the library, and how: "musicbrainz" (same id), "name" or "folder".
+public struct OwnedAlbum: Codable, Sendable, Equatable, Hashable {
+    public let name: String
+    public let artist: String
+    public let how: String
+    public let albumId: String?
+
+    public init(name: String, artist: String, how: String, albumId: String? = nil) {
+        self.name = name
+        self.artist = artist
+        self.how = how
+        self.albumId = albumId
+    }
+}
+
+/// `GET /library/checkup`: albums in the library more than once, Jade imports that lost songs, stuck requests.
+public struct LibraryCheckup: Decodable, Sendable, Equatable {
+    public let duplicates: [DuplicateAlbum]
+    public let damaged: [DamagedAlbum]
+    public let stuck: [StuckRequest]
+    /// False until the library index has run once with this server version (it didn't save file paths before).
+    public let pathsKnown: Bool
+    public let indexedAt: String?
+    public let indexing: Bool
+    public let trashDays: Int
+
+    public var problemCount: Int { duplicates.count + damaged.count + stuck.count }
+}
+
+public struct DuplicateAlbum: Decodable, Sendable, Equatable, Hashable, Identifiable {
+    public let artist: String
+    public let title: String
+    /// "musicbrainz" when the copies share a MusicBrainz id, "name" when only the names match.
+    public let reason: String
+    /// Best copy first: the one the server recommends keeping.
+    public let copies: [DuplicateCopy]
+
+    public var id: String { copies.map { $0.id ?? $0.albumId ?? $0.name }.joined(separator: "|") }
+}
+
+public struct DuplicateCopy: Decodable, Sendable, Equatable, Hashable {
+    public struct JadeImport: Decodable, Sendable, Equatable, Hashable {
+        public let requestId: Int
+        public let at: String?
+    }
+
+    /// The folder, relative to the music folder; nil when the server can't find it on disk.
+    public let id: String?
+    public let name: String
+    public let artist: String
+    public let albumId: String?
+    public let tracks: Int
+    public let formats: [String]
+    public let sizeBytes: Int64
+    public let recommended: Bool
+    public let addedByJade: JadeImport?
+    public let canMove: Bool
+}
+
+public struct DamagedAlbum: Decodable, Sendable, Equatable, Hashable, Identifiable {
+    /// "incomplete" (songs missing) or "missing" (the folder is gone).
+    public let kind: String
+    public let requestId: Int
+    public let artist: String
+    public let title: String
+    public let expected: Int
+    public let found: Int
+
+    public var id: Int { requestId }
+}
+
+public struct StuckRequest: Decodable, Sendable, Equatable, Hashable, Identifiable {
+    public let requestId: Int
+    public let artist: String
+    public let title: String
+    public let state: String
+    public let since: String
+
+    public var id: Int { requestId }
+}
+
+public struct MovedCopy: Decodable, Sendable, Equatable {
+    public let folder: String
+    public let batch: String
+}
+
+struct MovedCopies: Decodable {
+    let moved: [MovedCopy]
+}
+
+/// A copy moved to the server's trash from the checkup: it can go back until `daysLeft` reaches 0.
+public struct TrashItem: Decodable, Sendable, Equatable, Hashable, Identifiable {
+    public let batch: String
+    public let folder: String
+    public let movedAt: String?
+    public let daysLeft: Int
+
+    public var id: String { batch + "/" + folder }
+}
+
+struct TrashList: Decodable {
+    let items: [TrashItem]
 }

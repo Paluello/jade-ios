@@ -19,6 +19,8 @@ struct RemoteCover: View {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image {
                         image.resizable().scaledToFill()
+                    } else if AppModel.isDemo {
+                        DemoArt(id: seed)
                     } else {
                         Image(systemName: "music.note").font(.title3).foregroundStyle(.white.opacity(0.6))
                     }
@@ -103,6 +105,10 @@ struct OnlineSearchView: View {
     @State private var error: String?
     @State private var sending: Set<String> = []
     @State private var requested: Set<String> = []
+    /// Albums the server said are already in the library when asked for.
+    @State private var owned: Set<String> = []
+    /// Jade-Server can connect by itself, so the note may not have been seen in Account yet.
+    @AppStorage("jade.server.responsibleUseSeen") private var responsibleUseSeen = false
 
     var body: some View {
         List {
@@ -165,7 +171,7 @@ struct OnlineSearchView: View {
                                             .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                                     }
                                     Spacer(minLength: 8)
-                                    RequestBadge(inLibrary: album.inLibrary == true,
+                                    RequestBadge(inLibrary: album.inLibrary == true || owned.contains(album.id),
                                                  isRequested: album.isRequested || requested.contains(album.id),
                                                  isSending: sending.contains(album.id)) {
                                         Task { await request(album) }
@@ -179,6 +185,14 @@ struct OnlineSearchView: View {
         }
         .listStyle(.plain)
         .navigationTitle("Online")
+        .alert("Prima di richiedere", isPresented: Binding(
+            get: { !responsibleUseSeen && !AppModel.isDemo },
+            set: { if !$0 { responsibleUseSeen = true } }
+        )) {
+            Button("Ho capito") { responsibleUseSeen = true }
+        } message: {
+            Text(JadeServerSection.responsibleUse)
+        }
         .task { await load() }
     }
 
@@ -199,9 +213,15 @@ struct OnlineSearchView: View {
     private func request(_ album: CatalogAlbum) async {
         sending.insert(album.id)
         defer { sending.remove(album.id) }
-        if (try? await model.jadeServer.perform({ try await $0.requestAlbum(releaseGroupId: album.id, releaseId: nil) })) != nil {
+        do {
+            _ = try await model.jadeServer.perform { try await $0.requestAlbum(releaseGroupId: album.id, releaseId: nil) }
             requested.insert(album.id)
             await model.jadeServer.refreshSummary()
+        } catch JadeServerError.alreadyInLibrary {
+            // The server found it under another name: no download. "Richiedi comunque" is in the album page.
+            owned.insert(album.id)
+        } catch {
+            // As before: the badge goes back to "Richiedi" and the person can try again.
         }
     }
 }
@@ -215,6 +235,8 @@ struct OnlineAlbumView: View {
     @State private var error: String?
     @State private var isSending = false
     @State private var sentRequestId: Int?
+    @State private var owned: OwnedAlbum?
+    @State private var confirmsForce = false
 
     private var edition: Edition? {
         album?.editions.first { $0.id == editionId } ?? album?.defaultEdition
@@ -236,12 +258,20 @@ struct OnlineAlbumView: View {
                 }
 
                 Section {
-                    if album.inLibrary == true {
-                        Label("È già nella tua libreria", systemImage: "checkmark.circle.fill").foregroundStyle(.secondary)
-                    } else if let id = sentRequestId ?? album.requestId {
+                    if let id = sentRequestId ?? album.requestId {
                         NavigationLink(value: RequestRoute(id: id)) {
                             Label("Richiesto: vedi lo stato", systemImage: "clock")
                         }
+                    } else if album.inLibrary == true || owned != nil {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Label("È già nella tua libreria", systemImage: "checkmark.circle.fill")
+                            if let owned, owned.name != album.title || owned.artist != album.artist {
+                                Text("Come «\(owned.name)» di \(owned.artist)").font(.footnote)
+                            }
+                        }
+                        .foregroundStyle(.secondary)
+                        Button("Richiedi comunque…", systemImage: "plus.circle") { confirmsForce = true }
+                            .disabled(isSending || edition == nil)
                     } else {
                         Button {
                             Task { await request(album) }
@@ -289,6 +319,11 @@ struct OnlineAlbumView: View {
         }
         .navigationTitle(route.title)
         .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Ce l'hai già. Richiederlo comunque?", isPresented: $confirmsForce, titleVisibility: .visible) {
+            Button("Richiedi comunque") { if let album { Task { await request(album, force: true) } } }
+        } message: {
+            Text("Avrai due copie dello stesso album. Ha senso solo se vuoi un'altra edizione; i doppioni li trovi poi in Account › Jade-Server › Controllo libreria.")
+        }
         .task { await load() }
     }
 
@@ -300,17 +335,20 @@ struct OnlineAlbumView: View {
         }
     }
 
-    private func request(_ album: CatalogAlbumDetail) async {
+    private func request(_ album: CatalogAlbumDetail, force: Bool = false) async {
         isSending = true
         defer { isSending = false }
         do {
             let chosen = edition?.id
             let response = try await model.jadeServer.perform {
-                try await $0.requestAlbum(releaseGroupId: album.id, releaseId: chosen)
+                try await $0.requestAlbum(releaseGroupId: album.id, releaseId: chosen, force: force)
             }
             sentRequestId = response.request.id
             error = nil
             await model.jadeServer.refreshSummary()
+        } catch JadeServerError.alreadyInLibrary(let found) {
+            owned = found
+            error = nil
         } catch {
             self.error = error.jadeServerMessage
         }
@@ -328,12 +366,15 @@ struct OnlineArtistView: View {
     @State private var confirmsAll = false
     @State private var progress: (done: Int, total: Int)?
     @State private var requested: Set<String> = []
+    /// Albums the server found in the library when asked for (under another name, say).
+    @State private var owned: Set<String> = []
+    @State private var notice: String?
 
     /// Studio albums (no Live, Compilation...) not in the library and not requested yet.
     private var missingStudioAlbums: [CatalogAlbum] {
         albums.filter {
             $0.type == "Album" && ($0.secondaryTypes ?? []).isEmpty
-                && $0.inLibrary != true && !$0.isRequested && !requested.contains($0.id)
+                && $0.inLibrary != true && !owned.contains($0.id) && !$0.isRequested && !requested.contains($0.id)
         }
     }
 
@@ -348,9 +389,9 @@ struct OnlineArtistView: View {
                 VStack(spacing: 10) {
                     RemoteCover(url: photo, seed: route.id, cornerRadius: 70).frame(width: 140)
                     Text(route.name).font(.title2.bold()).multilineTextAlignment(.center)
-                    let owned = albums.filter { $0.inLibrary == true }.count
-                    if owned > 0 {
-                        Text("Ne hai già \(owned) in libreria").font(.footnote).foregroundStyle(.secondary)
+                    let ownedCount = albums.filter { $0.inLibrary == true || owned.contains($0.id) }.count
+                    if ownedCount > 0 {
+                        Text("Ne hai già \(ownedCount) in libreria").font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -375,6 +416,7 @@ struct OnlineArtistView: View {
                         }
                         .tint(Color.jade)
                     }
+                    if let notice { Text(notice).font(.footnote).foregroundStyle(.secondary) }
                     if let error { Text(error).font(.footnote).foregroundStyle(.red) }
                 } footer: {
                     if progress == nil, !missingStudioAlbums.isEmpty {
@@ -393,7 +435,7 @@ struct OnlineArtistView: View {
                                     .font(.footnote).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            if album.inLibrary == true {
+                            if album.inLibrary == true || owned.contains(album.id) {
                                 Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(Color.jade).accessibilityLabel("In libreria")
                             } else if album.isRequested || requested.contains(album.id) {
                                 Image(systemName: "clock").foregroundStyle(Color.jade).accessibilityLabel("Richiesto")
@@ -427,17 +469,24 @@ struct OnlineArtistView: View {
     private func requestAll() async {
         let list = missingStudioAlbums
         error = nil
+        notice = nil
         progress = (0, list.count)
         var failed = 0
+        var skipped = 0
         for (index, album) in list.enumerated() {
-            if (try? await model.jadeServer.perform({ try await $0.requestAlbum(releaseGroupId: album.id, releaseId: nil) })) != nil {
+            do {
+                _ = try await model.jadeServer.perform { try await $0.requestAlbum(releaseGroupId: album.id, releaseId: nil) }
                 requested.insert(album.id)
-            } else {
+            } catch JadeServerError.alreadyInLibrary {
+                skipped += 1
+                owned.insert(album.id)
+            } catch {
                 failed += 1
             }
             progress = (index + 1, list.count)
         }
         progress = nil
+        if skipped > 0 { notice = String(localized: "\(skipped) li avevi già e li ho saltati.") }
         if failed > 0 { error = String(localized: "\(failed) album non sono stati richiesti. Riprova tra poco.") }
         await model.jadeServer.refreshSummary()
     }

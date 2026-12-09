@@ -33,6 +33,7 @@ extension AlbumRequest {
         case "download_failed": String(localized: "Download non riuscito")
         case "verification_failed": String(localized: "I file non corrispondono all'album")
         case "already_exists": String(localized: "Una cartella con questo nome è già in libreria")
+        case "already_in_library": String(localized: "Ce l'hai già in libreria: non ho scaricato niente")
         case "import_failed": String(localized: "Non sono riuscito a metterlo in libreria")
         default: String(localized: "Non riuscito")
         }
@@ -265,6 +266,8 @@ struct RequestDetailView: View {
                 }
                 .tint(Color.jade)
                 Button("Non va bene…", systemImage: "xmark", role: .destructive) { asksReject = true }
+            case .failed where request.errorCode == "already_in_library":
+                Button("Scarica comunque", systemImage: "arrow.down.circle") { act { try await $0.retry(id: request.id) } }
             case .failed, .rejected, .cancelled:
                 Button("Riprova", systemImage: "arrow.clockwise") { act { try await $0.retry(id: request.id) } }
             case .queued, .searching, .downloading, .needsPick, .refreshing, .verifying:

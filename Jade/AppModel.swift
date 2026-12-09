@@ -3,12 +3,16 @@ import Network
 import Observation
 import UIKit
 import JadeCore
+import JadeServerKit
 import JellyfinKit
 
 /// App-wide state: the signed-in session, the local database and the background sync.
 /// The UI reads the library only from the database; sync failures never block it.
 @Observable @MainActor
 final class AppModel {
+    /// One model for the whole app: the screens and Siri (which can start Jade in the background) share it.
+    static let shared = AppModel()
+
     enum Phase {
         case starting
         case signedOut
@@ -56,22 +60,54 @@ final class AppModel {
 
     /// `-JadeDemo` launch argument: a sample library, no server. For screenshots.
     static let isDemo = ProcessInfo.processInfo.arguments.contains("-JadeDemo")
+    /// `-JadeDemoOffline`: the demo behaves as in airplane mode (screenshots of offline listening).
+    static let demoOffline = isDemo && ProcessInfo.processInfo.arguments.contains("-JadeDemoOffline")
 
     @ObservationIgnored private let pathMonitor = NWPathMonitor()
 
     private func watchNetwork() {
+        if Self.demoOffline {
+            hasNetwork = false
+            return
+        }
         pathMonitor.pathUpdateHandler = { [weak self] path in
             let available = path.status == .satisfied
             Task { @MainActor in
                 guard let self, self.hasNetwork != available else { return }
                 self.hasNetwork = available
-                if available { self.serverUnreachable = false; self.syncInBackground() }
+                if available { self.serverUnreachable = false; self.syncInBackground(); self.reportPlays() }
             }
         }
         pathMonitor.start(queue: DispatchQueue(label: "jade.network"))
     }
 
-    func start() async {
+    /// Extra states of the demo, picked with launch arguments, for the screenshots of the website.
+    private func prepareDemo(_ database: AppDatabase) async {
+        let args = ProcessInfo.processInfo.arguments
+        // The song playing (Vento Basso, fifth track) with or without the heart.
+        try? await database.setFavorite(trackId: "demo-t-19", args.contains("-JadeDemoLiked"))
+        // Lyrics kept on the device, so search finds a line ("treno") inside them.
+        try? await database.saveLyrics(Self.demoLyrics(around: 0), trackId: "demo-t-27")
+        // `-JadeDemoDownloads` (or offline): two albums on the phone, a third coming down.
+        if args.contains("-JadeDemoDownloads") || Self.demoOffline {
+            let done = ((try? database.tracks(ofAlbum: "demo-al-smiths")) ?? []) + ((try? database.tracks(ofAlbum: "demo-al-caparezza")) ?? [])
+            let coming = (try? database.tracks(ofAlbum: "demo-al-bigthief")) ?? []
+            try? await database.enqueueDownloads(trackIds: done.map(\.id) + (Self.demoOffline ? [] : coming.map(\.id)))
+            for track in done { try? await database.markDownloaded(trackId: track.id, fileName: "demo", bytes: 9_400_000) }
+            if !Self.demoOffline, let first = coming.first?.id { try? await database.markDownloaded(trackId: first, fileName: "demo", bytes: 9_400_000) }
+            downloads.startDemo(database: database, progress: Dictionary(uniqueKeysWithValues: coming.dropFirst().prefix(1).map { ($0.id, 0.62) }))
+        }
+    }
+
+    @ObservationIgnored private var startTask: Task<Void, Never>?
+
+    /// Starts once, whoever asks first: the window, or Siri when Jade is not open yet.
+    func ensureStarted() async {
+        if startTask == nil { startTask = Task { await start() } }
+        await startTask?.value
+    }
+
+    private func start() async {
         guard case .starting = phase else { return }
         watchNetwork()
         jadeServer.start(session: { [weak self] in self?.session })
@@ -82,9 +118,16 @@ final class AppModel {
                 session = JellyfinSession(baseURL: URL(string: "https://demo.invalid")!, serverId: "demo", userId: "demo",
                                           userName: "mattia", accessToken: "demo")
                 phase = .signedIn(database)
+                await prepareDemo(database)
                 // Something is always playing in the demo, so the mini player is not empty.
                 if let tracks = try? database.tracks(ofAlbum: "demo-al-bigthief") {
                     player.showPreview(tracks, at: 4, album: try? database.album(id: "demo-al-bigthief"))
+                    // With -jade.shuffle on|smart the queue looks as the mode leaves it (screenshots).
+                    let more = ((try? database.tracks(ofAlbum: "demo-al-smiths")) ?? []).prefix(3)
+                        + ((try? database.tracks(ofAlbum: "demo-al-jannacci")) ?? []).prefix(1)
+                    let picks = ((try? database.tracks(ofAlbum: "demo-al-brunori")) ?? []).prefix(2)
+                        + ((try? database.tracks(ofAlbum: "demo-al-caparezza")) ?? []).prefix(1)
+                    player.showDemoQueue(adding: Array(more), suggestions: Array(picks))
                 }
             } catch {
                 phase = .failed(error.localizedDescription)
@@ -97,7 +140,11 @@ final class AppModel {
                 let database = try await Self.openDatabase(for: saved)
                 phase = .signedIn(database)
                 downloads.start(database: database, session: saved)
+                // Plays left open when the app was closed mid-song: close them before anything plays.
+                try? await database.closeOpenPlays()
                 syncInBackground()
+                reportPlays()
+                Task { await jadeServer.connectIfFound() }
             } else {
                 phase = .signedOut
             }
@@ -122,6 +169,7 @@ final class AppModel {
         phase = .signedIn(database)
         downloads.start(database: database, session: newSession)
         syncInBackground()
+        Task { await jadeServer.connectIfFound() }
     }
 
     /// Signs out at once (the login screen shows right away), then cleans up: stops the sync,
@@ -178,7 +226,9 @@ final class AppModel {
             start = chosen.flatMap { id in list.firstIndex { $0.id == id } } ?? 0
         }
         guard !list.isEmpty else { return }
-        player.play(shuffled ? list.shuffled() : list, startAt: shuffled ? 0 : start)
+        // "Casuale" turns shuffle on, as on Spotify; the player then shuffles the rest.
+        if shuffled, player.shuffleMode == .off { player.setShuffle(.on) }
+        player.play(list, startAt: shuffled ? Int.random(in: list.indices) : start)
     }
 
     func isPlayable(_ track: TrackRecord) -> Bool {
@@ -200,6 +250,12 @@ final class AppModel {
         let downloads = self.downloads
         player.configure(session: session, deviceId: identity.deviceId, database: database,
                          localFile: { downloads.localURL(for: $0) })
+        player.onPlayFinished = { [weak self] in self?.reportPlays() }
+        player.onNeedSuggestions = { [weak self] in self?.refillSmartShuffle() }
+        player.onToggleLike = { [weak self] in
+            guard let self, let track = player.current else { return }
+            Task { await self.toggleFavorite(track) }
+        }
         return true
     }
 
@@ -285,6 +341,8 @@ final class AppModel {
                 // Playlists after the library, so their songs are already there.
                 try? await PlaylistSync(db: database, source: JellyfinPlaylistSource(client: client, session: session)).run()
                 indexLyricsInBackground(database: database, client: client)
+                // Siri learns the names of new albums, artists and playlists.
+                JadeShortcuts.updateAppShortcutParameters()
             } catch JellyfinError.serverUnreachable {
                 serverUnreachable = true
             } catch JellyfinError.invalidCredentials {
@@ -293,6 +351,91 @@ final class AppModel {
             } catch {
                 // `timedOut` lands here too: the server is there, just slow, so not offline.
                 // Other errors keep the local library as it is; the next launch retries.
+            }
+        }
+    }
+
+    enum RadioSeed {
+        case track(TrackRecord)
+        case album(AlbumRecord)
+        case artist(ArtistRecord)
+    }
+
+    /// Plays a radio from a song, album or artist: Jade-Server's when connected (nearby artists, your
+    /// taste), otherwise Jellyfin's Instant Mix (same genres). False when neither gives anything to play.
+    @discardableResult
+    func startRadio(_ seed: RadioSeed) async -> Bool {
+        guard let session, let database, !isOffline else { return false }
+        var tracks: [TrackRecord] = []
+        if jadeServer.isConnected {
+            let list: SuggestionList?
+            switch seed {
+            case .track(let track): list = try? await jadeServer.radio(trackId: track.id)
+            case .album(let album): list = try? await jadeServer.radio(albumId: album.id)
+            case .artist(let artist): list = try? await jadeServer.radio(artist: artist.name)
+            }
+            tracks = (try? database.tracks(ids: list?.tracks.map(\.trackId) ?? [])) ?? []
+        }
+        if tracks.count < 5 {
+            let itemId: String
+            switch seed {
+            case .track(let track): itemId = track.id
+            case .album(let album): itemId = album.id
+            case .artist(let artist): itemId = artist.id
+            }
+            let client = JellyfinClient(session: session, identity: identity, transport: transport)
+            if let page = try? await client.instantMix(userId: session.userId, itemId: itemId) {
+                var mix = (try? database.tracks(ids: page.items.map(\.id))) ?? []
+                if case .track(let track) = seed {
+                    mix.removeAll { $0.id == track.id }
+                    mix.insert(track, at: 0)
+                }
+                if mix.count > tracks.count { tracks = mix }
+            }
+        }
+        guard !tracks.isEmpty else { return false }
+        play(tracks)
+        return true
+    }
+
+    @ObservationIgnored private var smartShuffleTask: Task<Void, Never>?
+
+    /// Smart shuffle: songs close to the one playing, from your library. Jade-Server's radio when
+    /// connected, else Jellyfin's Instant Mix. One request at a time.
+    func refillSmartShuffle() {
+        guard smartShuffleTask == nil, player.shuffleMode == .smart, !isOffline,
+              let session, let database, let seed = player.current else { return }
+        let client = JellyfinClient(session: session, identity: identity, transport: transport)
+        smartShuffleTask = Task {
+            defer { smartShuffleTask = nil }
+            var ids: [String] = []
+            if jadeServer.isConnected, let list = try? await jadeServer.radio(trackId: seed.id) {
+                ids = list.tracks.map(\.trackId)
+            }
+            if ids.count < 5, let page = try? await client.instantMix(userId: session.userId, itemId: seed.id) {
+                ids += page.items.map(\.id)
+            }
+            let tracks = ((try? database.tracks(ids: ids)) ?? []).filter(isPlayable)
+            player.insertSuggestions(tracks)
+        }
+    }
+
+    @ObservationIgnored private var reportTask: Task<Void, Never>?
+    @ObservationIgnored private var reportAgain = false
+
+    /// Sends finished plays: to Jellyfin the ones that count (its play counts, seen by every app),
+    /// to Jade-Server all of them when it is connected (for suggestions). Offline they wait on the device.
+    func reportPlays() {
+        guard !Self.isDemo, !isOffline, let session, let database else { return }
+        guard reportTask == nil else { reportAgain = true; return }
+        let counts = JellyfinPlayCounts(client: JellyfinClient(session: session, identity: identity, transport: transport), userId: session.userId)
+        let history: PlayHistoryDestination? = jadeServer.isConnected ? JadeServerPlays(server: jadeServer) : nil
+        reportTask = Task {
+            await PlayReporter(db: database).flush(jellyfin: counts, server: history)
+            reportTask = nil
+            if reportAgain {
+                reportAgain = false
+                reportPlays()
             }
         }
     }
@@ -324,6 +467,29 @@ final class AppModel {
         try? folder.setResourceValues(values)
         try await database.claim(owner: "\(session.serverId)/\(session.userId)")
         return database
+    }
+}
+
+/// Plays that count go to Jellyfin one by one, with the time they happened.
+struct JellyfinPlayCounts: PlayCountDestination {
+    let client: JellyfinClient
+    let userId: String
+
+    func markPlayed(trackId: String, at date: Date) async throws {
+        try await client.markPlayed(userId: userId, itemId: trackId, at: date)
+    }
+}
+
+/// Every play goes to Jade-Server in batches.
+struct JadeServerPlays: PlayHistoryDestination {
+    let server: JadeServerModel
+
+    func send(_ plays: [PendingPlay]) async throws {
+        let uploads = plays.map {
+            PlayUpload(trackId: $0.trackId, startedAt: $0.playedAt, secondsPlayed: $0.secondsPlayed,
+                       durationSeconds: $0.durationSeconds, skipped: $0.skipped)
+        }
+        try await server.sendPlays(uploads)
     }
 }
 

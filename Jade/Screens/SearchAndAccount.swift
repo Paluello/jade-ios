@@ -4,8 +4,15 @@ import JadeCore
 /// One field, results grouped by Artists, Albums, Songs. Searches the local library, so it works offline.
 struct SearchView: View {
     @Environment(AppModel.self) private var model
-    @State private var text = ""
+    @State private var text = Self.demoQuery
     @State private var results = SearchResults()
+
+    /// `-JadeDemoSearch <text>` opens search with that text typed (screenshots).
+    private static var demoQuery: String {
+        let args = ProcessInfo.processInfo.arguments
+        guard AppModel.isDemo, let i = args.firstIndex(of: "-JadeDemoSearch"), i + 1 < args.count else { return "" }
+        return args[i + 1]
+    }
     @AppStorage("jade.recentSearches") private var recentStorage = ""
 
     private var recent: [String] { recentStorage.split(separator: "\n").map(String.init) }
@@ -204,6 +211,8 @@ struct AccountView: View {
 
             JadeServerSection()
 
+            AppIconSection()
+
             Section("Jade") {
                 LabeledContent("Versione", value: version)
             }
@@ -224,5 +233,63 @@ struct AccountView: View {
             }
         }
         .navigationTitle("Account")
+    }
+}
+
+/// Two icons: the yellow one (default) and the black one with the yellow dot, like the website title.
+private struct AppIconSection: View {
+    private struct Choice: Identifiable {
+        let id: String?   // nil = the main icon
+        let name: String
+        let preview: String
+    }
+
+    private let choices = [
+        Choice(id: nil, name: String(localized: "Giallo"), preview: "IconaGiallo"),
+        Choice(id: "AppIconPunto", name: String(localized: "Nero col punto"), preview: "IconaPunto"),
+    ]
+
+    @State private var current = UIApplication.shared.alternateIconName
+
+    var body: some View {
+        if UIApplication.shared.supportsAlternateIcons {
+            Section("Icona") {
+                HStack(spacing: 20) {
+                    ForEach(choices) { choice in
+                        Button {
+                            guard current != choice.id else { return }
+                            Task { @MainActor in
+                                do {
+                                    try await UIApplication.shared.setAlternateIconName(choice.id)
+                                    current = choice.id
+                                } catch {
+                                    current = UIApplication.shared.alternateIconName
+                                }
+                            }
+                        } label: {
+                            VStack(spacing: 8) {
+                                Image(choice.preview)
+                                    .resizable()
+                                    .frame(width: 64, height: 64)
+                                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                            .strokeBorder(current == choice.id ? Color.jade : Color.secondary.opacity(0.3),
+                                                          lineWidth: current == choice.id ? 3 : 1)
+                                    }
+                                Text(choice.name)
+                                    .font(.footnote)
+                                    .foregroundStyle(current == choice.id ? .primary : .secondary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Icona \(choice.name)")
+                        .accessibilityAddTraits(current == choice.id ? .isSelected : [])
+                    }
+                    Spacer()
+                }
+                .padding(.vertical, 6)
+            }
+        }
     }
 }

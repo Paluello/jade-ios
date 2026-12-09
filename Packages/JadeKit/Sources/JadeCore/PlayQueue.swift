@@ -50,4 +50,51 @@ public struct PlayQueue<Element: Sendable>: Sendable {
         tail.insert(contentsOf: moving, at: min(max(destination - before, 0), tail.count))
         items.replaceSubrange(base..., with: tail)
     }
+
+    /// Replaces the songs after the current one (shuffle, smart shuffle).
+    public mutating func replaceUpcoming(_ new: [Element]) {
+        guard !items.isEmpty else { items = new; index = 0; return }
+        items.replaceSubrange((index + 1)..., with: new)
+    }
+}
+
+/// The pure parts of shuffle and smart shuffle.
+public enum SmartShuffle {
+    /// Puts one suggestion after every `every` songs. Suggestions left over go at the end, so the music
+    /// goes on after the last song.
+    public static func interleave<E>(_ songs: [E], with suggestions: [E], every: Int) -> [E] {
+        let step = max(every, 1)
+        var result: [E] = []
+        var pending = suggestions[...]
+        for (offset, song) in songs.enumerated() {
+            result.append(song)
+            if (offset + 1) % step == 0, let next = pending.popFirst() { result.append(next) }
+        }
+        result.append(contentsOf: pending)
+        return result
+    }
+
+    /// Shuffle off: the songs still to play go back in their `original` order. Songs added while
+    /// shuffled (not in `original`) stay after them, in the order they have now.
+    public static func restoreOrder<E, ID: Hashable>(_ upcoming: [E], original: [E], id: (E) -> ID) -> [E] {
+        var available: [ID: Int] = [:]
+        for song in upcoming { available[id(song), default: 0] += 1 }
+        var taken: [ID: Int] = [:]
+        var result: [E] = []
+        for song in original {
+            let key = id(song)
+            if let left = available[key], left > 0 {
+                available[key] = left - 1
+                taken[key, default: 0] += 1
+                result.append(song)
+            }
+        }
+        var seen: [ID: Int] = [:]
+        for song in upcoming {
+            let key = id(song)
+            seen[key, default: 0] += 1
+            if seen[key]! > taken[key, default: 0] { result.append(song) }
+        }
+        return result
+    }
 }

@@ -23,13 +23,19 @@ final class JadeServerModel {
     var isConnected: Bool { link != nil }
 
     @ObservationIgnored private let secrets = KeychainSecretStore()
-    @ObservationIgnored private let transport = URLSessionTransport()
+    /// In the demo mode (screenshots) a pretend server answers, already connected.
+    @ObservationIgnored private let transport: any HTTPTransport = AppModel.isDemo ? DemoServerTransport() : URLSessionTransport()
     @ObservationIgnored private var jellyfinSession: @MainActor () -> JellyfinSession? = { nil }
     private static let key = "jadeserver.link"
 
     /// Reads the saved link. `session` gives the current Jellyfin session, used to connect and reconnect.
     func start(session: @escaping @MainActor () -> JellyfinSession?) {
         jellyfinSession = session
+        if AppModel.isDemo {
+            link = DemoServerTransport.link
+            Task { await refreshHealth(); await refreshSummary() }
+            return
+        }
         if let data = try? secrets.read(Self.key), let saved = try? JSONDecoder().decode(JadeServerLink.self, from: data) {
             link = saved
         }
@@ -50,6 +56,16 @@ final class JadeServerModel {
         } else {
             discovery = .notFound
         }
+    }
+
+    /// At launch and after signing in: if no link is saved (a new install, an app installed again from AltStore,
+    /// or a link lost earlier), looks for Jade-Server next to Jellyfin and connects by itself. It uses the same
+    /// Jellyfin access, so there is nothing to ask. Errors are left for Account › Jade-Server to show.
+    func connectIfFound() async {
+        guard !AppModel.isDemo, !isConnected else { return }
+        await discover()
+        guard case .found(let url) = discovery else { return }
+        try? await connect(to: url)
     }
 
     /// Connects to an address the person typed (or the one found automatically).
@@ -73,6 +89,7 @@ final class JadeServerModel {
     }
 
     func disconnect() {
+        guard !AppModel.isDemo else { return }
         try? secrets.delete(Self.key)
         link = nil
         health = nil
@@ -90,6 +107,33 @@ final class JadeServerModel {
         summary = value
     }
 
+    // MARK: - Suggestions
+
+    func forYou(limit: Int = 40) async throws -> SuggestionList { try await perform { try await $0.forYou(limit: limit) } }
+    func rediscover(limit: Int = 20) async throws -> SuggestionList { try await perform { try await $0.rediscover(limit: limit) } }
+    func radio(trackId: String? = nil, albumId: String? = nil, artist: String? = nil) async throws -> SuggestionList {
+        try await perform { try await $0.radio(trackId: trackId, albumId: albumId, artist: artist) }
+    }
+    func hide(kind: String, key: String, label: String) async throws {
+        _ = try await perform { try await $0.hide(kind: kind, key: key, label: label); return true }
+    }
+    func unhide(_ item: HiddenSuggestion) async throws {
+        _ = try await perform { try await $0.unhide(kind: item.kind, key: item.key); return true }
+    }
+    func hidden() async throws -> [HiddenSuggestion] { try await perform { try await $0.hidden() } }
+    func libraryHealth() async throws -> LibraryHealth { try await perform { try await $0.libraryHealth() } }
+    func playsSummary() async throws -> PlaysSummary { try await perform { try await $0.playsSummary() } }
+    func indexLibrary() async throws { _ = try await perform { try await $0.indexLibrary(); return true } }
+    func libraryCheckup() async throws -> LibraryCheckup { try await perform { try await $0.libraryCheckup() } }
+    func moveToTrash(folders: [String]) async throws -> [MovedCopy] { try await perform { try await $0.moveToTrash(folders: folders) } }
+    func trash() async throws -> [TrashItem] { try await perform { try await $0.trash() } }
+    func restore(_ item: TrashItem) async throws { _ = try await perform { try await $0.restore(item); return true } }
+
+    /// Sends finished plays to the server, signing in again if needed.
+    func sendPlays(_ plays: [PlayUpload]) async throws {
+        _ = try await perform { try await $0.sendPlays(plays) }
+    }
+
     /// Runs a call; if the server's access expired, signs in again with the Jellyfin session and retries once.
     func perform<T: Sendable>(_ call: (JadeServerClient) async throws -> T) async throws -> T {
         guard let client else { throw JadeServerError.unauthorized }
@@ -97,9 +141,13 @@ final class JadeServerModel {
             return try await call(client)
         } catch JadeServerError.unauthorized {
             guard let link else { throw JadeServerError.unauthorized }
+            // Only a real refusal forgets the link. Any other error (away from home, server restarting)
+            // is thrown as it is and the link stays: it was forgotten before, and the app then looked
+            // as if Jade-Server had never been connected.
             do {
                 try await connect(to: link.baseURL)
-            } catch {
+            } catch JadeServerError.unauthorized {
+                // Jade-Server really refuses this Jellyfin access: forget the link.
                 disconnect()
                 throw JadeServerError.unauthorized
             }
@@ -118,6 +166,7 @@ extension JadeServerError {
         case .notJadeServer: String(localized: "A quell'indirizzo risponde qualcosa, ma non è Jade-Server.")
         case .unauthorized: String(localized: "Jade-Server non riconosce il tuo accesso a Jellyfin. Esci e rientra in Jade, poi riprova.")
         case .api(let code, let message): Self.italian[code] ?? message
+        case .alreadyInLibrary(let album): String(localized: "Ce l'hai già in libreria: \(album.artist) – \(album.name).")
         case .decoding: String(localized: "Jade-Server ha risposto in un formato inatteso. Forse va aggiornato.")
         }
     }
@@ -131,6 +180,12 @@ extension JadeServerError {
         "invalid_state": String(localized: "Questa azione non è più possibile: la richiesta è cambiata nel frattempo."),
         "unknown_candidate": String(localized: "Questa copia non è più disponibile."),
         "busy": String(localized: "L'album si sta spostando nella libreria, riprova tra un momento."),
+        "admin_only": String(localized: "Solo un amministratore di Jellyfin può farlo."),
+        "no_seed": String(localized: "Scegli un brano, un album o un artista."),
+        "would_remove_all": String(localized: "Di ogni album deve restare almeno una copia."),
+        "not_a_duplicate": String(localized: "La libreria è cambiata: ricarica il controllo e riprova."),
+        "confirm_required": String(localized: "Serve la conferma prima di spostare file."),
+        "already_exists": String(localized: "Nella libreria c'è già una cartella con quel nome."),
     ]
 }
 

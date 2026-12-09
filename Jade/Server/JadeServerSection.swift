@@ -30,7 +30,7 @@ struct JadeServerSection: View {
             }
         }
         .alert("Prima di richiedere", isPresented: Binding(
-            get: { server.isConnected && !responsibleUseSeen },
+            get: { server.isConnected && !responsibleUseSeen && !AppModel.isDemo },
             set: { if !$0 { responsibleUseSeen = true } }
         )) {
             Button("Ho capito") { responsibleUseSeen = true }
@@ -63,6 +63,18 @@ struct JadeServerSection: View {
         } else {
             statusRow(String(localized: "Server"), ok: false)
         }
+        NavigationLink {
+            SuggestionSettingsView()
+        } label: {
+            Label("Suggerimenti", systemImage: "sparkles")
+        }
+        if link.user.isAdmin {
+            NavigationLink {
+                LibraryCheckupView()
+            } label: {
+                Label("Controllo libreria", systemImage: "stethoscope")
+            }
+        }
         Button("Scollega", role: .destructive) { confirmsDisconnect = true }
     }
 
@@ -90,7 +102,8 @@ struct JadeServerSection: View {
             VStack(alignment: .leading, spacing: 4) {
                 Label("Jade-Server trovato", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(Color.green)
-                Text(url.host() ?? url.absoluteString).font(.footnote).foregroundStyle(.secondary)
+                Text("\(url.host() ?? url.absoluteString) · non ancora collegato: tocca Collega")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             Button {
                 Task { await connect { try await server.connect(to: url) } }

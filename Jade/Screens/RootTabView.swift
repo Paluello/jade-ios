@@ -14,9 +14,23 @@ struct RootTabView: View {
     @State private var libraryPath = NavigationPath()
     @State private var searchPath = NavigationPath()
     @State private var showsPlayer = ProcessInfo.processInfo.arguments.contains("-JadeDemoPlayer")
+    @State private var showsDemoCheckup = false
+
+    /// `-JadeDemoRoute online|requests|request|checkup|downloads|liked` opens a Jade-Server page (screenshots, demo server).
+    private static var demoRoute: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-JadeDemoRoute"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
 
     /// `-JadeDemoTab library|search|account` picks the first tab (screenshots).
     private static var initialTab: AppTab {
+        switch demoRoute {
+        case "online": return .search
+        case "requests", "request", "downloads", "liked": return .library
+        case "checkup": return .account
+        default: break
+        }
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-JadeDemoTab"), i + 1 < args.count else { return .home }
         switch args[i + 1] {
@@ -48,7 +62,10 @@ struct RootTabView: View {
                 NavigationStack(path: $libraryPath) { LibraryHomeView().libraryDestinations() }
             }
             Tab("Account", systemImage: "person.crop.circle", value: AppTab.account) {
-                NavigationStack { AccountView() }
+                NavigationStack {
+                    AccountView()
+                        .navigationDestination(isPresented: $showsDemoCheckup) { LibraryCheckupView() }
+                }
             }
             Tab(value: AppTab.search, role: .search) {
                 NavigationStack(path: $searchPath) { SearchView().libraryDestinations() }
@@ -63,6 +80,7 @@ struct RootTabView: View {
             PlayerView()
                 .presentationDragIndicator(.visible)
         }
+        .task { openDemoRoute() }
         .onChange(of: model.pendingRoute) { _, route in
             guard let route else { return }
             model.pendingRoute = nil
@@ -77,6 +95,21 @@ struct RootTabView: View {
         switch route {
         case .album(let album): append(album)
         case .artist(let artist): append(artist)
+        }
+    }
+
+    private func openDemoRoute() {
+        guard AppModel.isDemo, let route = Self.demoRoute else { return }
+        switch route {
+        case "online": searchPath.append(OnlineSearchRoute(query: "Vento Basso"))
+        case "requests": libraryPath.append(LibraryRoute.requests)
+        case "request":
+            libraryPath.append(LibraryRoute.requests)
+            libraryPath.append(RequestRoute(id: 41))
+        case "checkup": showsDemoCheckup = true
+        case "downloads": libraryPath.append(LibraryRoute.downloads)
+        case "liked": libraryPath.append(LibraryRoute.liked)
+        default: break
         }
     }
 

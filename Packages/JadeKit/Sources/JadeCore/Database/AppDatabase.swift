@@ -147,6 +147,22 @@ public final class AppDatabase: Sendable {
             }
             try db.execute(sql: "UPDATE syncState SET lastFullSync = NULL")
         }
+        // Each play keeps how long it lasted, whether it was skipped, and whether it already reached Jellyfin
+        // and Jade-Server. A row is written when the song starts (`endedAt` nil) and closed when it stops.
+        migrator.registerMigration("v8-play-details") { db in
+            try db.alter(table: "play") { t in
+                t.add(column: "secondsPlayed", .double).notNull().defaults(to: 0)
+                t.add(column: "durationSeconds", .double)
+                t.add(column: "endedAt", .datetime)
+                t.add(column: "skipped", .boolean).notNull().defaults(to: false)
+                t.add(column: "counted", .boolean).notNull().defaults(to: false)
+                t.add(column: "sentToJellyfin", .boolean).notNull().defaults(to: false)
+                t.add(column: "sentToServer", .boolean).notNull().defaults(to: false)
+            }
+            // Older rows only say that a song started. They still count, and go to Jellyfin like new ones;
+            // Jade-Server gets only plays with a real length.
+            try db.execute(sql: "UPDATE play SET endedAt = playedAt, counted = 1, sentToServer = 1")
+        }
         return migrator
     }
 

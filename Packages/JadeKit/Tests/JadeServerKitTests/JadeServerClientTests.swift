@@ -158,9 +158,122 @@ final class JadeServerClientTests: XCTestCase {
         XCTAssertEqual(search?.queryItems?.first { $0.name == "q" }?.value, "sigur rós")
     }
 
+    func testSendPlaysPostsAnArray() async throws {
+        let transport = ScriptedTransport { _ in (200, #"{"accepted":2}"#) }
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, token: "t", transport: transport)
+        let accepted = try await client.sendPlays([
+            PlayUpload(trackId: "t1", startedAt: Date(timeIntervalSince1970: 0), secondsPlayed: 200, durationSeconds: 210, skipped: false),
+            PlayUpload(trackId: "t2", startedAt: Date(timeIntervalSince1970: 60), secondsPlayed: 4, durationSeconds: nil, skipped: true),
+        ])
+        XCTAssertEqual(accepted, 2)
+        let request = try XCTUnwrap(transport.requests.first)
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertEqual(request.url?.path, "/api/v1/plays")
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [[String: Any]])
+        XCTAssertEqual(body.count, 2)
+        XCTAssertEqual(body[0]["trackId"] as? String, "t1")
+        XCTAssertEqual(body[0]["startedAt"] as? String, "1970-01-01T00:00:00Z")
+        XCTAssertEqual(body[0]["source"] as? String, "jade-ios")
+        XCTAssertEqual(body[1]["skipped"] as? Bool, true)
+    }
+
+    func testSuggestionsDecodeAndRadioQuery() async throws {
+        let body = #"{"status":"ok","generatedAt":"2026-11-29T10:00:00Z","tracks":[{"trackId":"t1","name":"Cuccurucucù","artist":"Franco Battiato","albumId":"al1","because":{"kind":"similar","artist":"Alice"}},{"trackId":"t2","name":"X","artist":"Y","albumId":null,"because":{"kind":"seed"}}]}"#
+        let transport = ScriptedTransport { _ in (200, body) }
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, token: "t", transport: transport)
+        let list = try await client.radio(artist: "Franco Battiato", limit: 20)
+        XCTAssertEqual(list.tracks.map(\.trackId), ["t1", "t2"])
+        XCTAssertFalse(list.isLearning)
+        XCTAssertEqual(list.tracks[0].because.text, "Chi ascolta Alice ascolta anche questo")
+        XCTAssertNil(list.tracks[1].because.text)
+        let url = try XCTUnwrap(transport.requests.first?.url)
+        XCTAssertEqual(url.path, "/api/v1/suggestions/radio")
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        XCTAssertEqual(query.first { $0.name == "artist" }?.value, "Franco Battiato")
+        XCTAssertEqual(query.first { $0.name == "limit" }?.value, "20")
+        XCTAssertNil(query.first { $0.name == "trackId" })
+    }
+
+    func testReasonTexts() {
+        XCTAssertEqual(SuggestionReason(kind: "favorite").text, "Tra i tuoi brani piaciuti")
+        XCTAssertEqual(SuggestionReason(kind: "top", artist: "Battiato").text, "Ascolti spesso Battiato")
+        XCTAssertEqual(SuggestionReason(kind: "related", artist: "Battiato", relation: "collaboration").text, "Ha collaborato con Battiato")
+        XCTAssertEqual(SuggestionReason(kind: "tags", artist: "Battiato", tag: "art pop").text, "Come Battiato: art pop")
+        XCTAssertEqual(SuggestionReason(kind: "genre", tag: "Jazz").text, "Perché ascolti Jazz")
+        XCTAssertEqual(SuggestionReason(kind: "rediscover", months: 6).text, "Non lo ascolti da 6 mesi")
+        XCTAssertEqual(SuggestionReason(kind: "rediscover", months: 14).text, "Non lo ascolti da più di un anno")
+        XCTAssertNil(SuggestionReason(kind: "something-new").text, "unknown reasons from newer servers stay silent")
+    }
+
+    func testHideSendsKindAndKey() async throws {
+        let transport = ScriptedTransport { request in
+            request.httpMethod == "DELETE" ? (200, #"{"hidden":false}"#) : (200, #"{"hidden":true}"#)
+        }
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, token: "t", transport: transport)
+        try await client.hide(kind: "artist", key: "La Band", label: "La Band")
+        try await client.unhide(kind: "artist", key: "La Band")
+        let body = try JSONSerialization.jsonObject(with: transport.requests[0].httpBody ?? Data()) as? [String: Any]
+        XCTAssertEqual(body?["kind"] as? String, "artist")
+        XCTAssertEqual(body?["key"] as? String, "La Band")
+        XCTAssertEqual(transport.requests[1].httpMethod, "DELETE")
+        XCTAssertEqual(transport.requests[1].url?.path, "/api/v1/suggestions/hidden")
+    }
+
+    func testLibraryHealthShare() throws {
+        let json = #"{"tracks":200,"linked":{"recording":150,"artist":160,"releaseGroup":140},"artists":{"total":40,"profiled":38},"unlinkedAlbums":[{"album":"Vecchio","albumArtist":"Ignoto","tracks":12}],"indexedAt":"2026-11-29T10:00:00Z","indexing":false}"#
+        let health = try JSONDecoder().decode(LibraryHealth.self, from: Data(json.utf8))
+        XCTAssertEqual(health.linkedShare, 0.8, accuracy: 0.001)
+        XCTAssertEqual(health.unlinkedAlbums.first?.tracks, 12)
+    }
+
     func testEditionSummary() throws {
         let json = #"{"id":"e","title":"R","date":"2024-08-23","country":"GB","status":"Official","disambiguation":null,"formats":["CD"],"trackCount":11,"tracks":[]}"#
         let edition = try JSONDecoder().decode(Edition.self, from: Data(json.utf8))
         XCTAssertEqual(edition.summary, "2024 · GB · CD · 11 brani")
+    }
+
+    func testAlreadyInLibraryCarriesTheAlbumAndForceIsSent() async throws {
+        let transport = ScriptedTransport { request in
+            let body = (try? JSONSerialization.jsonObject(with: request.httpBody ?? Data())) as? [String: Any]
+            if body?["force"] as? Bool == true { return (200, #"{"created":true,"request":"# + requestJSON + "}") }
+            return (409, #"{"error":{"code":"already_in_library","message":"x","album":{"name":"Romance","artist":"Fontaines D.C.","how":"name","albumId":"a1"}}}"#)
+        }
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, token: "t", transport: transport)
+        do {
+            _ = try await client.requestAlbum(releaseGroupId: "rg", releaseId: nil)
+            XCTFail("expected already in library")
+        } catch {
+            XCTAssertEqual(error as? JadeServerError,
+                           .alreadyInLibrary(OwnedAlbum(name: "Romance", artist: "Fontaines D.C.", how: "name", albumId: "a1")))
+        }
+        let response = try await client.requestAlbum(releaseGroupId: "rg", releaseId: nil, force: true)
+        XCTAssertEqual(response.request.id, 7)
+    }
+
+    func testCheckupDecodesAndMoveSendsConfirmation() async throws {
+        let checkup = """
+        {"duplicates":[{"artist":"Sigur Rós","title":"Takk","reason":"name","copies":[
+          {"id":"Sigur Rós/Takk (2005)","name":"Takk","artist":"Sigur Rós","albumId":"a1","tracks":11,"formats":["flac"],
+           "sizeBytes":400000000,"recommended":true,"addedByJade":null,"canMove":true},
+          {"id":"Sigur Ros/Takk...","name":"Takk...","artist":"Sigur Ros","albumId":"a2","tracks":11,"formats":["mp3"],
+           "sizeBytes":90000000,"recommended":false,"addedByJade":{"requestId":4,"at":"2026-12-01T10:00:00Z"},"canMove":true}]}],
+         "damaged":[{"kind":"incomplete","requestId":5,"artist":"X","title":"Y","expected":10,"found":7}],
+         "stuck":[],"pathsKnown":true,"indexedAt":null,"indexing":false,"trashDays":30}
+        """
+        let transport = ScriptedTransport { request in
+            if request.url?.path.hasSuffix("move-to-trash") == true {
+                return (200, #"{"moved":[{"folder":"Sigur Ros/Takk...","batch":"checkup-1","movedAt":"x"}]}"#)
+            }
+            return (200, checkup)
+        }
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, token: "t", transport: transport)
+        let report = try await client.libraryCheckup()
+        XCTAssertEqual(report.problemCount, 2)
+        XCTAssertEqual(report.duplicates[0].copies[1].addedByJade?.requestId, 4)
+        let moved = try await client.moveToTrash(folders: ["Sigur Ros/Takk..."])
+        XCTAssertEqual(moved.first?.batch, "checkup-1")
+        let body = try JSONSerialization.jsonObject(with: transport.requests[1].httpBody ?? Data()) as? [String: Any]
+        XCTAssertEqual(body?["confirm"] as? Bool, true)
+        XCTAssertEqual(body?["folders"] as? [String], ["Sigur Ros/Takk..."])
     }
 }
