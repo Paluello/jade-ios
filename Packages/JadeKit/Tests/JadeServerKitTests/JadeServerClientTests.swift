@@ -119,6 +119,40 @@ final class JadeServerClientTests: XCTestCase {
         XCTAssertNotNil(list.first?.finishedDate)
     }
 
+    func testWaitingRequestWithCopiesAndStoryDecodes() async throws {
+        let json = """
+        {"id":8,"user":{"id":"u1","name":"Mattia"},"state":"downloading","releaseGroupId":"rg","releaseId":"r",
+         "artist":"Caparezza","title":"Prisoner 709","year":2017,"trackCount":16,"attempts":2,
+         "wait":{"kind":"remote_queue","username":"rossi","place":37,"service":null,
+                 "since":"2026-12-09T10:00:00Z","giveUpAt":"2026-12-09T10:30:00Z"},
+         "copies":[{"id":4,"username":"bob","folder":"Prisoner 709","path":"x","format":"flac","trackCount":16,
+                    "sizeBytes":1,"score":80,"autoOk":true,"status":"failed","detail":{},"problem":"peer_rejected",
+                    "problemDetail":"File not shared.","freeSlot":true,"queueLength":0}],
+         "events":[{"at":"2026-12-09T10:00:00Z","kind":"waiting_queue","data":{"username":"rossi","place":37}},
+                   {"at":"2026-12-09T09:59:00Z","kind":"copy_chosen","data":{"username":"rossi","byYou":true}}]}
+        """
+        let transport = ScriptedTransport { _ in (200, json) }
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, token: "srv", transport: transport)
+        let request = try await client.request(id: 8)
+        XCTAssertEqual(request.wait?.isRemoteQueue, true)
+        XCTAssertEqual(request.wait?.place, 37)
+        XCTAssertNotNil(request.wait?.giveUpDate)
+        XCTAssertEqual(request.copies?.first?.problem, "peer_rejected")
+        XCTAssertEqual(request.copies?.first?.freeSlot, true)
+        XCTAssertEqual(request.events?.first?.data["place"], "37")
+        XCTAssertEqual(request.events?.last?.data["byYou"], "true")
+        XCTAssertEqual(request.attempts, 2)
+    }
+
+    func testStatusSaysWhatIsDown() async throws {
+        let json = #"{"soulseek":{"enabled":true,"reachable":true,"loggedIn":false},"jellyfin":{"reachable":true},"disk":{"freeBytes":900000000000}}"#
+        let transport = ScriptedTransport { _ in (200, json) }
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, token: "srv", transport: transport)
+        let status = try await client.status()
+        XCTAssertEqual(transport.requests[0].url?.path, "/api/v1/status")
+        XCTAssertEqual(status.problem, "Soulseek non è collegato. Le richieste aspettano che torni.")
+    }
+
     func testExpiredTokenIsUnauthorized() async {
         let transport = ScriptedTransport { _ in (401, #"{"error":{"code":"invalid_token","message":"expired"}}"#) }
         let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, token: "old", transport: transport)
