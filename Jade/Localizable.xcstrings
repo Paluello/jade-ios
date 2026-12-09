@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "it",
   "strings": {
+    " (%@ in coda)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (%@ queued)"
+          }
+        }
+      }
+    },
+    " (ha un posto libero)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (has a free slot)"
+          }
+        }
+      }
+    },
     " Motivo: %@.": {
       "localizations": {
         "en": {
@@ -11,12 +31,102 @@
         }
       }
     },
+    " Se non parte entro le %@ provo un'altra copia.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " If it hasn't started by %@ I'll try another copy."
+          }
+        }
+      }
+    },
     "%@ di %@ brani arrivati.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ of %@ songs arrived."
+          }
+        }
+      }
+    },
+    "%@ e nessuna è arrivata. Scegline un'altra qui sotto o cerca di nuovo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ and none arrived. Pick another one below or search again."
+          }
+        }
+      }
+    },
+    "%@ ha iniziato a mandarlo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ started sending it"
+          }
+        }
+      }
+    },
+    "%@ ha rifiutato%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ declined%@"
+          }
+        }
+      }
+    },
+    "%@ mi ha messo in coda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ queued me"
+          }
+        }
+      }
+    },
+    "%@ mi ha messo in coda, al %@° posto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ queued me, at #%@"
+          }
+        }
+      }
+    },
+    "%@ non ha accettato la richiesta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ didn't accept the request"
+          }
+        }
+      }
+    },
+    "%@ non l'ha mandato in tempo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ didn't send it in time"
+          }
+        }
+      }
+    },
+    "%@ ti ha messo in coda%@.%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ put you in their queue%@.%@"
           }
         }
       }
@@ -77,6 +187,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · not connected yet: tap Connect"
+          }
+        }
+      }
+    },
+    "%@ è offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is offline"
+          }
+        }
+      }
+    },
+    "%@. La richiesta aspetta senza perdere tempo e riparte da sola.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. The request waits and starts again by itself."
           }
         }
       }
@@ -181,6 +311,16 @@
         }
       }
     },
+    "%lld in coda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld queued"
+          }
+        }
+      }
+    },
     "%lld in download": {
       "localizations": {
         "en": {
@@ -227,6 +367,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld of %lld"
+          }
+        }
+      }
+    },
+    ", al %lld° posto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", at #%lld"
+          }
+        }
+      }
+    },
+    ", sicura": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", safe"
           }
         }
       }
@@ -711,6 +871,16 @@
         }
       }
     },
+    "Aspetto Soulseek": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for Soulseek"
+          }
+        }
+      }
+    },
     "Aspetto che chi lo condivide inizi a mandarlo.": {
       "localizations": {
         "en": {
@@ -867,6 +1037,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Good morning"
+          }
+        }
+      }
+    },
+    "Cambia copia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change Copy"
           }
         }
       }
@@ -1031,12 +1211,32 @@
         }
       }
     },
+    "Cerco di nuovo con meno parole:%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searching again with fewer words:%@"
+          }
+        }
+      }
+    },
     "Cerco una copia": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Looking for a copy"
+          }
+        }
+      }
+    },
+    "Cerco%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searching%@"
           }
         }
       }
@@ -1057,6 +1257,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jade-Server Trash"
+          }
+        }
+      }
+    },
+    "Chi lo condivide ha rifiutato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sharer declined"
+          }
+        }
+      }
+    },
+    "Chi lo condivide non l'ha mai mandato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sharer never sent it"
+          }
+        }
+      }
+    },
+    "Chi lo condivide è offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sharer is offline"
+          }
+        }
+      }
+    },
+    "Chiedo l'album a %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking %@ for the album"
           }
         }
       }
@@ -1241,12 +1481,32 @@
         }
       }
     },
+    "Copie trovate · %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies found · %lld"
+          }
+        }
+      }
+    },
     "Cosa non va?": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "What's wrong?"
+          }
+        }
+      }
+    },
+    "Cosa è successo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Happened"
           }
         }
       }
@@ -1541,6 +1801,26 @@
         }
       }
     },
+    "Hai scelto la copia di %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You chose %@'s copy"
+          }
+        }
+      }
+    },
+    "Hai scelto la copia nella cartella di importazione": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You chose the copy in the import folder"
+          }
+        }
+      }
+    },
     "Hanno lo stesso ID MusicBrainz: sono di sicuro lo stesso album.": {
       "localizations": {
         "en": {
@@ -1561,12 +1841,52 @@
         }
       }
     },
+    "Ho bisogno di te": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I need you"
+          }
+        }
+      }
+    },
     "Ho capito": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Got It"
+          }
+        }
+      }
+    },
+    "Ho cercato anche con meno parole. Puoi riprovare più tardi: chi condivide non è sempre collegato.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I also searched with fewer words. You can try again later: sharers aren't always online."
+          }
+        }
+      }
+    },
+    "Ho provato %lld copie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tried %lld copies"
+          }
+        }
+      }
+    },
+    "Ho provato tutte le copie buone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tried every good copy"
           }
         }
       }
@@ -1597,6 +1917,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Downloaded songs play without a connection. Jade downloads the original file, in the server's quality."
+          }
+        }
+      }
+    },
+    "I file di %@ non corrispondono all'album": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s files don't match the album"
           }
         }
       }
@@ -1667,6 +1997,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "The trash is empty."
+          }
+        }
+      }
+    },
+    "Il download da %@ si è fermato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The download from %@ stalled"
+          }
+        }
+      }
+    },
+    "Il download si è fermato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The download stalled"
           }
         }
       }
@@ -1751,12 +2101,42 @@
         }
       }
     },
+    "In attesa di Soulseek": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for Soulseek"
+          }
+        }
+      }
+    },
     "In coda": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Queue"
+          }
+        }
+      }
+    },
+    "In coda da %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queued by %@"
+          }
+        }
+      }
+    },
+    "In coda da %@ · %lld° posto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queued by %@ · #%lld"
           }
         }
       }
@@ -1991,6 +2371,16 @@
         }
       }
     },
+    "Jellyfin non risponde: gli album arrivati non si vedono ancora.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin isn't responding: new albums won't show up yet."
+          }
+        }
+      }
+    },
     "L'album si sta spostando nella libreria, riprova tra un momento.": {
       "localizations": {
         "en": {
@@ -2027,6 +2417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The address isn't valid."
+          }
+        }
+      }
+    },
+    "La copia di %@ non è andata": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s copy didn't work"
           }
         }
       }
@@ -2071,6 +2471,16 @@
         }
       }
     },
+    "La ricerca si è persa: ricomincio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The search got lost: starting over"
+          }
+        }
+      }
+    },
     "La tua musica di Jellyfin, anche offline.": {
       "localizations": {
         "en": {
@@ -2087,6 +2497,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Forget It"
+          }
+        }
+      }
+    },
+    "Le copie sicure non sono andate. Scegline un'altra qui sotto o cerca di nuovo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The safe copies didn't work. Pick another one below or search again."
           }
         }
       }
@@ -2171,6 +2591,16 @@
         }
       }
     },
+    "Meglio una con tutti i brani e un posto libero. Puoi riprovare anche una copia non riuscita.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best to pick one with every song and a free slot. You can also retry a copy that failed."
+          }
+        }
+      }
+    },
     "Messo in libreria": {
       "localizations": {
         "en": {
@@ -2207,6 +2637,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "MusicBrainz isn't answering right now. Try again in a moment."
+          }
+        }
+      }
+    },
+    "Nascondi le copie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Copies"
           }
         }
       }
@@ -2387,6 +2827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No Requests"
+          }
+        }
+      }
+    },
+    "Nessuno l'ha mandato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nobody sent it"
           }
         }
       }
@@ -2951,6 +3401,16 @@
         }
       }
     },
+    "Richiedo a %@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking %@ again for %@"
+          }
+        }
+      }
+    },
     "Richiesta": {
       "localizations": {
         "en": {
@@ -3017,6 +3477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Requested: see status"
+          }
+        }
+      }
+    },
+    "Ricomincio da capo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting over"
           }
         }
       }
@@ -3261,6 +3731,16 @@
         }
       }
     },
+    "Scartato: cerco un'altra copia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejected: looking for another copy"
+          }
+        }
+      }
+    },
     "Scegli": {
       "localizations": {
         "en": {
@@ -3287,6 +3767,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose a song, an album or an artist."
+          }
+        }
+      }
+    },
+    "Scelgo la copia di %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choosing %@'s copy"
           }
         }
       }
@@ -3361,6 +3851,16 @@
         }
       }
     },
+    "Serve te": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs You"
+          }
+        }
+      }
+    },
     "Server": {
       "localizations": {
         "en": {
@@ -3417,6 +3917,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sources"
+          }
+        }
+      }
+    },
+    "Soulseek non è collegato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soulseek isn't connected"
+          }
+        }
+      }
+    },
+    "Soulseek non è collegato. Le richieste aspettano che torni.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soulseek isn't connected. Requests wait until it's back."
+          }
+        }
+      }
+    },
+    "Soulseek si è scollegato: aspetto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soulseek disconnected: waiting"
+          }
+        }
+      }
+    },
+    "Soulseek è tornato, riprendo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soulseek is back, resuming"
           }
         }
       }
@@ -3517,6 +4057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "On This Device"
+          }
+        }
+      }
+    },
+    "Sul server restano meno di 2 GB liberi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less than 2 GB is left free on the server."
           }
         }
       }
@@ -3631,6 +4181,16 @@
         }
       }
     },
+    "Tocca una copia per lasciare quella in corso e passare a questa.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a copy to drop the current one and switch to it."
+          }
+        }
+      }
+    },
     "Togli": {
       "localizations": {
         "en": {
@@ -3661,6 +4221,26 @@
         }
       }
     },
+    "Trovata 1 copia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found 1 copy"
+          }
+        }
+      }
+    },
+    "Trovate %lld copie, %lld sicure": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found %lld copies, %lld safe"
+          }
+        }
+      }
+    },
     "Tutta la tua libreria, sempre in ordine": {
       "localizations": {
         "en": {
@@ -3677,6 +4257,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "All"
+          }
+        }
+      }
+    },
+    "Tutti i brani sono arrivati": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All songs arrived"
           }
         }
       }
@@ -3731,6 +4321,16 @@
         }
       }
     },
+    "Uso la copia nella cartella di importazione": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Using the copy in the import folder"
+          }
+        }
+      }
+    },
     "Va bene, tienilo": {
       "localizations": {
         "en": {
@@ -3781,6 +4381,26 @@
         }
       }
     },
+    "cambiata da te": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "changed by you"
+          }
+        }
+      }
+    },
+    "chi lo condivide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the sharer"
+          }
+        }
+      }
+    },
     "es. 192.168.1.5:8096": {
       "localizations": {
         "en": {
@@ -3791,12 +4411,212 @@
         }
       }
     },
+    "file sbagliati": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wrong files"
+          }
+        }
+      }
+    },
+    "ha rifiutato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "declined"
+          }
+        }
+      }
+    },
+    "in uso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in use"
+          }
+        }
+      }
+    },
+    "non ha accettato la richiesta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't accept the request"
+          }
+        }
+      }
+    },
+    "non l'ha mai mandata": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "never sent it"
+          }
+        }
+      }
+    },
+    "non riuscita": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "failed"
+          }
+        }
+      }
+    },
+    "offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "offline"
+          }
+        }
+      }
+    },
+    "persa da slskd": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lost by slskd"
+          }
+        }
+      }
+    },
+    "posto libero": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free slot"
+          }
+        }
+      }
+    },
+    "provata": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tried"
+          }
+        }
+      }
+    },
     "request.queued": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Queued"
+          }
+        }
+      }
+    },
+    "scartata da te": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rejected by you"
+          }
+        }
+      }
+    },
+    "si è fermata": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stalled"
+          }
+        }
+      }
+    },
+    "slskd aveva perso il download: lo richiedo a %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slskd had lost the download: asking %@ again"
+          }
+        }
+      }
+    },
+    "slskd ha perso di nuovo il download da %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slskd lost the download from %@ again"
+          }
+        }
+      }
+    },
+    "slskd ha perso il download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slskd lost the download"
+          }
+        }
+      }
+    },
+    "slskd non risponde": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slskd isn't responding"
+          }
+        }
+      }
+    },
+    "slskd non risponde. Le richieste aspettano che torni.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slskd isn't responding. Requests wait until it's back."
+          }
+        }
+      }
+    },
+    "slskd non risponde: aspetto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slskd isn't responding: waiting"
+          }
+        }
+      }
+    },
+    "stesso utente di una copia non riuscita": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "same user as a failed copy"
+          }
+        }
+      }
+    },
+    "un brano": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a song"
           }
         }
       }

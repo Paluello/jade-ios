@@ -30,7 +30,15 @@ final class DemoServerTransportTests: XCTestCase {
         let request = try await client.request(id: 41)
         XCTAssertEqual(request.source?.sourceName, "Cartella di importazione")
         let summary = try await client.summary()
-        XCTAssertEqual(summary.needsYou, 1)
+        XCTAssertEqual(summary.needsYou, 2)  // one to check, one that needs you
+        let waiting = try await client.request(id: 42)
+        XCTAssertEqual(waiting.wait?.isRemoteQueue, true)
+        XCTAssertEqual(waiting.copies?.count, 3)
+        XCTAssertFalse(waiting.events?.isEmpty ?? true)
+        let needsYou = try await client.request(id: 44)
+        XCTAssertEqual(needsYou.errorCode, "copies_exhausted")
+        let status = try await client.status()
+        XCTAssertNil(status.problem)
 
         let forYou = try await client.forYou()
         XCTAssertTrue(forYou.tracks.allSatisfy { $0.because.text != nil })
