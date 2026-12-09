@@ -221,6 +221,11 @@ public struct JadeServerClient: Sendable {
         try await get("requests/\(id)")
     }
 
+    /// Whether Soulseek, Jellyfin and the disk work. Older servers (before 1.3) answer 404.
+    public func status() async throws -> ServerStatus {
+        try await get("status")
+    }
+
     public func summary() async throws -> RequestSummary {
         try await get("requests/summary")
     }

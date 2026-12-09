@@ -156,11 +156,92 @@ public struct RequestCandidate: Decodable, Sendable, Identifiable, Hashable {
     public let score: Double
     public let autoOk: Bool
     public let status: String
+    /// Why the server dropped this copy (Jade-Server 1.3+): peer_offline, peer_rejected, peer_queue_too_long, ...
+    public let problem: String?
+    public let problemDetail: String?
+    public let freeSlot: Bool?
+    public let queueLength: Int?
 
     /// Where the copy comes from, in one short line.
     public var origin: String {
         let name = sourceName ?? "Server"
         return username.isEmpty ? name : "\(name) · \(username)"
+    }
+}
+
+/// What a request waits for (Jade-Server 1.3+): another user's queue, or a service that is down.
+public struct RequestWait: Decodable, Sendable, Hashable {
+    public let kind: String
+    public let username: String?
+    public let place: Int?
+    public let service: String?
+    public let since: String?
+    public let giveUpAt: String?
+
+    public var isRemoteQueue: Bool { kind == "remote_queue" }
+    public var isService: Bool { kind == "service" }
+    public var giveUpDate: Date? { giveUpAt.flatMap(AlbumRequest.parseDate) }
+}
+
+/// One line of a request's story. `data` holds plain values (names, numbers, codes) as text.
+public struct RequestEvent: Decodable, Sendable, Hashable {
+    public let at: String?
+    public let kind: String
+    public let data: [String: String]
+
+    public var date: Date? { at.flatMap(AlbumRequest.parseDate) }
+
+    enum CodingKeys: String, CodingKey { case at, kind, data }
+
+    struct AnyValue: Decodable {
+        let text: String?
+        init(from decoder: Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            if let value = try? container.decode(String.self) { text = value }
+            else if let value = try? container.decode(Int.self) { text = String(value) }
+            else if let value = try? container.decode(Double.self) { text = String(value) }
+            else if let value = try? container.decode(Bool.self) { text = value ? "true" : "false" }
+            else { text = nil }
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        at = try container.decodeIfPresent(String.self, forKey: .at)
+        kind = try container.decode(String.self, forKey: .kind)
+        let raw = try container.decodeIfPresent([String: AnyValue].self, forKey: .data) ?? [:]
+        data = raw.compactMapValues(\.text)
+    }
+
+    public init(at: String?, kind: String, data: [String: String]) {
+        self.at = at; self.kind = kind; self.data = data
+    }
+}
+
+/// Whether Soulseek, Jellyfin and the disk work right now (`GET /status`, Jade-Server 1.3+).
+public struct ServerStatus: Decodable, Sendable, Equatable {
+    public struct Soulseek: Decodable, Sendable, Equatable {
+        public let enabled: Bool
+        public let reachable: Bool
+        public let loggedIn: Bool
+    }
+    public struct Jellyfin: Decodable, Sendable, Equatable {
+        public let reachable: Bool
+    }
+    public struct Disk: Decodable, Sendable, Equatable {
+        public let freeBytes: Int64?
+    }
+    public let soulseek: Soulseek
+    public let jellyfin: Jellyfin
+    public let disk: Disk
+
+    /// One sentence for the bar on top of Requests, or nil when everything works.
+    public var problem: String? {
+        if soulseek.enabled && !soulseek.reachable { return "slskd non risponde. Le richieste aspettano che torni." }
+        if soulseek.enabled && !soulseek.loggedIn { return "Soulseek non è collegato. Le richieste aspettano che torni." }
+        if !jellyfin.reachable { return "Jellyfin non risponde: gli album arrivati non si vedono ancora." }
+        if let free = disk.freeBytes, free < 2_000_000_000 { return "Sul server restano meno di 2 GB liberi." }
+        return nil
     }
 }
 
@@ -208,6 +289,11 @@ public struct AlbumRequest: Decodable, Sendable, Identifiable, Hashable {
     public let source: RequestCandidate?
     public let candidates: [RequestCandidate]?
     public let tracks: [CatalogTrack]?
+    /// Jade-Server 1.3+: what it waits for, every copy found (with why it was dropped), and its story.
+    public let wait: RequestWait?
+    public let attempts: Int?
+    public let copies: [RequestCandidate]?
+    public let events: [RequestEvent]?
 
     public var status: State { State(rawValue: state) ?? .unknown }
     public var coverURL: URL? { coverUrl.flatMap(URL.init(string:)) }

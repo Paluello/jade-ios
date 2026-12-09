@@ -9,6 +9,11 @@ extension AlbumRequest {
         case .queued: return "In coda"
         case .searching: return "Cerco una copia"
         case .downloading:
+            if let wait, wait.isService { return "Aspetto Soulseek" }
+            if let wait, wait.isRemoteQueue {
+                let user = wait.username ?? "chi lo condivide"
+                return wait.place.map { "In coda da \(user) · \($0)° posto" } ?? "In coda da \(user)"
+            }
             if let detail = stepDetail, detail.hasPrefix("downloading:") {
                 let counts = detail.dropFirst("downloading:".count).split(separator: "/")
                 if counts.count == 2 { return "Download · \(counts[0]) di \(counts[1]) brani" }
@@ -17,7 +22,7 @@ extension AlbumRequest {
         case .verifying: return "Controllo i file"
         case .importing: return "Lo metto in libreria"
         case .refreshing: return "Aggiorno Jellyfin"
-        case .needsPick: return "Scegli tu la copia"
+        case .needsPick: return RequestTexts.needsYou(self).title
         case .awaitingApproval: return "Arrivato \(Self.relative(finishedDate))"
         case .approved: return "Approvato \(Self.relative(finishedDate))"
         case .rejected: return "Scartato \(Self.relative(finishedDate))" + (rejectReason.map { ": \($0)" } ?? "")
@@ -35,6 +40,12 @@ extension AlbumRequest {
         case "already_exists": "Una cartella con questo nome è già in libreria"
         case "already_in_library": "Ce l'hai già in libreria: non ho scaricato niente"
         case "import_failed": "Non sono riuscito a metterlo in libreria"
+        case "copies_exhausted": "Nessuno l'ha mandato"
+        case "peer_offline": "Chi lo condivide è offline"
+        case "peer_rejected", "peer_refused": "Chi lo condivide ha rifiutato"
+        case "peer_queue_too_long": "Chi lo condivide non l'ha mai mandato"
+        case "download_stalled": "Il download si è fermato"
+        case "download_lost": "slskd ha perso il download"
         default: "Non riuscito"
         }
     }
@@ -54,6 +65,7 @@ struct RequestsView: View {
     @State private var requests: [AlbumRequest] = []
     @State private var isLoading = true
     @State private var error: String?
+    @State private var serverProblem: String?
 
     private var toCheck: [AlbumRequest] { requests.filter { $0.status == .awaitingApproval } }
     private var inProgress: [AlbumRequest] { requests.filter { $0.isWorking || $0.status == .needsPick } }
@@ -74,6 +86,12 @@ struct RequestsView: View {
                 ContentUnavailableView("Nessuna richiesta", systemImage: "magnifyingglass",
                                        description: Text("Cerca un album che non hai e tocca “Cerca online”."))
             } else {
+                if let serverProblem {
+                    Label(serverProblem, systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.orange)
+                        .listRowBackground(Color.orange.opacity(0.12))
+                }
                 section("Da controllare", toCheck, highlighted: true)
                 section("In corso", inProgress)
                 section("Storico", history)
@@ -111,6 +129,8 @@ struct RequestsView: View {
             let previous = Set(requests.filter { $0.status == .awaitingApproval }.map(\.id))
             requests = try await model.jadeServer.perform { try await $0.requests() }
             error = nil
+            // Servers before 1.3 have no status: no bar.
+            serverProblem = (try? await model.jadeServer.perform { try await $0.status() })?.problem
             // Something new arrived: fetch it from Jellyfin so "Apri e ascolta" works right away.
             if !Set(requests.filter { $0.status == .awaitingApproval }.map(\.id)).isSubset(of: previous) {
                 model.syncInBackground()
@@ -138,7 +158,7 @@ struct RequestRow: View {
             }
             Spacer(minLength: 4)
             if request.status == .needsPick {
-                Text("Scegli")
+                Text(request.errorCode == nil ? "Scegli" : "Serve te")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Color.jade)
                     .padding(.horizontal, 10).padding(.vertical, 4)
@@ -161,14 +181,19 @@ struct RequestDetailView: View {
     @State private var isActing = false
     @State private var asksReject = false
     @State private var libraryAlbum: AlbumRecord?
+    @State private var showsCopies = false
 
     var body: some View {
         List {
             if let request {
                 header(request)
                 actions(request)
-                if request.status == .needsPick, let candidates = request.candidates, !candidates.isEmpty {
-                    candidatesSection(request, candidates)
+                if request.status == .needsPick || (request.status == .downloading && showsCopies) {
+                    let copies = request.copies ?? request.candidates ?? []
+                    if !copies.isEmpty { candidatesSection(request, copies) }
+                }
+                if let events = request.events, !events.isEmpty {
+                    storySection(events)
                 }
                 if let tracks = request.tracks, !tracks.isEmpty {
                     Section("Brani") {
@@ -270,7 +295,17 @@ struct RequestDetailView: View {
                 Button("Scarica comunque", systemImage: "arrow.down.circle") { act { try await $0.retry(id: request.id) } }
             case .failed, .rejected, .cancelled:
                 Button("Riprova", systemImage: "arrow.clockwise") { act { try await $0.retry(id: request.id) } }
-            case .queued, .searching, .downloading, .needsPick, .refreshing, .verifying:
+            case .downloading where request.source?.source != "import":
+                if request.copies != nil {
+                    Button(showsCopies ? "Nascondi le copie" : "Cambia copia", systemImage: "arrow.triangle.swap") {
+                        withAnimation { showsCopies.toggle() }
+                    }
+                }
+                Button("Annulla richiesta", systemImage: "xmark", role: .destructive) { act { try await $0.cancel(id: request.id) } }
+            case .needsPick:
+                Button("Cerca di nuovo", systemImage: "magnifyingglass") { act { try await $0.retry(id: request.id) } }
+                Button("Annulla richiesta", systemImage: "xmark", role: .destructive) { act { try await $0.cancel(id: request.id) } }
+            case .queued, .searching, .downloading, .refreshing, .verifying:
                 Button("Annulla richiesta", systemImage: "xmark", role: .destructive) { act { try await $0.cancel(id: request.id) } }
             case .approved:
                 if let libraryAlbum {
@@ -286,27 +321,39 @@ struct RequestDetailView: View {
     }
 
     private func candidatesSection(_ request: AlbumRequest, _ candidates: [RequestCandidate]) -> some View {
-        Section {
+        let current = request.status == .downloading ? request.source?.id : nil
+        return Section {
             ForEach(candidates) { candidate in
+                let pickable = candidate.id != current && ["new", "failed"].contains(candidate.status)
                 Button {
                     act { try await $0.pick(id: request.id, candidateId: candidate.id) }
                 } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack {
-                            Text(candidate.folder).lineLimit(1)
-                            Spacer()
-                            Text(candidate.format.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                        }
-                        Text("\(candidate.trackCount) di \(request.trackCount) brani · \(ByteCountFormatter.string(fromByteCount: Int64(candidate.sizeBytes), countStyle: .file)) · \(candidate.origin)")
-                            .font(.footnote).foregroundStyle(candidate.trackCount == request.trackCount ? Color.secondary : Color.orange)
-                    }
+                    CopyRow(candidate: candidate, request: request, current: current)
                 }
-                .foregroundStyle(.primary)
+                .foregroundStyle(pickable ? Color.primary : Color.secondary)
+                .disabled(!pickable)
             }
         } header: {
-            Text("Copie trovate")
+            Text(request.copies != nil ? "Copie trovate · \(candidates.count)" : "Copie trovate")
         } footer: {
-            Text("Nessuna copia era sicuramente giusta, quindi scegli tu. Meglio una con tutti i brani.")
+            Text(request.status == .downloading
+                 ? "Tocca una copia per lasciare quella in corso e passare a questa."
+                 : "Meglio una con tutti i brani e un posto libero. Puoi riprovare anche una copia non riuscita.")
+        }
+    }
+
+    private func storySection(_ events: [RequestEvent]) -> some View {
+        Section("Cosa è successo") {
+            ForEach(Array(events.reversed().enumerated()), id: \.offset) { _, event in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(RequestTexts.time(event.date))
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, alignment: .leading)
+                    Text(RequestTexts.event(event)).font(.subheadline)
+                }
+                .accessibilityElement(children: .combine)
+            }
         }
     }
 
@@ -376,8 +423,8 @@ struct RequestStatusCard: View {
         switch request.status {
         case .queued: "In coda"
         case .searching: "Cerco una copia"
-        case .needsPick: "Scegli tu la copia"
-        case .downloading: "Download in corso"
+        case .needsPick: RequestTexts.needsYou(request).title
+        case .downloading: RequestTexts.waiting(request)?.title ?? "Download in corso"
         case .verifying: "Controllo i file"
         case .importing: "Lo metto in libreria"
         case .refreshing: "Aggiorno Jellyfin"
@@ -394,8 +441,9 @@ struct RequestStatusCard: View {
         switch request.status {
         case .queued: return "Parte appena si libera un posto: ne scarico due alla volta."
         case .searching: return "Di solito ci vuole meno di un minuto."
-        case .needsPick: return "Nessuna copia era sicuramente giusta. Scegline una qui sotto."
+        case .needsPick: return RequestTexts.needsYou(request).detail
         case .downloading:
+            if let waiting = RequestTexts.waiting(request) { return waiting.detail }
             if let detail = request.stepDetail, detail.hasPrefix("downloading:") {
                 let counts = detail.dropFirst("downloading:".count).split(separator: "/")
                 if counts.count == 2 { return "\(counts[0]) di \(counts[1]) brani arrivati." }
@@ -418,8 +466,8 @@ struct RequestStatusCard: View {
         switch request.status {
         case .queued: "clock"
         case .searching: "magnifyingglass"
-        case .needsPick: "hand.point.up.left.fill"
-        case .downloading: "arrow.down"
+        case .needsPick: request.errorCode == nil ? "hand.point.up.left.fill" : "questionmark"
+        case .downloading: request.wait?.isService == true ? "wifi.exclamationmark" : request.wait?.isRemoteQueue == true ? "hourglass" : "arrow.down"
         case .verifying, .importing, .refreshing: "gearshape.fill"
         case .awaitingApproval: "ear.fill"
         case .approved: "checkmark"
@@ -508,4 +556,35 @@ struct RequestSteps: View {
         .accessibilityElement(children: .combine)
         .accessibilityValue(done ? "Fatto" : current ? "In corso" : "Da fare")
     }
+}
+
+/// One copy found for a request: folder, format, tracks, size, who shares it, and how it went.
+struct CopyRow: View {
+    let candidate: RequestCandidate
+    let request: AlbumRequest
+    let current: Int?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(candidate.folder).lineLimit(1)
+                Spacer()
+                Text(candidate.format.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            Text("\(candidate.trackCount) di \(request.trackCount) brani · \(ByteCountFormatter.string(fromByteCount: Int64(candidate.sizeBytes), countStyle: .file)) · \(candidate.origin)")
+                .font(.footnote)
+                .foregroundStyle(candidate.trackCount == request.trackCount ? Color.secondary : Color.orange)
+            if !notes.isEmpty {
+                Text(notes.joined(separator: " · "))
+                    .font(.footnote)
+                    .foregroundStyle(dropped ? Color.orange : Color.secondary)
+            }
+        }
+    }
+
+    private var notes: [String] {
+        [RequestTexts.availability(candidate), RequestTexts.copyStatus(candidate, current: current)].compactMap { $0 }
+    }
+
+    private var dropped: Bool { candidate.id != current && candidate.status != "new" }
 }

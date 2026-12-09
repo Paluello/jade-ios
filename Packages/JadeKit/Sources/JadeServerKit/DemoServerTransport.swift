@@ -38,7 +38,10 @@ public struct DemoServerTransport: HTTPTransport {
             }
         case ("GET", "requests"): return (200, ["requests": requests])
         case ("GET", "requests/summary"):
-            return (200, ["awaitingApproval": 1, "needsPick": 0, "active": 2, "failed": 0])
+            return (200, ["awaitingApproval": 1, "needsPick": 1, "active": 2, "failed": 0])
+        case ("GET", "status"):
+            return (200, ["soulseek": ["enabled": true, "reachable": true, "loggedIn": true],
+                          "jellyfin": ["reachable": true], "disk": ["freeBytes": 4_800_000_000_000]])
         case ("GET", "suggestions/for-you"): return (200, ["status": "ok", "tracks": forYou])
         case ("GET", "suggestions/rediscover"): return (200, ["status": "ok", "tracks": rediscover])
         case ("GET", "suggestions/radio"): return (200, ["status": "ok", "tracks": forYou + rediscover])
@@ -148,6 +151,23 @@ public struct DemoServerTransport: HTTPTransport {
         ]
     }
 
+    static func copy(_ id: Int, _ user: String, _ folder: String, status: String, problem: String? = nil,
+                     detail: String? = nil, free: Bool = false, queue: Int = 0, format: String = "flac",
+                     tracks: Int = 13) -> [String: Any] {
+        var value: [String: Any] = [
+            "id": id, "source": "soulseek", "sourceName": "Soulseek", "username": user, "folder": folder,
+            "format": format, "trackCount": tracks, "sizeBytes": 280_000_000, "score": 70, "autoOk": true,
+            "status": status, "freeSlot": free, "queueLength": queue,
+        ]
+        if let problem { value["problem"] = problem }
+        if let detail { value["problemDetail"] = detail }
+        return value
+    }
+
+    static func event(_ secondsFromNow: TimeInterval, _ kind: String, _ data: [String: Any]) -> [String: Any] {
+        ["at": iso(secondsFromNow), "kind": kind, "data": data]
+    }
+
     static var requests: [[String: Any]] {
         let me: [String: Any] = ["id": "demo", "name": "mattia"]
         return [
@@ -161,7 +181,44 @@ public struct DemoServerTransport: HTTPTransport {
             [
                 "id": 42, "user": me, "state": "downloading", "releaseGroupId": "demo-rg-exuvia",
                 "releaseId": "demo-rg-exuvia-ed", "artist": "Tuono Gentile", "title": "Muta", "year": 2021,
-                "trackCount": 13, "progress": 0.62, "stepDetail": "8 brani su 13", "createdAt": iso(-900), "updatedAt": iso(-20),
+                "trackCount": 13, "progress": 0.0, "stepDetail": "downloading:0/13", "createdAt": iso(-900), "updatedAt": iso(-20),
+                "attempts": 2,
+                "wait": ["kind": "remote_queue", "username": "corvo_blu", "place": 12, "since": iso(-480), "giveUpAt": iso(1_320)],
+                "source": copy(5, "corvo_blu", "Tuono Gentile - Muta (2021) FLAC", status: "tried", free: false, queue: 12),
+                "copies": [
+                    copy(5, "corvo_blu", "Tuono Gentile - Muta (2021) FLAC", status: "tried", free: false, queue: 12),
+                    copy(6, "lucciola", "Muta [24bit]", status: "failed", problem: "peer_rejected", detail: "File not shared."),
+                    copy(7, "marmotta88", "Tuono Gentile/Muta", status: "new", free: true, format: "mp3-320"),
+                ],
+                "events": [
+                    event(-900, "search_started", ["text": "Tuono Gentile Muta", "round": 1]),
+                    event(-880, "search_done", ["found": 3, "auto": 2]),
+                    event(-880, "copy_chosen", ["username": "lucciola", "freeSlot": true]),
+                    event(-860, "copy_failed", ["username": "lucciola", "code": "peer_rejected", "reason": "File not shared."]),
+                    event(-860, "copy_chosen", ["username": "corvo_blu", "queue": 40]),
+                    event(-840, "download_requested", ["username": "corvo_blu"]),
+                    event(-480, "waiting_queue", ["username": "corvo_blu", "place": 12]),
+                ],
+            ],
+            [
+                "id": 44, "user": me, "state": "needs_pick", "releaseGroupId": "demo-rg-dalla",
+                "releaseId": "demo-rg-dalla-ed", "artist": "Marea Bassa", "title": "Sale", "year": 2019,
+                "trackCount": 10, "createdAt": iso(-7_200), "updatedAt": iso(-1_800), "attempts": 3,
+                "errorCode": "copies_exhausted", "errorMessage": "3 copies were tried and none arrived",
+                "copies": [
+                    copy(8, "gufo", "Marea Bassa - Sale", status: "failed", problem: "peer_queue_too_long"),
+                    copy(9, "airone", "Sale (2019)", status: "failed", problem: "peer_offline"),
+                    copy(10, "tasso", "Marea Bassa/Sale", status: "failed", problem: "download_stalled"),
+                    copy(11, "volpe", "Sale [MP3]", status: "new", free: true, format: "mp3-v0", tracks: 9),
+                ],
+                "events": [
+                    event(-7_200, "search_started", ["text": "Marea Bassa Sale", "round": 1]),
+                    event(-7_190, "search_done", ["found": 4, "auto": 3]),
+                    event(-5_400, "copy_failed", ["username": "gufo", "code": "peer_queue_too_long"]),
+                    event(-5_390, "copy_failed", ["username": "airone", "code": "peer_offline"]),
+                    event(-1_800, "copy_failed", ["username": "tasso", "code": "download_stalled"]),
+                    event(-1_800, "needs_you", ["code": "copies_exhausted"]),
+                ],
             ],
             [
                 "id": 43, "user": ["id": "demo-2", "name": "Giulia"], "state": "queued", "releaseGroupId": "demo-rg-dalla",
