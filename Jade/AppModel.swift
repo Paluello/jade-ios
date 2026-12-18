@@ -1,3 +1,4 @@
+import BackgroundTasks
 import Foundation
 import Network
 import Observation
@@ -27,6 +28,8 @@ final class AppModel {
     private var serverUnreachable = false
     private(set) var isSyncing = false
     private(set) var syncProgress: SyncProgress?
+    /// Full walk or only what changed; nil while Jade is still asking Jellyfin which one is needed.
+    private(set) var syncKind: SyncKind?
     private(set) var session: JellyfinSession?
 
     let player = PlayerModel()
@@ -46,6 +49,12 @@ final class AppModel {
     private let sessionStore = SessionStore(secrets: KeychainSecretStore())
     private let transport = URLSessionTransport()
     private var syncTask: Task<Void, Never>?
+    /// The system's progress card for an "Aggiorna libreria" that goes on in the background (iOS 26).
+    private var continuedTask: BGContinuedProcessingTask?
+    /// A few more seconds when the app leaves the screen in the middle of any sync.
+    private var backgroundTime: UIBackgroundTaskIdentifier = .invalid
+    /// Must match the wildcard in Info.plist (BGTaskSchedulerPermittedIdentifiers).
+    private static let syncTaskPrefix = "me.paluello.jade.sync."
 
     let identity: ClientIdentity = {
         let key = "jade.deviceId"
@@ -321,23 +330,39 @@ final class AppModel {
     /// Starts a sync unless one is running. Never awaited by the UI.
     /// `full` walks the whole library (the "Aggiorna libreria" button); otherwise only what changed,
     /// switching to a full walk when the number of albums differs from Jellyfin's.
-    func syncInBackground(full: Bool = false) {
+    /// `userInitiated` (the button) also asks iOS to keep going in the background, with its own progress card.
+    func syncInBackground(full: Bool = false, userInitiated: Bool = false) {
         guard !Self.isDemo, hasNetwork, syncTask == nil, let session, case .signedIn(let database) = phase else { return }
         let client = JellyfinClient(session: session, identity: identity, transport: transport)
         let source = JellyfinLibrarySource(client: client, session: session)
         let sync = LibrarySync(db: database, source: source, onProgress: { [weak self] progress in
-            Task { @MainActor in self?.syncProgress = progress }
+            Task { @MainActor in
+                self?.syncProgress = progress
+                self?.updateContinuedTask()
+            }
         })
         isSyncing = true
+        syncKind = full ? .full : nil
+        syncProgress = nil
+        beginBackgroundTime()
         syncTask = Task {
+            var succeeded = false
             defer {
                 isSyncing = false
                 syncProgress = nil
+                syncKind = nil
                 syncTask = nil
+                continuedTask?.setTaskCompleted(success: succeeded)
+                continuedTask = nil
+                endBackgroundTime()
             }
             do {
-                try await sync.run(full ? .full : try await sync.checkedKind())
+                let kind: SyncKind = full ? .full : try await sync.checkedKind()
+                syncKind = kind
+                updateContinuedTask()
+                try await sync.run(kind)
                 serverUnreachable = false
+                succeeded = true
                 // Playlists after the library, so their songs are already there.
                 try? await PlaylistSync(db: database, source: JellyfinPlaylistSource(client: client, session: session)).run()
                 indexLyricsInBackground(database: database, client: client)
@@ -350,9 +375,94 @@ final class AppModel {
                 Task { @MainActor [weak self] in await self?.signOut() }
             } catch {
                 // `timedOut` lands here too: the server is there, just slow, so not offline.
-                // Other errors keep the local library as it is; the next launch retries.
+                // Other errors keep the local library as it is; the next launch retries
+                // from the page where this one stopped.
             }
         }
+        if userInitiated { startContinuedTask() }
+    }
+
+    /// What the sync is doing, in words: shown in Account and on the system's progress card.
+    var syncHeadline: String {
+        switch syncKind {
+        case .full: "Rileggo tutta la libreria"
+        case .delta: "Cerco le novità su Jellyfin"
+        case nil: "Mi collego a Jellyfin"
+        }
+    }
+
+    var syncDetail: String {
+        guard let progress = syncProgress else {
+            return syncKind == nil ? "Controllo cosa è cambiato" : "Inizio dagli artisti"
+        }
+        let what = switch progress.kind {
+        case .artist: "Artisti"
+        case .album: "Album"
+        case .track: "Brani"
+        }
+        guard progress.total > 0 else { return "\(what): niente di nuovo" }
+        return "\(what): \(progress.done.formatted()) di \(progress.total.formatted())"
+    }
+
+    /// Fits the toolbar of Home and Library: the step and how far the whole sync is.
+    var syncShortLabel: String {
+        guard let progress = syncProgress else { return syncKind == .full ? "Libreria" : "Novità" }
+        let what = switch progress.kind {
+        case .artist: "Artisti"
+        case .album: "Album"
+        case .track: "Brani"
+        }
+        return "\(what) \(Int(((syncFraction ?? 0) * 100).rounded()))%"
+    }
+
+    /// 0...1 across the three steps (artists, albums, songs), nil before the first page.
+    var syncFraction: Double? {
+        guard let progress = syncProgress else { return nil }
+        let step = Double(ItemKind.allCases.firstIndex(of: progress.kind) ?? 0)
+        let inStep = progress.total > 0 ? Double(progress.done) / Double(progress.total) : 1
+        return min(1, (step + inStep) / Double(ItemKind.allCases.count))
+    }
+
+    private func startContinuedTask() {
+        let identifier = Self.syncTaskPrefix + UUID().uuidString
+        // One handler per request: iOS refuses a single handler registered for the wildcard.
+        let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { [weak self] task in
+            MainActor.assumeIsolated {
+                guard let task = task as? BGContinuedProcessingTask, let self, self.syncTask != nil else {
+                    task.setTaskCompleted(success: true)
+                    return
+                }
+                self.continuedTask = task
+                task.progress.totalUnitCount = 100
+                task.expirationHandler = { [weak self] in
+                    Task { @MainActor in self?.syncTask?.cancel() }
+                }
+                self.updateContinuedTask()
+            }
+        }
+        guard registered else { return }
+        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: syncHeadline, subtitle: syncDetail)
+        request.strategy = .fail
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
+    private func updateContinuedTask() {
+        guard let task = continuedTask else { return }
+        task.updateTitle(syncHeadline, subtitle: syncDetail)
+        task.progress.completedUnitCount = Int64((syncFraction ?? 0) * 100)
+    }
+
+    private func beginBackgroundTime() {
+        guard backgroundTime == .invalid else { return }
+        backgroundTime = UIApplication.shared.beginBackgroundTask(withName: "Libreria") { [weak self] in
+            MainActor.assumeIsolated { self?.endBackgroundTime() }
+        }
+    }
+
+    private func endBackgroundTime() {
+        guard backgroundTime != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTime)
+        backgroundTime = .invalid
     }
 
     enum RadioSeed {

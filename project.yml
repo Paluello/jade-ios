@@ -33,6 +33,10 @@ targets:
         NSLocalNetworkUsageDescription: Jade si collega al tuo server Jellyfin nella rete di casa.
         UIBackgroundModes:
           - audio
+          - processing
+        # "Aggiorna libreria" goes on in the background with a system progress card (BGContinuedProcessingTask).
+        BGTaskSchedulerPermittedIdentifiers:
+          - me.paluello.jade.sync.*
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
     dependencies:
