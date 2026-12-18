@@ -172,15 +172,14 @@ struct AccountView: View {
 
             Section {
                 Button {
-                    model.syncInBackground(full: true)
+                    model.syncInBackground(full: true, userInitiated: true)
                 } label: {
-                    HStack {
-                        Label("Aggiorna libreria", systemImage: "arrow.clockwise")
-                        Spacer()
-                        if model.isSyncing { ProgressView() }
-                    }
+                    Label("Aggiorna libreria", systemImage: "arrow.clockwise")
                 }
                 .disabled(model.isSyncing)
+                if model.isSyncing {
+                    SyncProgressRow()
+                }
                 if model.lyricsCount > 0 {
                     LabeledContent("Testi sul dispositivo", value: "\(model.lyricsCount)")
                 }
@@ -291,5 +290,27 @@ private struct AppIconSection: View {
                 .padding(.vertical, 6)
             }
         }
+    }
+}
+
+/// What the library sync is doing right now: the step, how far it is, and a bar.
+struct SyncProgressRow: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(model.syncHeadline).font(.subheadline.weight(.semibold))
+            Text(model.syncDetail).font(.footnote).monospacedDigit().foregroundStyle(.secondary)
+            if let fraction = model.syncFraction {
+                ProgressView(value: fraction)
+            } else {
+                ProgressView().frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Text("Puoi uscire dall'app: continua in sottofondo e, se si ferma, riprende da dove era arrivata.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 }

@@ -110,6 +110,19 @@ final class LibrarySyncTests: XCTestCase {
         XCTAssertEqual(more, .full)
     }
 
+    func testCheckedKindTurnsFullWhenTrackCountDiffers() async throws {
+        let db = try AppDatabase.inMemory()
+        let source = FakeLibrarySource(albums: 3, tracks: 20)
+        let sync = LibrarySync(db: db, source: source)
+        try await sync.run(.full)
+        let same = try await sync.checkedKind()
+        XCTAssertEqual(same, .delta)
+        // Same albums, more songs: an album synced mid-scan, before Jellyfin had read its songs.
+        await source.setCount(.track, 32)
+        let more = try await sync.checkedKind()
+        XCTAssertEqual(more, .full)
+    }
+
     func testDeltaWithoutPreviousSyncRunsFull() async throws {
         let db = try AppDatabase.inMemory()
         let source = FakeLibrarySource(tracks: 3)

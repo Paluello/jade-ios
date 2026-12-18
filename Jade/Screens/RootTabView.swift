@@ -135,11 +135,10 @@ struct SyncStatusItem: ToolbarContent {
             } else if model.isSyncing {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
-                    if let progress = model.syncProgress, progress.total > 0 {
-                        Text("\(progress.done)/\(progress.total)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
-                    }
+                    Text(model.syncShortLabel).font(.caption).monospacedDigit().foregroundStyle(.secondary)
                 }
-                .accessibilityLabel("Sincronizzazione in corso")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(model.syncHeadline). \(model.syncDetail)")
             }
         }
     }
