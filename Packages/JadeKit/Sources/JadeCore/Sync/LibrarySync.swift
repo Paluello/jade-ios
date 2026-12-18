@@ -63,12 +63,16 @@ public actor LibrarySync {
     }
 
     /// Like `recommendedKind`, but a delta becomes a full sync when Jellyfin has a different number of
-    /// albums than the device: a delta trusts Jellyfin's "last saved" dates, and some servers miss new albums.
+    /// albums or songs than the device: a delta trusts Jellyfin's "last saved" dates, and some servers miss
+    /// new items. Songs too, because an album saved while Jellyfin was still scanning its folder arrives
+    /// without its songs (and with the folder's name), and the album count alone then looks right.
     public func checkedKind() async throws -> SyncKind {
         let kind = try recommendedKind()
         guard kind == .delta else { return kind }
-        let remote = try await source.page(kind: .album, startIndex: 0, limit: 1, since: nil).totalRecordCount
-        return remote == (try db.albumCount()) ? .delta : .full
+        let albums = try await source.page(kind: .album, startIndex: 0, limit: 1, since: nil).totalRecordCount
+        guard albums == (try db.albumCount()) else { return .full }
+        let tracks = try await source.page(kind: .track, startIndex: 0, limit: 1, since: nil).totalRecordCount
+        return tracks == (try db.trackCount()) ? .delta : .full
     }
 
     public func run(_ requested: SyncKind) async throws {

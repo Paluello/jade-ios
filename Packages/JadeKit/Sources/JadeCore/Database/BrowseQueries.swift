@@ -31,6 +31,10 @@ extension AppDatabase {
         try writer.read { try AlbumRecord.fetchCount($0) }
     }
 
+    public func trackCount() throws -> Int {
+        try writer.read { try TrackRecord.fetchCount($0) }
+    }
+
     /// Tracks credited to this artist that belong to no known album (singles, loose files).
     public func looseTracks(ofArtist artistId: String) throws -> [TrackRecord] {
         try writer.read { db in
