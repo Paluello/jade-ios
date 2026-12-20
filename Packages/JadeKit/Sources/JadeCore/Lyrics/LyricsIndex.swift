@@ -65,6 +65,19 @@ extension AppDatabase {
         }
     }
 
+    /// Forgets the lyrics kept for these songs (Jade-Server added or replaced them in Jellyfin), so they are
+    /// asked again: the next indexing round fetches them, as if the song were new.
+    public func forgetLyrics(trackIds: [String]) async throws {
+        guard !trackIds.isEmpty else { return }
+        try await writer.write { db in
+            for chunk in stride(from: 0, to: trackIds.count, by: 500).map({ Array(trackIds[$0..<min($0 + 500, trackIds.count)]) }) {
+                let marks = databaseQuestionMarks(count: chunk.count)
+                try db.execute(sql: "DELETE FROM lyric WHERE trackId IN (\(marks))", arguments: StatementArguments(chunk))
+                try db.execute(sql: "UPDATE track SET hasLyrics = NULL WHERE id IN (\(marks))", arguments: StatementArguments(chunk))
+            }
+        }
+    }
+
     /// How many songs have lyrics on the device.
     public func lyricsCount() throws -> Int {
         try writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM lyric WHERE lines IS NOT NULL") ?? 0 }

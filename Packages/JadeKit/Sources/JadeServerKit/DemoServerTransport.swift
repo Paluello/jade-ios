@@ -52,6 +52,8 @@ public struct DemoServerTransport: HTTPTransport {
         case ("GET", "plays/summary"):
             return (200, ["total": 1284, "counted": 1131, "skipped": 153, "countedLast24h": 37, "lastPlayedAt": iso(-600)])
         case ("POST", "plays"): return (200, ["accepted": 0])
+        case ("GET", "lyrics/changes"): return (200, ["trackIds": [] as [String], "until": iso(0)])
+        case ("POST", "lyrics/signals"): return (202, ["recorded": true])
         case ("POST", "library/index"), ("POST", "suggestions/hidden"): return (200, ["ok": true])
         default:
             break
@@ -59,6 +61,9 @@ public struct DemoServerTransport: HTTPTransport {
         if method == "GET", path.hasPrefix("catalog/albums/") {
             let id = String(path.dropFirst("catalog/albums/".count))
             return (200, albumDetail(id: id))
+        }
+        if method == "GET", path.hasPrefix("lyrics/tracks/") {
+            return (200, ["status": "ok", "reasons": [] as [String]])
         }
         if method == "GET", path.hasPrefix("catalog/artists/") {
             return (200, ["id": "demo-mb-bigthief", "name": "Vento Basso", "albums": albums])

@@ -195,6 +195,7 @@ final class AppModel {
         session = nil
         serverUnreachable = false
         lyricsCache = [:]
+        UserDefaults.standard.removeObject(forKey: "jadeserver.lyricsChangesUntil")
         phase = .signedOut
         await downloads.reset()
         await running?.value
@@ -562,8 +563,24 @@ final class AppModel {
         let indexer = LyricsIndexer(db: database, source: JellyfinLyricsSource(client: client))
         lyricsTask = Task {
             defer { lyricsTask = nil }
+            await forgetLyricsChangedByServer(database: database)
             try? await indexer.run()
             if self.database === database { lyricsCount = (try? database.lyricsCount()) ?? 0 }
+        }
+    }
+
+    /// Jade-Server adds missing lyrics and replaces wrong ones in Jellyfin: the copies kept on the phone for
+    /// those songs are forgotten, so the indexer fetches the new ones.
+    private func forgetLyricsChangedByServer(database: AppDatabase) async {
+        guard jadeServer.isConnected, !Self.isDemo else { return }
+        let key = "jadeserver.lyricsChangesUntil"
+        guard let changes = try? await jadeServer.lyricsChanges(since: UserDefaults.standard.string(forKey: key)) else { return }
+        do {
+            try await database.forgetLyrics(trackIds: changes.trackIds)
+            for id in changes.trackIds { lyricsCache[id] = nil }
+            UserDefaults.standard.set(changes.until, forKey: key)
+        } catch {
+            // Asked again at the next sync.
         }
     }
 
