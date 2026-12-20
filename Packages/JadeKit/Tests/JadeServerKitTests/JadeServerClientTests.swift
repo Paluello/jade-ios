@@ -310,4 +310,26 @@ final class JadeServerClientTests: XCTestCase {
         XCTAssertEqual(body?["confirm"] as? Bool, true)
         XCTAssertEqual(body?["folders"] as? [String], ["Sigur Ros/Takk..."])
     }
+
+    func testLyricsReportChangesAndSignal() async throws {
+        let transport = ScriptedTransport { request in
+            switch request.url?.path {
+            case "/api/v1/lyrics/tracks/t1": return (200, #"{"trackId":"t1","status":"doubtful","reasons":["too_long"],"checkedAt":null,"changedAt":null}"#)
+            case "/api/v1/lyrics/changes": return (200, #"{"trackIds":["t2"],"until":"2026-12-20T13:00:00Z"}"#)
+            case "/api/v1/lyrics/signals": return (202, #"{"recorded":true}"#)
+            default: return (404, #"{"error":{"code":"not_found","message":"x"}}"#)
+            }
+        }
+        let client = JadeServerClient(baseURL: URL(string: "http://nas:8484")!, token: "t", transport: transport)
+        let report = try await client.lyricsReport(trackId: "t1")
+        XCTAssertTrue(report.isDoubtful)
+        XCTAssertTrue(report.explanation.contains("durata"))
+        let changes = try await client.lyricsChanges(since: "2026-12-20T12:00:00Z")
+        XCTAssertEqual(changes.trackIds, ["t2"])
+        XCTAssertEqual(transport.requests[1].url?.query, "since=2026-12-20T12:00:00Z")
+        let recorded = try await client.sendLyricsSignal(trackId: "t1")
+        XCTAssertTrue(recorded)
+        let body = try JSONSerialization.jsonObject(with: transport.requests[2].httpBody ?? Data()) as? [String: String]
+        XCTAssertEqual(body, ["trackId": "t1", "kind": "closed_quickly"])
+    }
 }

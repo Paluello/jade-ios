@@ -62,6 +62,20 @@ final class LyricsIndexTests: XCTestCase {
         XCTAssertEqual(Set(later.asked), ["t1", "t4"], "only songs Jellyfin says have lyrics")
     }
 
+    func testForgottenLyricsAreFetchedAgain() async throws {
+        let db = try AppDatabase.inMemory()
+        try await seed(db)
+        try await LyricsIndexer(db: db, source: FakeLyrics(["t1": .success(plain("vecchio testo"))])).run()
+        try await db.writer.write { db in try db.execute(sql: "UPDATE track SET hasLyrics = 0 WHERE id = 't3'") }
+        // Jade-Server replaced t1's lyrics and added t3's: both are asked again, even if t3 had none.
+        try await db.forgetLyrics(trackIds: ["t1", "t3"])
+        XCTAssertNil(try db.storedLyrics(trackId: "t1"))
+        let again = FakeLyrics(["t1": .success(plain("testo giusto")), "t3": .success(plain("nuovo"))])
+        try await LyricsIndexer(db: db, source: again).run()
+        XCTAssertEqual(Set(again.asked), ["t1", "t3"])
+        XCTAssertEqual(try db.storedLyrics(trackId: "t1")??.lines.first?.text, "testo giusto")
+    }
+
     func testIndexerStopsWhenServerIsUnreachable() async throws {
         let db = try AppDatabase.inMemory()
         try await seed(db)

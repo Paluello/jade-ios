@@ -329,6 +329,24 @@ public struct JadeServerClient: Sendable {
         try await get("plays/summary")
     }
 
+    // MARK: - Lyrics (server 1.4 and later; older servers answer 404)
+
+    public func lyricsReport(trackId: String) async throws -> LyricsReport {
+        try await get("lyrics/tracks/\(trackId)")
+    }
+
+    /// Songs whose lyrics the server changed after `since` (the `until` of the previous answer; nil the first time).
+    public func lyricsChanges(since: String?) async throws -> LyricsChanges {
+        try await get("lyrics/changes", query: since.map { [URLQueryItem(name: "since", value: $0)] } ?? [])
+    }
+
+    /// Tells the server, without the person doing anything, that a song's lyrics were opened and closed at once.
+    @discardableResult
+    public func sendLyricsSignal(trackId: String, kind: String = "closed_quickly") async throws -> Bool {
+        let response: SignalRecorded = try await post("lyrics/signals", json: ["trackId": trackId, "kind": kind])
+        return response.recorded
+    }
+
     public func cancel(id: Int) async throws -> AlbumRequest {
         try decode(try await send(try request("DELETE", "requests/\(id)")))
     }
