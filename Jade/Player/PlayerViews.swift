@@ -2,6 +2,7 @@ import SwiftUI
 import AVKit
 import JadeCore
 import JellyfinKit
+import JadeServerKit
 
 /// The system AirPlay button: pick AirPods, speakers, Apple TV…
 struct AirPlayButton: UIViewRepresentable {
@@ -447,6 +448,14 @@ struct LyricsView: View {
     @Environment(AppModel.self) private var model
     @State private var lyrics: Lyrics?
     @State private var loading = true
+    /// Jade-Server's opinion on these lyrics: a warning shows when they are probably another song's.
+    @State private var report: LyricsReport?
+    /// When these lyrics appeared on screen, to tell the server they were closed at once.
+    @State private var shownAt: Date?
+    @State private var shownTrackId: String?
+
+    /// Lyrics closed sooner than this count as a hint that they may be wrong (the server needs several).
+    static let quickClose: TimeInterval = 4
 
     var body: some View {
         let player = model.player
@@ -455,26 +464,32 @@ struct LyricsView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let lyrics {
                 let active = lyrics.activeLine(at: player.currentTime + 0.2)
-                ScrollViewReader { proxy in
-                    ScrollView(showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: 22) {
-                            ForEach(Array(lyrics.lines.enumerated()), id: \.offset) { index, line in
-                                LyricLine(text: line.text, state: lineState(index, active: active, synced: lyrics.isSynced))
-                                    .id(index)
-                                    .onTapGesture {
-                                        if let start = line.start, lyrics.isSynced { player.seek(to: start) }
-                                    }
-                            }
-                        }
-                        .padding(.vertical, 40)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    if let report, report.isDoubtful {
+                        DoubtfulLyricsNote(text: report.explanation)
+                            .padding(.top, 12)
                     }
-                    .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08),
-                                                 .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .onChange(of: active) { _, value in
-                        guard let value else { return }
-                        withAnimation(.spring(response: 0.6, dampingFraction: 0.9)) { proxy.scrollTo(value, anchor: UnitPoint(x: 0, y: 0.35)) }
+                    ScrollViewReader { proxy in
+                        ScrollView(showsIndicators: false) {
+                            VStack(alignment: .leading, spacing: 22) {
+                                ForEach(Array(lyrics.lines.enumerated()), id: \.offset) { index, line in
+                                    LyricLine(text: line.text, state: lineState(index, active: active, synced: lyrics.isSynced))
+                                        .id(index)
+                                        .onTapGesture {
+                                            if let start = line.start, lyrics.isSynced { player.seek(to: start) }
+                                        }
+                                }
+                            }
+                            .padding(.vertical, 40)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08),
+                                                     .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
+                                             startPoint: .top, endPoint: .bottom))
+                        .onChange(of: active) { _, value in
+                            guard let value else { return }
+                            withAnimation(.spring(response: 0.6, dampingFraction: 0.9)) { proxy.scrollTo(value, anchor: UnitPoint(x: 0, y: 0.35)) }
+                        }
                     }
                 }
             } else {
@@ -484,15 +499,53 @@ struct LyricsView: View {
         }
         .task(id: player.current?.id) {
             loading = true
+            report = nil
             lyrics = await model.lyrics(for: player.current)
             loading = false
+            shownAt = lyrics == nil ? nil : Date()
+            shownTrackId = lyrics == nil ? nil : player.current?.id
+            if lyrics != nil, let id = player.current?.id, model.jadeServer.isConnected, !model.isOffline {
+                report = try? await model.jadeServer.lyricsReport(trackId: id)
+            }
         }
+        .onDisappear { hintIfClosedAtOnce() }
+    }
+
+    /// Lyrics opened and closed within a few seconds: Jade-Server is told, without asking the person. On its own
+    /// it means nothing; from two people, or on three days, the server checks the song again.
+    private func hintIfClosedAtOnce() {
+        guard let shownAt, let id = shownTrackId, Date().timeIntervalSince(shownAt) < Self.quickClose,
+              model.jadeServer.isConnected, !model.isOffline, !AppModel.isDemo else { return }
+        let server = model.jadeServer
+        Task { try? await server.sendLyricsSignal(trackId: id) }
     }
 
     private func lineState(_ index: Int, active: Int?, synced: Bool) -> LyricLine.State {
         guard synced else { return .plain }
         guard let active else { return .upcoming }
         return index == active ? .active : (index < active ? .past : .upcoming)
+    }
+}
+
+/// A small warning above lyrics that Jade-Server thinks belong to another song or version.
+private struct DoubtfulLyricsNote: View {
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(Color.jade)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Forse non è il testo giusto").font(.subheadline.weight(.semibold))
+                Text(text).font(.footnote).foregroundStyle(.white.opacity(0.7))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 

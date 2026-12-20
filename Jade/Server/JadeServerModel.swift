@@ -129,6 +129,12 @@ final class JadeServerModel {
     func trash() async throws -> [TrashItem] { try await perform { try await $0.trash() } }
     func restore(_ item: TrashItem) async throws { _ = try await perform { try await $0.restore(item); return true } }
 
+    // MARK: - Lyrics (server 1.4 and later; older servers answer 404 and the app goes on as before)
+
+    func lyricsReport(trackId: String) async throws -> LyricsReport { try await perform { try await $0.lyricsReport(trackId: trackId) } }
+    func lyricsChanges(since: String?) async throws -> LyricsChanges { try await perform { try await $0.lyricsChanges(since: since) } }
+    func sendLyricsSignal(trackId: String) async throws { _ = try await perform { try await $0.sendLyricsSignal(trackId: trackId) } }
+
     /// Sends finished plays to the server, signing in again if needed.
     func sendPlays(_ plays: [PlayUpload]) async throws {
         _ = try await perform { try await $0.sendPlays(plays) }

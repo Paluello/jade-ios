@@ -576,3 +576,50 @@ public struct TrashItem: Decodable, Sendable, Equatable, Hashable, Identifiable 
 struct TrashList: Decodable {
     let items: [TrashItem]
 }
+
+// MARK: - Lyrics
+
+/// What Jade-Server found out about a song's lyrics (`GET /lyrics/tracks/{id}`, server 1.4 and later).
+public struct LyricsReport: Decodable, Sendable, Equatable {
+    /// ok, added, improved, replaced, doubtful, missing, instrumental, unchecked
+    public let status: String
+    /// Why the lyrics look wrong: too_long, other_length, other_title, other_artist, differs, instrumental, listeners.
+    public let reasons: [String]
+
+    public init(status: String, reasons: [String]) {
+        self.status = status
+        self.reasons = reasons
+    }
+
+    /// Kept, but probably another song's (or another version's): the app shows a warning.
+    public var isDoubtful: Bool { status == "doubtful" }
+
+    /// One sentence on why, for the warning.
+    public var explanation: String {
+        if reasons.contains("instrumental") { return "Per l'archivio dei testi questo brano è strumentale." }
+        if reasons.contains("too_long") || reasons.contains("other_length") {
+            return "Il testo sembra di un'altra versione: non torna con la durata del brano."
+        }
+        if reasons.contains("other_title") || reasons.contains("other_artist") {
+            return "Il file del testo dice un altro titolo o un altro artista."
+        }
+        if reasons.contains("listeners") { return "Chi l'ha aperto l'ha chiuso subito, e non c'è una versione migliore." }
+        return "Jade-Server non è sicuro che sia il testo giusto."
+    }
+}
+
+/// Songs whose lyrics the server added or replaced since the last time the app asked.
+public struct LyricsChanges: Decodable, Sendable, Equatable {
+    public let trackIds: [String]
+    /// Pass it as `since` next time.
+    public let until: String
+
+    public init(trackIds: [String], until: String) {
+        self.trackIds = trackIds
+        self.until = until
+    }
+}
+
+struct SignalRecorded: Decodable {
+    let recorded: Bool
+}
