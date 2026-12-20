@@ -67,9 +67,17 @@ con il proprio account Jellyfin, con la sua foto profilo e i suoi preferiti.
   <img src="docs/images/libreria.webp" width="24%" alt="La Libreria">
 </p>
 
+### 🎶 Ascolta insieme
+Apri una stanza dal player e invita fino a 5 amici con un codice QR o un link: sentono quello
+che ascolti tu, nello stesso momento, anche da casa loro, e possono aggiungere, togliere e
+spostare i brani nella coda. A loro basta Jade, senza account Jellyfin: la musica parte dal tuo
+iPhone (fuori casa, dai brani scaricati). I telefoni si collegano direttamente con
+[iroh](https://iroh.computer); quando la rete non lo permette passano per i relay gratuiti di
+iroh, che vedono solo dati cifrati. Puoi indicare un relay tuo in Account.
+
 ### 🔒 Niente in mezzo
 Nessun account Jade, nessuna pubblicità, nessun tracciamento. L'app parla solo con il tuo
-server.
+server e, quando ascolti insieme, con i telefoni dei tuoi amici.
 
 ## Installare
 
@@ -98,8 +106,9 @@ Scegli il tuo iPhone, imposta il tuo team in *Signing & Capabilities* e premi Ru
 ## Com'è fatta
 - **SwiftUI**, Swift 6, iOS e iPadOS 26.
 - **`Packages/JadeKit`** contiene la logica senza interfaccia: `JellyfinKit` (client
-  dell'API di Jellyfin, ricerca dei server in rete) e `JadeCore` (database locale con
-  [GRDB](https://github.com/groue/GRDB.swift), sincronizzazione, coda, download). Si testa
+  dell'API di Jellyfin, ricerca dei server in rete), `JadeCore` (database locale con
+  [GRDB](https://github.com/groue/GRDB.swift), sincronizzazione, coda, download) e `JadeJam`
+  (messaggi e regole di Ascolta insieme; la rete è [IrohLib](https://github.com/n0-computer/iroh-ffi)). Si testa
   anche senza simulatore:
   ```bash
   cd Packages/JadeKit && swift test
