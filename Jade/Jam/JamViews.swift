@@ -297,12 +297,24 @@ private struct JamRoomContent: View {
                         }
                     }
                     .font(.subheadline)
+                    // A check line: how the phones are connected and what the player is doing.
+                    VStack(spacing: 2) {
+                        if let problem = guest.player.problem {
+                            Text(problem).foregroundStyle(.orange)
+                        } else if state.isPlaying, !guest.player.isMuted {
+                            Text(guest.player.isPlaying ? "Musica in arrivo" : "Carico il brano…")
+                        }
+                        if let link = guest.linkInfo { Text(link) }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
                 .listRowBackground(Color.clear)
             } footer: {
-                Text("Play, pausa e salti li decide \(state.hostName). Tu puoi cambiare la coda.")
+                Text("Play, pausa e salti li decide \(state.hostName). Tu puoi cambiare la coda: tieni premuto un brano, scorrilo, o tocca Modifica per spostarli.")
             }
 
             Section {
@@ -311,7 +323,26 @@ private struct JamRoomContent: View {
                 }
                 ForEach(Array(state.upcoming.enumerated()), id: \.offset) { offset, track in
                     let position = (state.currentIndex ?? -1) + 1 + offset
+                    // Long press or swipe: the same moves as in your own queue, without entering edit mode.
                     JamTrackRow(track: track, addedBy: state.addedBy.indices.contains(position) ? state.addedBy[position] : nil)
+                        .contextMenu {
+                            if offset > 0 {
+                                Button("Suona dopo questo", systemImage: "text.line.first.and.arrowtriangle.forward") {
+                                    guest.send(.move(from: offset, to: 0, trackId: track.id))
+                                }
+                            }
+                            Button("Togli dalla coda", systemImage: "minus.circle", role: .destructive) {
+                                guest.send(.remove(position: position, trackId: track.id))
+                            }
+                        }
+                        .swipeActions(edge: .leading) {
+                            if offset > 0 {
+                                Button("Suona dopo", systemImage: "text.line.first.and.arrowtriangle.forward") {
+                                    guest.send(.move(from: offset, to: 0, trackId: track.id))
+                                }
+                                .tint(Color.jade)
+                            }
+                        }
                 }
                 .onDelete { offsets in
                     let base = (state.currentIndex ?? -1) + 1
@@ -331,7 +362,7 @@ private struct JamRoomContent: View {
                 HStack {
                     Text("Prossimi")
                     Spacer()
-                    if !state.upcoming.isEmpty { EditButton().font(.caption) }
+                    if !state.upcoming.isEmpty { EditButton().font(.subheadline.bold()).textCase(nil) }
                 }
             }
 
@@ -395,7 +426,7 @@ private struct JamSearchSheet: View {
                     Label(added, systemImage: "checkmark.circle.fill").foregroundStyle(Color.jade)
                 }
                 if !albums.isEmpty {
-                    Section("Album") {
+                    Section(text.isEmpty ? "Aggiunti di recente" : "Album") {
                         ForEach(albums) { album in
                             NavigationLink {
                                 JamAlbumList(album: album) { message in added = message }
@@ -432,18 +463,20 @@ private struct JamSearchSheet: View {
                 }
             }
             .overlay {
-                if text.isEmpty {
-                    ContentUnavailableView("Cerca nella musica di \(guest.state?.hostName ?? "chi ospita")",
-                                           systemImage: "magnifyingglass", description: Text("Brani e album della sua libreria."))
-                } else if tracks.isEmpty, albums.isEmpty {
-                    ContentUnavailableView.search(text: text)
+                if tracks.isEmpty, albums.isEmpty {
+                    if text.isEmpty {
+                        ContentUnavailableView("Cerca nella musica di \(guest.state?.hostName ?? "chi ospita")",
+                                               systemImage: "magnifyingglass", description: Text("Brani, album e artisti della sua libreria."))
+                    } else {
+                        ContentUnavailableView.search(text: text)
+                    }
                 }
             }
-            .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Brani, album")
+            .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Brani, album, artisti")
             .task(id: text) {
+                // Empty: the host's latest albums, to pick from without typing.
                 let query = text
-                guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { tracks = []; albums = []; return }
-                try? await Task.sleep(for: .milliseconds(300))
+                if !query.isEmpty { try? await Task.sleep(for: .milliseconds(300)) }
                 guard !Task.isCancelled else { return }
                 let results = await guest.search(query)
                 guard !Task.isCancelled else { return }

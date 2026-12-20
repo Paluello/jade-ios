@@ -19,6 +19,19 @@ final class BrowseQueriesTests: XCTestCase {
         }
     }
 
+    func testRoomSearchFindsArtistsAndShowsRecentAlbumsWhenEmpty() async throws {
+        let db = try AppDatabase.inMemory()
+        try await seed(db)
+        let byArtist = try db.roomSearch("punkreas")
+        XCTAssertEqual(Set(byArtist.tracks.map(\.id)), ["t1", "t3"])
+        XCTAssertEqual(byArtist.albums.map(\.id), ["al2"])
+        let byTitle = try db.roomSearch("canto")
+        XCTAssertEqual(byTitle.tracks.map(\.id), ["t2"])
+        let empty = try db.roomSearch("  ")
+        XCTAssertEqual(empty.tracks, [])
+        XCTAssertEqual(empty.albums.map(\.id), ["al2", "al1"])
+    }
+
     func testDuplicateArtistsAreMergedInList() async throws {
         let db = try AppDatabase.inMemory()
         try await seed(db)

@@ -155,7 +155,7 @@ final class JamHostModel {
         case .edit(let edit):
             apply(edit, from: guest)
         case .search(let requestId, let text):
-            let results = (try? app?.database?.search(text, limit: 30)) ?? SearchResults()
+            let results = (try? app?.database?.roomSearch(text, limit: 30)) ?? ([], [])
             let tracks = results.tracks.map(jamTrack)
             let albums = results.albums.map { JamAlbum(id: $0.id, name: $0.name, artist: $0.albumArtistName, year: $0.year) }
             try? await channel.write(JamMessage.searchResults(requestId: requestId, tracks: tracks, albums: albums))

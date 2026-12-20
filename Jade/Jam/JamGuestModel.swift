@@ -21,6 +21,8 @@ final class JamGuestModel {
     private(set) var myId: String?
     /// Covers already received from the host, by album id.
     private(set) var covers: [String: UIImage] = [:]
+    /// How the phones are connected, for the check line under the player ("Diretto · 40 ms").
+    private(set) var linkInfo: String?
     let player = JamGuestPlayer()
 
     var isActive: Bool {
@@ -59,6 +61,7 @@ final class JamGuestModel {
             tasks.append(Task { [weak self] in await self?.listen(channel) })
             tasks.append(Task { [weak self] in await self?.pingLoop(channel) })
             tasks.append(Task { [weak self] in await self?.syncLoop() })
+            tasks.append(Task { [weak self] in await self?.linkLoop(connection) })
         } catch {
             await end("Non riesco a raggiungere \(invite.hostName ?? "chi ti ha invitato"). Controlla che la stanza sia ancora aperta e riprova.")
         }
@@ -89,6 +92,7 @@ final class JamGuestModel {
         myId = nil
         coversAsked = []
         covers = [:]
+        linkInfo = nil
         status = reason.map { .ended($0) } ?? .idle
     }
 
@@ -142,6 +146,19 @@ final class JamGuestModel {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(1))
             if let state, clock.isReady { player.follow(state, hostNowMs: hostTimeNowMs) }
+        }
+    }
+
+    private func linkLoop(_ connection: Connection) async {
+        while !Task.isCancelled {
+            let paths = connection.paths()
+            if let path = paths.first(where: \.isSelected) ?? paths.first {
+                linkInfo = "\(path.isRelay ? "Tramite relay" : "Diretto") · \(path.rttMs) ms"
+            } else {
+                linkInfo = "Cerco la strada…"
+            }
+            if !clock.isReady { linkInfo = (linkInfo ?? "") + " · orologio non ancora allineato" }
+            try? await Task.sleep(for: .seconds(3))
         }
     }
 

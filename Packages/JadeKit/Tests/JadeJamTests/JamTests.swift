@@ -97,3 +97,37 @@ final class JamInviteTests: XCTestCase {
         XCTAssertNil(JamInvite.parse("endpoint with spaces"))
     }
 }
+
+final class JamContentTypeTests: XCTestCase {
+    func testJellyfinContainerLists() {
+        XCTAssertEqual(JamContentType.uti(forContainer: "flac"), "org.xiph.flac")
+        XCTAssertEqual(JamContentType.uti(forContainer: "mov,mp4,m4a,3gp,3g2,mj2"), "com.apple.m4a-audio")
+        XCTAssertEqual(JamContentType.uti(forContainer: "MP3"), "public.mp3")
+        XCTAssertEqual(JamContentType.uti(forContainer: nil), "public.audio")
+    }
+}
+
+final class JamHTTPTests: XCTestCase {
+    func testParsesRangeRequests() {
+        let request = JamHTTP.parse("GET /audio/abc%20123.flac HTTP/1.1\r\nHost: 127.0.0.1\r\nRange: bytes=100-199\r\n\r\n")
+        XCTAssertEqual(request, JamHTTP.Request(method: "GET", trackId: "abc 123", rangeStart: 100, rangeEnd: 199))
+        let open = JamHTTP.parse("GET /audio/x.mp3 HTTP/1.1\r\nrange: bytes=5-\r\n\r\n")
+        XCTAssertEqual(open?.rangeStart, 5)
+        XCTAssertNil(open?.rangeEnd)
+        XCTAssertNil(JamHTTP.parse("GET /other HTTP/1.1\r\n\r\n"))
+    }
+
+    func testAnswersWithTheRightPiece() {
+        let ranged = JamHTTP.responseHead(for: .init(method: "GET", trackId: "x", rangeStart: 0, rangeEnd: 1), total: 1000, mime: "audio/flac")
+        XCTAssertTrue(ranged.head.hasPrefix("HTTP/1.1 206"))
+        XCTAssertTrue(ranged.head.contains("Content-Range: bytes 0-1/1000"))
+        XCTAssertEqual(ranged.length, 2)
+        let tail = JamHTTP.responseHead(for: .init(method: "GET", trackId: "x", rangeStart: 900, rangeEnd: nil), total: 1000, mime: "audio/flac")
+        XCTAssertEqual(tail.offset, 900)
+        XCTAssertEqual(tail.length, 100)
+        let whole = JamHTTP.responseHead(for: .init(method: "GET", trackId: "x"), total: 1000, mime: "audio/flac")
+        XCTAssertTrue(whole.head.hasPrefix("HTTP/1.1 200"))
+        XCTAssertEqual(whole.length, 1000)
+        XCTAssertTrue(JamHTTP.responseHead(for: .init(method: "GET", trackId: "x", rangeStart: 2000), total: 1000, mime: "a").head.hasPrefix("HTTP/1.1 416"))
+    }
+}

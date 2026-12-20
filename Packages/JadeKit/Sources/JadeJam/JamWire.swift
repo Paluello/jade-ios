@@ -120,8 +120,15 @@ public enum JamInvite {
 
 /// The file type AVFoundation needs to read a song that doesn't come from a URL with an extension.
 public enum JamContentType {
+    /// Jellyfin can name several containers at once ("mov,mp4,m4a,3gp,3g2,mj2" for an .m4a file).
     public static func uti(forContainer container: String?) -> String {
-        switch container?.lowercased() {
+        let names = (container ?? "").lowercased().split(separator: ",").map(String.init)
+        for name in names where uti(single: name) != "public.audio" { return uti(single: name) }
+        return "public.audio"
+    }
+
+    private static func uti(single container: String) -> String {
+        switch container {
         case "mp3": "public.mp3"
         case "flac": "org.xiph.flac"
         case "m4a", "mp4", "aac", "alac": "com.apple.m4a-audio"
@@ -129,6 +136,81 @@ public enum JamContentType {
         case "aiff", "aif": "public.aiff-audio"
         case "ogg", "opus": "org.xiph.ogg-audio"
         default: "public.audio"
+        }
+    }
+}
+
+/// The HTTP side of the guest's player: a request for part of a song on the phone's own little server.
+public enum JamHTTP {
+    public struct Request: Equatable, Sendable {
+        public var method: String
+        public var trackId: String
+        /// From the Range header; nil when the whole file is asked for.
+        public var rangeStart: Int64?
+        public var rangeEnd: Int64?
+    }
+
+    /// Reads "GET /audio/<id>.<ext> HTTP/1.1" and a "Range: bytes=a-b" (or "a-") header.
+    public static func parse(_ head: String) -> Request? {
+        let lines = head.components(separatedBy: "\r\n")
+        let parts = lines.first?.split(separator: " ") ?? []
+        guard parts.count >= 2, parts[1].hasPrefix("/audio/") else { return nil }
+        var name = String(parts[1].dropFirst("/audio/".count))
+        if let dot = name.lastIndex(of: ".") { name = String(name[..<dot]) }
+        guard !name.isEmpty, let trackId = name.removingPercentEncoding else { return nil }
+        var request = Request(method: String(parts[0]), trackId: trackId)
+        for line in lines.dropFirst() {
+            let pair = line.split(separator: ":", maxSplits: 1)
+            guard pair.count == 2, pair[0].trimmingCharacters(in: .whitespaces).lowercased() == "range" else { continue }
+            let value = pair[1].trimmingCharacters(in: .whitespaces)
+            guard value.hasPrefix("bytes=") else { continue }
+            let bounds = value.dropFirst(6).split(separator: "-", omittingEmptySubsequences: false)
+            if bounds.count == 2 {
+                request.rangeStart = Int64(bounds[0])
+                request.rangeEnd = Int64(bounds[1])
+            }
+        }
+        return request
+    }
+
+    /// The headers of the answer, once the host has said how big the file is.
+    public static func responseHead(for request: Request, total: Int64, mime: String) -> (head: String, offset: Int64, length: Int64) {
+        guard let start = request.rangeStart, start < total else {
+            if request.rangeStart != nil {
+                return ("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */\(total)\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", 0, 0)
+            }
+            let head = "HTTP/1.1 200 OK\r\nContent-Type: \(mime)\r\nContent-Length: \(total)\r\nAccept-Ranges: bytes\r\nConnection: close\r\n\r\n"
+            return (head, 0, total)
+        }
+        let end = min(request.rangeEnd ?? (total - 1), total - 1)
+        let length = end - start + 1
+        let head = "HTTP/1.1 206 Partial Content\r\nContent-Type: \(mime)\r\nContent-Length: \(length)\r\nContent-Range: bytes \(start)-\(end)/\(total)\r\nAccept-Ranges: bytes\r\nConnection: close\r\n\r\n"
+        return (head, start, length)
+    }
+}
+
+extension JamContentType {
+    public static func mime(forContainer container: String?) -> String {
+        switch uti(forContainer: container) {
+        case "public.mp3": "audio/mpeg"
+        case "org.xiph.flac": "audio/flac"
+        case "com.apple.m4a-audio": "audio/mp4"
+        case "com.microsoft.waveform-audio": "audio/wav"
+        case "public.aiff-audio": "audio/aiff"
+        case "org.xiph.ogg-audio": "audio/ogg"
+        default: "application/octet-stream"
+        }
+    }
+
+    public static func fileExtension(forContainer container: String?) -> String {
+        switch uti(forContainer: container) {
+        case "public.mp3": "mp3"
+        case "org.xiph.flac": "flac"
+        case "com.apple.m4a-audio": "m4a"
+        case "com.microsoft.waveform-audio": "wav"
+        case "public.aiff-audio": "aiff"
+        case "org.xiph.ogg-audio": "ogg"
+        default: "audio"
         }
     }
 }
