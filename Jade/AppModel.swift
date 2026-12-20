@@ -4,6 +4,7 @@ import Network
 import Observation
 import UIKit
 import JadeCore
+import JadeJam
 import JadeServerKit
 import JellyfinKit
 
@@ -39,6 +40,12 @@ final class AppModel {
 
     /// A page to open in the current tab, asked for from outside it (player, song menus).
     var pendingRoute: AppRoute?
+
+    /// "Ascolta insieme": this phone as the room's host, or as a guest in someone else's room.
+    let jamHost = JamHostModel()
+    let jamGuest = JamGuestModel()
+    /// The "Entra con un invito" sheet, from a jade://jam link (QR) or from the welcome screen.
+    var jamJoin: JamJoinRequest?
 
     /// The local library while signed in.
     var database: AppDatabase? {
@@ -118,6 +125,7 @@ final class AppModel {
 
     private func start() async {
         guard case .starting = phase else { return }
+        jamHost.attach(self)
         watchNetwork()
         jadeServer.start(session: { [weak self] in self?.session })
         if Self.isDemo {
@@ -184,6 +192,7 @@ final class AppModel {
     /// Signs out at once (the login screen shows right away), then cleans up: stops the sync,
     /// deletes the downloaded files and erases the library. Nothing heavy runs on the main thread.
     func signOut() async {
+        await jamHost.close()
         player.stop()
         let running = syncTask
         running?.cancel()
@@ -621,4 +630,10 @@ extension JellyfinError {
         case .decoding: "Il server ha risposto in un formato inatteso."
         }
     }
+}
+
+/// Opens the sheet to join a room, with the invite when it came from a link.
+struct JamJoinRequest: Identifiable {
+    let id = UUID()
+    var invite: JamInvite.Parsed?
 }

@@ -104,6 +104,11 @@ public enum JellyfinURLs {
         ])
     }
 
+    /// The original file, streamed as it is, with byte ranges ("Ascolta insieme" sends it on to guests).
+    public static func staticAudio(session: JellyfinSession, itemId: String) -> URL {
+        build(session, "Audio/\(itemId)/stream", [("static", "true"), ("api_key", session.accessToken)])
+    }
+
     /// The original file, as stored on the server: what Jade keeps for offline listening.
     public static func download(session: JellyfinSession, itemId: String) -> URL {
         build(session, "Items/\(itemId)/Download", [("api_key", session.accessToken)])

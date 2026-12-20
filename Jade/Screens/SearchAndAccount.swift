@@ -210,6 +210,8 @@ struct AccountView: View {
 
             JadeServerSection()
 
+            JamSection()
+
             AppIconSection()
 
             Section("Jade") {

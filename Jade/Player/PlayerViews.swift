@@ -94,6 +94,7 @@ struct PlayerView: View {
     @Environment(AppModel.self) private var model
     @State private var scrubbing: Double?
     @State private var mode: Mode = Self.initialMode
+    @State private var showsJam = false
     @Namespace private var space
 
     /// `-JadeDemoPlayerMode queue|lyrics` opens the player on that view (screenshots).
@@ -158,6 +159,7 @@ struct PlayerView: View {
                 .opacity(0.45)
                 .ignoresSafeArea()
         }
+        .sheet(isPresented: $showsJam) { JamHostSheet() }
     }
 
     private func toggle(_ target: Mode) {
@@ -186,6 +188,8 @@ struct PlayerView: View {
                 Button("Vai all'artista", systemImage: "music.mic") { model.openArtist(of: track) }
                 TrackActions(track: track, showsNavigation: false)
             }
+            Divider()
+            Button(model.jamHost.isOpen ? "Ascolta insieme · \(model.jamHost.guests.count)" : "Ascolta insieme", systemImage: "person.2.wave.2") { showsJam = true }
         } label: {
             VStack(alignment: .leading, spacing: compact ? 2 : 4) {
                 Text(player.current?.name ?? "Niente in riproduzione")

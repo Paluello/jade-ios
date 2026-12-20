@@ -27,6 +27,7 @@ struct LoginView: View {
 
 private struct WelcomeStep: View {
     let start: () -> Void
+    @Environment(AppModel.self) private var model
     @State private var appeared = false
 
     var body: some View {
@@ -65,6 +66,15 @@ private struct WelcomeStep: View {
                     .background(Capsule().fill(Color.jade))
             }
             .buttonStyle(.plain)
+            // A friend's room needs no Jellyfin account: the music comes from their phone.
+            Button {
+                model.jamJoin = JamJoinRequest(invite: nil)
+            } label: {
+                Label("Ho un invito ad ascoltare insieme", systemImage: "person.2.wave.2")
+                    .font(.subheadline)
+                    .frame(maxWidth: .infinity).frame(height: 44)
+            }
+            .padding(.top, 6)
         }
         .padding(28)
         .toolbar(.hidden, for: .navigationBar)
