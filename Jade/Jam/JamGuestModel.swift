@@ -181,7 +181,7 @@ final class JamGuestModel {
     }
 
     private func askCovers(_ state: JamRoomState) {
-        let ids = ([state.current] + state.upcoming.prefix(20)).compactMap { $0?.albumId }
+        let ids = ([state.current].compactMap { $0 } + Array(state.upcoming.prefix(20))).compactMap(\.albumId)
         for id in ids where !coversAsked.contains(id) {
             coversAsked.insert(id)
             Task { [weak self] in

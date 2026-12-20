@@ -178,9 +178,9 @@ final class JamResourceLoader: NSObject, AVAssetResourceLoaderDelegate, @uncheck
         let length: Int64? = loadingRequest.dataRequest.map { $0.requestsAllDataToEndOfResource ? nil : Int64($0.requestedLength) } ?? 2
         let box = Box(request: loadingRequest)
         let key = ObjectIdentifier(loadingRequest)
-        running[key] = Task { [weak self] in
-            await self?.serve(box, request: JamStreamRequest(kind: .audio, id: trackId, offset: offset, length: length), container: container)
-            self?.queue.async { self?.running[key] = nil }
+        running[key] = Task { [self] in
+            await serve(box, request: JamStreamRequest(kind: .audio, id: trackId, offset: offset, length: length), container: container)
+            queue.async { self.running[key] = nil }
         }
         return true
     }
