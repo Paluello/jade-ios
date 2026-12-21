@@ -35,7 +35,8 @@ public struct PendingPlay: Codable, FetchableRecord, Sendable, Equatable {
 }
 
 extension AppDatabase {
-    /// A song starts: the row exists at once, so Home's "recently played" updates right away.
+    /// A song starts: the row exists at once (so a closed app loses little), but Home's "recently played"
+    /// ignores it until the song counts as listened (see `PlayRules`): a skip or a few seconds never show there.
     @discardableResult
     public func startPlay(trackId: String, durationSeconds: Double?, at date: Date = Date()) async throws -> Int64 {
         try await writer.write { db in
@@ -45,10 +46,15 @@ extension AppDatabase {
         }
     }
 
-    /// Saves how long the song has been listened to so far, so a closed app loses little.
+    /// Saves how long the song has been listened to so far, so a closed app loses little. Once the song
+    /// passes the listened threshold the play counts at once, so its album joins "recently played" mid-song.
     public func updatePlay(id: Int64, secondsPlayed: Double) async throws {
         try await writer.write { db in
-            try db.execute(sql: "UPDATE play SET secondsPlayed = ? WHERE id = ? AND endedAt IS NULL", arguments: [secondsPlayed, id])
+            guard let row = try Row.fetchOne(db, sql: "SELECT durationSeconds, counted FROM play WHERE id = ? AND endedAt IS NULL", arguments: [id]) else { return }
+            let duration: Double? = row["durationSeconds"]
+            let alreadyCounted: Bool = row["counted"]
+            let counted = alreadyCounted || PlayRules.isCounted(secondsPlayed: secondsPlayed, durationSeconds: duration)
+            try db.execute(sql: "UPDATE play SET secondsPlayed = ?, counted = ? WHERE id = ?", arguments: [secondsPlayed, counted, id])
         }
     }
 
