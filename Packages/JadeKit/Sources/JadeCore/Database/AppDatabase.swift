@@ -163,6 +163,10 @@ public final class AppDatabase: Sendable {
             // Jade-Server gets only plays with a real length.
             try db.execute(sql: "UPDATE play SET endedAt = playedAt, counted = 1, sentToServer = 1")
         }
+        // Where a play started from ("mix:<id>"…), so Jade-Server learns what gets skipped inside its mixes.
+        migrator.registerMigration("v9-play-context") { db in
+            try db.alter(table: "play") { t in t.add(column: "context", .text) }
+        }
         return migrator
     }
 

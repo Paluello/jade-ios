@@ -206,16 +206,18 @@ struct LikedSongsView: View {
 struct PlayButtons: View {
     @Environment(AppModel.self) private var model
     let tracks: [TrackRecord]
+    /// Sent with the plays to Jade-Server ("mix:<id>").
+    var context: String?
 
     var body: some View {
         HStack(spacing: 12) {
             Button {
-                model.play(tracks)
+                model.play(tracks, context: context)
             } label: {
                 Label("Riproduci", systemImage: "play.fill").frame(maxWidth: .infinity)
             }
             Button {
-                model.play(tracks, shuffled: true)
+                model.play(tracks, shuffled: true, context: context)
             } label: {
                 Label("Casuale", systemImage: "shuffle").frame(maxWidth: .infinity)
             }

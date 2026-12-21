@@ -16,7 +16,7 @@ struct RootTabView: View {
     @State private var showsPlayer = ProcessInfo.processInfo.arguments.contains("-JadeDemoPlayer")
     @State private var showsDemoCheckup = false
 
-    /// `-JadeDemoRoute online|requests|request|checkup|downloads|liked` opens a Jade-Server page (screenshots, demo server).
+    /// `-JadeDemoRoute online|requests|request|checkup|downloads|liked|mix` opens a Jade-Server page (screenshots, demo server).
     private static var demoRoute: String? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-JadeDemoRoute"), i + 1 < args.count else { return nil }
@@ -110,6 +110,10 @@ struct RootTabView: View {
         case "checkup": showsDemoCheckup = true
         case "downloads": libraryPath.append(LibraryRoute.downloads)
         case "liked": libraryPath.append(LibraryRoute.liked)
+        case "mix":
+            Task {
+                if let today = await model.loadHomeMixes().mixes.first { homePath.append(today) }
+            }
         default: break
         }
     }

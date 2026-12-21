@@ -92,6 +92,25 @@ final class BrowseQueriesTests: XCTestCase {
         XCTAssertEqual(playedIds, ["al1", "al2"])
     }
 
+    func testRecentlyPlayedIgnoresSkipsAndShortPlays() async throws {
+        let db = try AppDatabase.inMemory()
+        try await seed(db)
+        // A skip after 3 seconds and a song left playing for 10: neither album shows up.
+        let skip = try await db.startPlay(trackId: "t3", durationSeconds: 200)
+        try await db.finishPlay(id: skip, secondsPlayed: 3, endedByUser: true)
+        let current = try await db.startPlay(trackId: "t2", durationSeconds: 200)
+        try await db.updatePlay(id: current, secondsPlayed: 10)
+        var iterator = db.observeRecentlyPlayedAlbums(limit: 10).makeAsyncIterator()
+        let none = try await iterator.next()?.map(\.id)
+        XCTAssertEqual(none, [])
+        // Past half the song it counts, still playing: its album joins the shelf.
+        try await db.updatePlay(id: current, secondsPlayed: 120)
+        var again = db.observeRecentlyPlayedAlbums(limit: 10).makeAsyncIterator()
+        let counted = try await again.next()?.map(\.id)
+        XCTAssertEqual(counted, ["al1"])
+        XCTAssertTrue(try db.playsForJellyfin(limit: 10).isEmpty, "an open play still waits for the end before reaching Jellyfin")
+    }
+
     func testFavoriteSyncedFromServer() {
         let dto = BaseItemDTO(id: "t9", name: "X", userData: .init(isFavorite: true))
         XCTAssertTrue(TrackRecord(dto).isFavorite)

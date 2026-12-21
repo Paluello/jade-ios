@@ -393,14 +393,18 @@ final class PlayerModel {
 
     // MARK: - Plays
 
+    /// Where the current queue comes from ("mix:<id>"), saved with each play. Set by `AppModel.play`.
+    var playContext: String?
+
     private func beginPlay(_ track: TrackRecord) {
         guard let database else { return }
         let id = track.id
         let duration = track.durationSeconds
+        let context = playContext
         listened = 0
         listenedSaved = 0
         lastTick = nil
-        playRow = Task { try? await database.startPlay(trackId: id, durationSeconds: duration) }
+        playRow = Task { try? await database.startPlay(trackId: id, durationSeconds: duration, context: context) }
     }
 
     private func endPlay(endedByUser: Bool) {

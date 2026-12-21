@@ -170,7 +170,7 @@ extension AppDatabase {
                 SELECT album.* FROM album
                 JOIN (SELECT track.albumId AS albumId, MAX(play.playedAt) AS lastPlayed
                       FROM play JOIN track ON track.id = play.trackId
-                      WHERE track.albumId IS NOT NULL GROUP BY track.albumId) recent ON recent.albumId = album.id
+                      WHERE play.counted AND track.albumId IS NOT NULL GROUP BY track.albumId) recent ON recent.albumId = album.id
                 ORDER BY recent.lastPlayed DESC LIMIT ?
                 """, arguments: [limit])
         }
