@@ -25,7 +25,7 @@ struct HomeView: View {
                 } else {
                     shortcuts
                     if learning && mixes.isEmpty { LearningCard() }
-                    MixesSection(mixes: mixes)
+                    MixesSection(mixes: mixes, reload: loadMixes)
                     AlbumShelf(title: "Ascoltati di recente", albums: recentlyPlayed, cardWidth: 160)
                     AlbumShelf(title: "Aggiunti di recente", albums: recentlyAdded, cardWidth: 130)
                 }

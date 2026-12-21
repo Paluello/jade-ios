@@ -355,10 +355,13 @@ public struct PlayUpload: Encodable, Sendable, Equatable {
     public let durationSeconds: Double?
     public let skipped: Bool
     public let source: String
+    /// Where the play started from ("mix:<id>"); left out when unknown. Servers before 1.6 ignore it.
+    public let context: String?
 
-    public init(trackId: String, startedAt: Date, secondsPlayed: Double, durationSeconds: Double?, skipped: Bool, source: String = "jade-ios") {
+    public init(trackId: String, startedAt: Date, secondsPlayed: Double, durationSeconds: Double?, skipped: Bool,
+                source: String = "jade-ios", context: String? = nil) {
         self.trackId = trackId; self.startedAt = startedAt; self.secondsPlayed = secondsPlayed
-        self.durationSeconds = durationSeconds; self.skipped = skipped; self.source = source
+        self.durationSeconds = durationSeconds; self.skipped = skipped; self.source = source; self.context = context
     }
 }
 
@@ -375,9 +378,29 @@ public struct SuggestionReason: Decodable, Sendable, Hashable {
     public let tag: String?
     public let months: Int?
     public let relation: String?
+    /// `similar_track`: the song it sounds like.
+    public let track: String?
+    /// `time_of_day`: morning, afternoon, evening or night.
+    public let daypart: String?
+    /// `mood`: chill, energy, focus, melancholy or party.
+    public let mood: String?
 
-    public init(kind: String, artist: String? = nil, tag: String? = nil, months: Int? = nil, relation: String? = nil) {
+    public init(kind: String, artist: String? = nil, tag: String? = nil, months: Int? = nil, relation: String? = nil,
+                track: String? = nil, daypart: String? = nil, mood: String? = nil) {
         self.kind = kind; self.artist = artist; self.tag = tag; self.months = months; self.relation = relation
+        self.track = track; self.daypart = daypart; self.mood = mood
+    }
+
+    /// Mood keys of Jade-Server's mixes, as the app says them.
+    public static func moodName(_ key: String) -> String? {
+        switch key {
+        case "chill": "tranquillo"
+        case "energy": "carico"
+        case "focus": "per concentrarsi"
+        case "melancholy": "malinconico"
+        case "party": "da festa"
+        default: nil
+        }
     }
 
     /// One line under the song. Nil when there is nothing worth saying (the song a radio starts from).
@@ -400,6 +423,21 @@ public struct SuggestionReason: Decodable, Sendable, Hashable {
         case "rediscover":
             guard let months else { return "Non lo ascolti da un po'" }
             return months >= 12 ? "Non lo ascolti da più di un anno" : "Non lo ascolti da \(months) mesi"
+        case "similar_track":
+            if let track, let artist { return "Simile a \(track) di \(artist)" }
+            return track.map { "Simile a \($0)" }
+        case "more_from": return artist.map { "Altro di \($0)" }
+        case "time_of_day":
+            switch daypart {
+            case "morning": return "Lo ascolti spesso la mattina"
+            case "afternoon": return "Lo ascolti spesso il pomeriggio"
+            case "evening": return "Lo ascolti spesso la sera"
+            case "night": return "Lo ascolti spesso di notte"
+            default: return nil
+            }
+        case "mood": return mood.flatMap(Self.moodName).map { "Per un momento \($0)" }
+        case "on_repeat": return "Lo stai ascoltando di continuo"
+        case "top_genre": return "Dal tuo genere più ascoltato"
         case "same_artist": return nil
         case "seed": return nil
         default: return nil
@@ -670,5 +708,27 @@ public struct MixDetail: Decodable, Sendable, Equatable {
     public init(from decoder: Decoder) throws {
         mix = try MixSummary(from: decoder)
         tracks = try decoder.container(keyedBy: CodingKeys.self).decode([SuggestedTrack].self, forKey: .tracks)
+    }
+}
+
+/// `GET /mixes/options`: what "Crea un mix" can ask for.
+public struct MixOptions: Decodable, Sendable, Equatable {
+    public struct Mood: Decodable, Sendable, Hashable { public let key: String; public let name: String }
+    public struct Genre: Decodable, Sendable, Hashable { public let key: String; public let name: String; public let trackCount: Int? }
+    public let moods: [Mood]
+    public let genres: [Genre]
+    public let minutes: [Int]
+}
+
+/// Where "Crea un mix" starts from: a genre (its key), an artist (by name) or your most played songs.
+public enum MixSeed: Sendable, Hashable {
+    case genre(String), artist(String), top
+
+    var json: [String: String] {
+        switch self {
+        case .genre(let key): ["kind": "genre", "value": key]
+        case .artist(let name): ["kind": "artist", "value": name]
+        case .top: ["kind": "top", "value": ""]
+        }
     }
 }

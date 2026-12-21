@@ -27,6 +27,12 @@ struct HomeMix: Identifiable, Hashable {
 
     /// Whether the songs came from Jade-Server, so "Non mi interessa" makes sense.
     var canHide: Bool { source != .local }
+    /// "Altri brani": Jade-Server can make these again with other songs.
+    var canRefresh: Bool { source == .server && ["today", "taste", "weekly", "custom"].contains(kind) }
+    /// Sent with the plays, so Jade-Server learns what gets skipped in its own mixes.
+    var playContext: String? { source == .server ? "mix:\(id)" : nil }
+    /// Mixes made with "Crea un mix" can be deleted.
+    var canDelete: Bool { source == .server && kind == "custom" }
 }
 
 struct MixSong: Identifiable, Hashable {
@@ -93,7 +99,7 @@ extension AppModel {
         return mixSongs(from: detail.tracks)
     }
 
-    private func mixSongs(from suggested: [SuggestedTrack]) -> [MixSong] {
+    func mixSongs(from suggested: [SuggestedTrack]) -> [MixSong] {
         let reasons = Dictionary(suggested.map { ($0.trackId, $0.because.text) }, uniquingKeysWith: { first, _ in first })
         let tracks = (try? database?.tracks(ids: suggested.map(\.trackId))) ?? []
         return tracks.map { MixSong(track: $0, reason: reasons[$0.id] ?? nil) }
@@ -157,6 +163,12 @@ extension AppModel {
 struct MixesSection: View {
     @Environment(AppModel.self) private var model
     let mixes: [HomeMix]
+    /// Loads the mixes again, so a new one shows up after "Crea un mix".
+    var reload: () async -> Void = {}
+    @State private var creating = false
+
+    /// "Crea un mix" needs Jade-Server's mixes (1.6 or newer).
+    private var canCreate: Bool { mixes.contains { $0.source == .server } }
 
     var body: some View {
         if let today = mixes.first {
@@ -179,7 +191,23 @@ struct MixesSection: View {
                         }
                     }
                 }
+                if canCreate {
+                    Button {
+                        creating = true
+                    } label: {
+                        Label("Crea un mix dal tuo umore", systemImage: "plus")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                                .foregroundStyle(.secondary))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accentColor)
+                    .padding(.horizontal)
+                }
             }
+            .sheet(isPresented: $creating, onDismiss: { Task { await reload() } }) { CreateMixSheet() }
         }
     }
 }
@@ -277,7 +305,7 @@ struct MixHeroCard: View {
         var songs = mix.songs
         if songs.isEmpty, mix.source == .server { songs = (try? await model.songs(ofMix: mix.id)) ?? [] }
         guard !songs.isEmpty else { return }
-        model.play(songs.map(\.track))
+        model.play(songs.map(\.track), context: mix.playContext)
     }
 }
 
@@ -314,6 +342,8 @@ struct MixDetailView: View {
     let mix: HomeMix
     @State private var songs: [MixSong]
     @State private var failed = false
+    @State private var refreshing = false
+    @Environment(\.dismiss) private var dismiss
 
     init(mix: HomeMix) {
         self.mix = mix
@@ -342,7 +372,7 @@ struct MixDetailView: View {
                     Text(mix.description).font(.subheadline)
                 }
                 Text(meta).font(.footnote).foregroundStyle(.secondary)
-                PlayButtons(tracks: tracks)
+                PlayButtons(tracks: tracks, context: mix.playContext)
                     .disabled(tracks.isEmpty)
             }
             .listRowSeparator(.hidden)
@@ -360,8 +390,26 @@ struct MixDetailView: View {
                 .listRowSeparator(.hidden)
             }
             ForEach(songs) { song in
-                TrackRow(track: song.track, queue: tracks, showsCover: true, note: song.reason,
+                TrackRow(track: song.track, queue: tracks, showsCover: true,
+                         onTap: { model.play(tracks, startAt: tracks.firstIndex(of: song.track) ?? 0, context: mix.playContext) },
+                         note: song.reason,
                          onHide: mix.canHide && model.jadeServer.isConnected ? { whole in hide(song, wholeArtist: whole) } : nil)
+            }
+            if mix.canRefresh && !songs.isEmpty {
+                Button {
+                    Task { await refresh() }
+                } label: {
+                    HStack {
+                        if refreshing { ProgressView() }
+                        Text("Altri brani così").font(.subheadline.weight(.semibold))
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.quaternary))
+                }
+                .buttonStyle(.plain)
+                .disabled(refreshing)
+                .listRowSeparator(.hidden)
+                .padding(.top, 8)
             }
         }
         .listStyle(.plain)
@@ -372,10 +420,18 @@ struct MixDetailView: View {
                 Menu {
                     Button("Riproduci dopo", systemImage: "text.line.first.and.arrowtriangle.forward") { model.playNext(tracks) }
                     Button("Aggiungi in coda", systemImage: "text.line.last.and.arrowtriangle.forward") { model.addToQueue(tracks) }
+                    if mix.canDelete {
+                        Button("Elimina mix", systemImage: "trash", role: .destructive) {
+                            Task {
+                                try? await model.jadeServer.deleteMix(id: mix.id)
+                                dismiss()
+                            }
+                        }
+                    }
                 } label: {
                     Label("Altro", systemImage: "ellipsis")
                 }
-                .disabled(tracks.isEmpty)
+                .disabled(tracks.isEmpty && !mix.canDelete)
             }
         }
         .task(id: mix.id) {
@@ -396,6 +452,15 @@ struct MixDetailView: View {
         return parts.joined(separator: " · ")
     }
 
+    private func refresh() async {
+        refreshing = true
+        defer { refreshing = false }
+        if let detail = try? await model.jadeServer.refreshMix(id: mix.id) {
+            let fresh = model.mixSongs(from: detail.tracks)
+            if !fresh.isEmpty { songs = fresh }
+        }
+    }
+
     /// "Non mi interessa": the song (or every song of its artist) leaves the mix at once.
     private func hide(_ song: MixSong, wholeArtist: Bool) {
         let track = song.track
@@ -411,6 +476,158 @@ struct MixDetailView: View {
             } else {
                 try? await model.jadeServer.hide(kind: "track", key: track.id, label: "\(track.name) · \(artist)")
             }
+        }
+    }
+}
+
+/// "Crea un mix": how you feel, where to start from, how long. Jade-Server makes it (kept 7 days) and it starts playing.
+struct CreateMixSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var options: MixOptions?
+    @State private var mood: String?
+    @State private var start: Start = .library
+    @State private var genre: String?
+    @State private var minutes = 60
+    @State private var working = false
+    @State private var problem: String?
+
+    enum Start: Hashable { case library, genre, top }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    if let options {
+                        group("Come ti senti?") {
+                            ForEach(options.moods, id: \.key) { item in
+                                chip(item.name, selected: mood == item.key) { mood = mood == item.key ? nil : item.key }
+                            }
+                        }
+                        group("Da dove parto?") {
+                            chip("Tutta la libreria", selected: start == .library) { start = .library }
+                            if !options.genres.isEmpty {
+                                chip("Un genere", selected: start == .genre) {
+                                    start = .genre
+                                    if genre == nil { genre = options.genres.first?.key }
+                                }
+                            }
+                            chip("I miei più ascoltati", selected: start == .top) { start = .top }
+                        }
+                        if start == .genre {
+                            group("Quale genere?") {
+                                ForEach(options.genres, id: \.key) { item in
+                                    chip(item.name, selected: genre == item.key) { genre = item.key }
+                                }
+                            }
+                        }
+                        group("Quanto dura?") {
+                            ForEach(options.minutes, id: \.self) { value in
+                                chip(Self.length(value), selected: minutes == value) { minutes = value }
+                            }
+                        }
+                        if let problem {
+                            Text(problem).font(.subheadline).foregroundStyle(.red)
+                        }
+                        Button {
+                            Task { await create() }
+                        } label: {
+                            HStack {
+                                if working { ProgressView().tint(.black) }
+                                Text("Crea e ascolta").font(.headline)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.capsule)
+                        .foregroundStyle(.black)
+                        .disabled(working)
+                        Text("Il mix resta in Home per una settimana.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity)
+                    } else if let problem {
+                        ContentUnavailableView("Non riesco a creare mix", systemImage: "wifi.exclamationmark", description: Text(problem))
+                    } else {
+                        ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+                    }
+                }
+                .padding()
+            }
+            .navigationTitle("Crea un mix")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() } }
+            }
+        }
+        .presentationDetents([.large])
+        .task {
+            do {
+                let loaded = try await model.jadeServer.mixOptions()
+                options = loaded
+                if loaded.minutes.contains(60) { minutes = 60 } else if let first = loaded.minutes.first { minutes = first }
+            } catch {
+                problem = "Jade-Server non risponde, o è una versione che non sa ancora creare mix."
+            }
+        }
+    }
+
+    private static func length(_ minutes: Int) -> String {
+        if minutes < 60 { return "\(minutes) min" }
+        if minutes == 60 { return "1 ora" }
+        if minutes % 60 == 0 { return "\(minutes / 60) ore" }
+        return "\(minutes / 60) h \(minutes % 60) min"
+    }
+
+    private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.headline)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) { content() }
+            }
+        }
+    }
+
+    private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .foregroundStyle(selected ? Color.black : Color.primary)
+                .background(selected ? Color.jade : Color.clear, in: Capsule())
+                .overlay(Capsule().strokeBorder(selected ? Color.clear : Color.secondary.opacity(0.4)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func create() async {
+        working = true
+        problem = nil
+        defer { working = false }
+        let seed: MixSeed? = switch start {
+        case .library: nil
+        case .genre: genre.map { MixSeed.genre($0) }
+        case .top: .top
+        }
+        do {
+            let detail = try await model.jadeServer.createMix(mood: mood, seed: seed, minutes: minutes)
+            let songs = model.mixSongs(from: detail.tracks)
+            guard !songs.isEmpty else {
+                problem = "Il mix è vuoto: i brani non sono ancora nella libreria del telefono. Aggiorna la libreria e riprova."
+                return
+            }
+            model.play(songs.map(\.track), context: "mix:\(detail.mix.id)")
+            dismiss()
+        } catch JadeServerError.api(let code, let message) {
+            switch code {
+            case "learning": problem = "Jade-Server non conosce ancora abbastanza i tuoi ascolti. Ascolta un po' di musica e riprova."
+            case "nothing_found": problem = "Non ho trovato brani adatti. Prova un altro umore o un altro genere."
+            default: problem = message
+            }
+        } catch {
+            problem = "Jade-Server non risponde. Riprova tra poco."
         }
     }
 }

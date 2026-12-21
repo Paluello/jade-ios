@@ -269,16 +269,49 @@ public struct JadeServerClient: Sendable {
         try await get("suggestions/rediscover", query: [URLQueryItem(name: "limit", value: String(limit))])
     }
 
-    /// The mixes made for the person (`GET /mixes`), in the order Home shows them. Servers older than the
-    /// mixes answer 404: the app then builds its own from the suggestions and the library.
-    public func mixes(language: String = "it") async throws -> [MixSummary] {
-        let list: MixList = try await get("mixes", query: [URLQueryItem(name: "lang", value: language)])
+    /// The mixes made for the person (`GET /mixes`), today's first. Servers older than 1.6 answer 404:
+    /// the app then builds its own from the suggestions and the library. The time zone tells morning from evening.
+    public func mixes(language: String = "it", timeZone: TimeZone = .current) async throws -> [MixSummary] {
+        let list: MixList = try await get("mixes", query: Self.mixQuery(language: language, timeZone: timeZone))
         return list.mixes
     }
 
-    public func mix(id: String, language: String = "it") async throws -> MixDetail {
-        let safe = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? id
-        return try await get("mixes/\(safe)", query: [URLQueryItem(name: "lang", value: language)])
+    public func mix(id: String, language: String = "it", timeZone: TimeZone = .current) async throws -> MixDetail {
+        try await get("mixes/\(Self.pathSafe(id))", query: Self.mixQuery(language: language, timeZone: timeZone))
+    }
+
+    /// "Altri brani": the mix made again with other songs (same id). Some mixes come back as they were.
+    public func refreshMix(id: String, language: String = "it", timeZone: TimeZone = .current) async throws -> MixDetail {
+        let call = try request("POST", "mixes/\(Self.pathSafe(id))/refresh", query: Self.mixQuery(language: language, timeZone: timeZone),
+                               body: Data("{}".utf8))
+        return try decode(try await send(call))
+    }
+
+    public func mixOptions(language: String = "it") async throws -> MixOptions {
+        try await get("mixes/options", query: [URLQueryItem(name: "lang", value: language)])
+    }
+
+    /// "Crea un mix": a new mix (kind `custom`, kept 7 days). 409 `learning` and 404 `nothing_found` come as `.api`.
+    public func createMix(mood: String?, seed: MixSeed?, minutes: Int, language: String = "it", timeZone: TimeZone = .current) async throws -> MixDetail {
+        var json: [String: Any] = ["minutes": minutes]
+        if let mood { json["mood"] = mood }
+        if let seed { json["seed"] = seed.json }
+        let body = try JSONSerialization.data(withJSONObject: json)
+        let call = try request("POST", "mixes", query: Self.mixQuery(language: language, timeZone: timeZone), body: body)
+        return try decode(try await send(call))
+    }
+
+    public func deleteMix(id: String) async throws {
+        _ = try await send(try request("DELETE", "mixes/\(Self.pathSafe(id))"))
+    }
+
+    static func mixQuery(language: String, timeZone: TimeZone) -> [URLQueryItem] {
+        [URLQueryItem(name: "lang", value: language), URLQueryItem(name: "tz", value: timeZone.identifier),
+         URLQueryItem(name: "tzOffset", value: String(timeZone.secondsFromGMT() / 60))]
+    }
+
+    static func pathSafe(_ id: String) -> String {
+        id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? id
     }
 
     /// A radio from a song, an album or an artist (by name); give one of them.

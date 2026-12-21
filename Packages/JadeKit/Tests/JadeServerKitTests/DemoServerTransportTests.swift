@@ -16,6 +16,20 @@ final class DemoServerTransportTests: XCTestCase {
         XCTAssertEqual(detail.mix.title, "Lunedì sera")
         XCTAssertEqual(detail.tracks.count, detail.mix.trackCount)
         XCTAssertNotNil(detail.tracks.first?.because.text)
+        let again = try await client.refreshMix(id: mixes[0].id)
+        XCTAssertEqual(again.mix.id, mixes[0].id)
+        let options = try await client.mixOptions()
+        XCTAssertEqual(options.minutes, [30, 60, 120])
+        let made = try await client.createMix(mood: "chill", seed: .genre(options.genres[0].key), minutes: 60)
+        XCTAssertEqual(made.mix.kind, "custom")
+        try await client.deleteMix(id: made.mix.id)
+    }
+
+    func testNewReasonTexts() {
+        XCTAssertEqual(SuggestionReason(kind: "time_of_day", daypart: "evening").text, "Lo ascolti spesso la sera")
+        XCTAssertEqual(SuggestionReason(kind: "similar_track", artist: "Le Persiane", track: "Lampioni").text, "Simile a Lampioni di Le Persiane")
+        XCTAssertEqual(SuggestionReason(kind: "mood", mood: "chill").text, "Per un momento tranquillo")
+        XCTAssertNil(SuggestionReason(kind: "qualcosa-di-nuovo").text)
     }
 
     func testEveryScreenDecodes() async throws {

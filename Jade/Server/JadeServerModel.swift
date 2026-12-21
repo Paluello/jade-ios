@@ -116,6 +116,12 @@ final class JadeServerModel {
     }
     func mixes() async throws -> [MixSummary] { try await perform { try await $0.mixes() } }
     func mix(id: String) async throws -> MixDetail { try await perform { try await $0.mix(id: id) } }
+    func refreshMix(id: String) async throws -> MixDetail { try await perform { try await $0.refreshMix(id: id) } }
+    func mixOptions() async throws -> MixOptions { try await perform { try await $0.mixOptions() } }
+    func createMix(mood: String?, seed: MixSeed?, minutes: Int) async throws -> MixDetail {
+        try await perform { try await $0.createMix(mood: mood, seed: seed, minutes: minutes) }
+    }
+    func deleteMix(id: String) async throws { _ = try await perform { try await $0.deleteMix(id: id); return true } }
     func hide(kind: String, key: String, label: String) async throws {
         _ = try await perform { try await $0.hide(kind: kind, key: key, label: label); return true }
     }

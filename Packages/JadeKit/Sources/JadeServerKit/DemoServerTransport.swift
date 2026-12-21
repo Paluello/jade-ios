@@ -46,7 +46,21 @@ public struct DemoServerTransport: HTTPTransport {
         case ("GET", "suggestions/rediscover"): return (200, ["status": "ok", "tracks": rediscover])
         case ("GET", "suggestions/radio"): return (200, ["status": "ok", "tracks": forYou + rediscover])
         case ("GET", "suggestions/hidden"): return (200, ["items": [["kind": "artist", "key": "Gino Ferla", "label": "Gino Ferla"]]])
-        case ("GET", "mixes"): return (200, ["mixes": mixes.map(\.summary)])
+        case ("GET", "mixes"): return (200, ["generatedAt": iso(-3_600), "mixes": mixes.map(\.summary)])
+        case ("GET", "mixes/options"):
+            return (200, ["moods": [["key": "chill", "name": "Tranquillo"], ["key": "energy", "name": "Carico"],
+                                    ["key": "focus", "name": "Concentrato"], ["key": "melancholy", "name": "Malinconico"],
+                                    ["key": "party", "name": "Festa"]],
+                          "genres": [["key": "cantautorato", "name": "Cantautorato", "trackCount": 412],
+                                     ["key": "indie-folk", "name": "Indie folk", "trackCount": 188],
+                                     ["key": "punk", "name": "Punk", "trackCount": 96]],
+                          "minutes": [30, 60, 120]])
+        case ("POST", "mixes"):
+            var body = mixes[0].summary
+            body["id"] = "demo-mix-custom"; body["kind"] = "custom"; body["title"] = "Cantautori tranquilli"
+            body["featured"] = false
+            body["tracks"] = mixes[0].tracks
+            return (200, body)
         case ("GET", "library/health"): return (200, libraryHealth)
         case ("GET", "library/checkup"): return (200, checkup)
         case ("GET", "library/trash"): return (200, ["items": [] as [Any]])
@@ -63,8 +77,9 @@ public struct DemoServerTransport: HTTPTransport {
             let id = String(path.dropFirst("catalog/albums/".count))
             return (200, albumDetail(id: id))
         }
-        if method == "GET", path.hasPrefix("mixes/") {
-            let id = String(path.dropFirst("mixes/".count))
+        if method == "DELETE", path.hasPrefix("mixes/") { return (204, [String: Any]()) }
+        if path.hasPrefix("mixes/") {
+            let id = String(path.dropFirst("mixes/".count)).replacingOccurrences(of: "/refresh", with: "")
             if let mix = mixes.first(where: { ($0.summary["id"] as? String) == id }) {
                 var body = mix.summary
                 body["tracks"] = mix.tracks
@@ -270,7 +285,7 @@ public struct DemoServerTransport: HTTPTransport {
     /// The demo's mixes: today's in the evening, the top of a genre, the weekly one and the rediscover one.
     static var mixes: [(summary: [String: Any], tracks: [[String: Any]])] {
         let daily: [String: Any] = [
-            "id": "demo-mix-daily", "kind": "daily", "title": "Lunedì sera", "subtitle": "Tranquillo",
+            "id": "demo-mix-today", "kind": "today", "title": "Lunedì sera", "subtitle": "Le Persiane, Vento Basso, Ottavio Riva",
             "description": "Tranquillo, per staccare: i cantautori che ascolti la sera e brani simili che senti poco.",
             "mood": "chill", "status": "ok", "trackCount": forYou.count + 2, "featured": true,
             "coverTrackIds": ["demo-t-9", "demo-t-16", "demo-t-30"], "updatedAt": iso(-3_600), "expiresAt": iso(36_000),

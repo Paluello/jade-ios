@@ -225,9 +225,11 @@ final class AppModel {
         return JellyfinURLs.image(session: session, itemId: itemId, tag: tag, maxWidth: size)
     }
 
-    /// Offline, only songs on the device can play: the others are skipped.
-    func play(_ tracks: [TrackRecord], startAt index: Int = 0, shuffled: Bool = false) {
+    /// Offline, only songs on the device can play: the others are skipped. `context` ("mix:<id>") goes with
+    /// every play of this queue to Jade-Server, until something else is played.
+    func play(_ tracks: [TrackRecord], startAt index: Int = 0, shuffled: Bool = false, context: String? = nil) {
         guard configurePlayer() else { return }
+        player.playContext = context
         var list = tracks
         var start = index
         if isOffline {
@@ -614,7 +616,7 @@ struct JadeServerPlays: PlayHistoryDestination {
     func send(_ plays: [PendingPlay]) async throws {
         let uploads = plays.map {
             PlayUpload(trackId: $0.trackId, startedAt: $0.playedAt, secondsPlayed: $0.secondsPlayed,
-                       durationSeconds: $0.durationSeconds, skipped: $0.skipped)
+                       durationSeconds: $0.durationSeconds, skipped: $0.skipped, context: $0.context)
         }
         try await server.sendPlays(uploads)
     }

@@ -27,10 +27,14 @@ public struct PendingPlay: Codable, FetchableRecord, Sendable, Equatable {
     public var secondsPlayed: Double
     public var durationSeconds: Double?
     public var skipped: Bool
+    /// Where the play started from, such as "mix:<id>". Nil for everything else.
+    public var context: String?
 
-    public init(id: Int64, trackId: String, playedAt: Date, secondsPlayed: Double, durationSeconds: Double?, skipped: Bool) {
+    public init(id: Int64, trackId: String, playedAt: Date, secondsPlayed: Double, durationSeconds: Double?, skipped: Bool,
+                context: String? = nil) {
         self.id = id; self.trackId = trackId; self.playedAt = playedAt
         self.secondsPlayed = secondsPlayed; self.durationSeconds = durationSeconds; self.skipped = skipped
+        self.context = context
     }
 }
 
@@ -38,10 +42,10 @@ extension AppDatabase {
     /// A song starts: the row exists at once (so a closed app loses little), but Home's "recently played"
     /// ignores it until the song counts as listened (see `PlayRules`): a skip or a few seconds never show there.
     @discardableResult
-    public func startPlay(trackId: String, durationSeconds: Double?, at date: Date = Date()) async throws -> Int64 {
+    public func startPlay(trackId: String, durationSeconds: Double?, context: String? = nil, at date: Date = Date()) async throws -> Int64 {
         try await writer.write { db in
-            try db.execute(sql: "INSERT INTO play (trackId, playedAt, durationSeconds) VALUES (?, ?, ?)",
-                           arguments: [trackId, date, durationSeconds])
+            try db.execute(sql: "INSERT INTO play (trackId, playedAt, durationSeconds, context) VALUES (?, ?, ?, ?)",
+                           arguments: [trackId, date, durationSeconds, context])
             return db.lastInsertedRowID
         }
     }
@@ -113,7 +117,7 @@ extension AppDatabase {
     public func playsForServer(limit: Int) throws -> [PendingPlay] {
         try writer.read { db in
             try PendingPlay.fetchAll(db, sql: """
-                SELECT id, trackId, playedAt, secondsPlayed, durationSeconds, skipped FROM play
+                SELECT id, trackId, playedAt, secondsPlayed, durationSeconds, skipped, context FROM play
                 WHERE endedAt IS NOT NULL AND NOT sentToServer
                 ORDER BY playedAt LIMIT ?
                 """, arguments: [limit])
