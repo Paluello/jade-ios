@@ -1,26 +1,44 @@
 import SwiftUI
+import VisionKit
+import JadeServerKit
 import JellyfinKit
 
-/// First run: a welcome with the logo, then the server (found on the Wi-Fi or typed), then the account.
+/// First run: a welcome with the logo, then how to reach the music: Jellyfin (found on the Wi-Fi or typed)
+/// or Jade-Server (its QR or code, from any network), then the account.
 struct LoginView: View {
-    enum Step: Hashable { case server, account }
+    enum Step: Hashable { case choice, server, pair, account, awayAccount }
 
+    @Environment(AppModel.self) private var model
     @State private var path: [Step] = []
     @State private var address = UserDefaults.standard.string(forKey: "jade.lastServer") ?? ""
     @State private var serverName: String?
 
     var body: some View {
         NavigationStack(path: $path) {
-            WelcomeStep { path.append(.server) }
+            WelcomeStep { path.append(.choice) }
                 .navigationDestination(for: Step.self) { step in
                     switch step {
+                    case .choice:
+                        ChoiceStep { path.append($0 ? .pair : .server) }
                     case .server:
                         ServerStep(address: $address, serverName: $serverName) { path.append(.account) }
+                    case .pair:
+                        PairStep(serverName: $serverName) { path.append(.awayAccount) }
                     case .account:
                         // Bindings, not values: this closure is not rebuilt when the address changes.
                         AccountStep(address: $address, serverName: $serverName)
+                    case .awayAccount:
+                        AccountStep(address: $address, serverName: $serverName, away: true)
                     }
                 }
+        }
+        // The QR of a Jade-Server's /pair page read by the Camera app: straight to the pairing step.
+        .onChange(of: model.pendingPairInvite) { _, invite in
+            guard invite != nil, path.last != .pair else { return }
+            path = [.choice, .pair]
+        }
+        .onAppear {
+            if model.pendingPairInvite != nil { path = [.choice, .pair] }
         }
     }
 }
@@ -269,6 +287,8 @@ private struct AccountStep: View {
     @Environment(AppModel.self) private var model
     @Binding var address: String
     @Binding var serverName: String?
+    /// Signed in through Jade-Server's bridge, from any network.
+    var away = false
     @State private var username = UserDefaults.standard.string(forKey: "jade.lastUser") ?? ""
     @State private var password = ""
     @State private var isWorking = false
@@ -284,7 +304,12 @@ private struct AccountStep: View {
         } content: {
             HStack(spacing: 10) {
                 Image(systemName: "server.rack").foregroundStyle(Color.jade)
-                Text(serverName ?? address).font(.subheadline.weight(.semibold))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(away ? serverName ?? "Jellyfin" : serverName ?? address).font(.subheadline.weight(.semibold))
+                    if away {
+                        Text("Tramite Jade-Server").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 Spacer()
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
             }
@@ -321,12 +346,139 @@ private struct AccountStep: View {
         errorMessage = nil
         defer { isWorking = false }
         do {
-            try await model.signIn(address: address, username: username, password: password)
+            if away {
+                try await model.signInAway(username: username, password: password)
+            } else {
+                try await model.signIn(address: address, username: username, password: password)
+            }
             UserDefaults.standard.set(username, forKey: "jade.lastUser")
         } catch let error as JellyfinError {
             errorMessage = error.message
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+}
+
+/// "Come arrivi alla tua musica?": Jellyfin directly, or through Jade-Server from anywhere.
+private struct ChoiceStep: View {
+    let next: (_ jadeServer: Bool) -> Void
+    @State private var jadeServer = false
+
+    var body: some View {
+        OnboardingPage(title: "Come ti colleghi?", subtitle: "Jade usa il tuo Jellyfin. Se hai anche Jade-Server puoi configurare tutto da qualunque rete, anche fuori casa.",
+                       buttonTitle: "Continua", isWorking: false, isEnabled: true) {
+            next(jadeServer)
+        } content: {
+            VStack(spacing: 12) {
+                ChoiceCard(title: "Jellyfin", text: "Lo cerco sulla rete Wi-Fi di casa, oppure scrivi tu l'indirizzo.",
+                           systemImage: "server.rack", selected: !jadeServer) { jadeServer = false }
+                ChoiceCard(title: "Ho Jade-Server", text: "Inquadri il QR o incolli il codice della sua pagina :8484/pair. Funziona anche fuori casa.",
+                           systemImage: "qrcode.viewfinder", selected: jadeServer) { jadeServer = true }
+            }
+        }
+    }
+}
+
+private struct ChoiceCard: View {
+    let title: String
+    let text: String
+    let systemImage: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: systemImage).font(.title2).foregroundStyle(Color.jade).frame(width: 34)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.headline).foregroundStyle(.primary)
+                    Text(text).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.title2)
+                    .foregroundStyle(selected ? Color.jade : Color.secondary)
+            }
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.fill.tertiary))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(selected ? Color.jade : Color.clear, lineWidth: 2)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Pairing with Jade-Server's /pair page, from any network: then Jellyfin's sign-in goes through it.
+private struct PairStep: View {
+    @Environment(AppModel.self) private var model
+    @Binding var serverName: String?
+    let next: () -> Void
+    @State private var code = ""
+    @State private var working = false
+    @State private var errorMessage: String?
+    @State private var lastCode: String?
+
+    var body: some View {
+        OnboardingPage(title: "Jade-Server", subtitle: "Sul computer apri la pagina di Jade-Server (l'indirizzo del NAS con :8484/pair alla fine) e premi Abbina un telefono.",
+                       buttonTitle: "Abbina con il codice", isWorking: working,
+                       isEnabled: JadeBridge.PairInvite(code) != nil) {
+            if let invite = JadeBridge.PairInvite(code) { Task { await pair(invite) } }
+        } content: {
+            if DataScannerViewController.isSupported, DataScannerViewController.isAvailable {
+                QRScanner { text in
+                    guard !working, text != lastCode, let invite = JadeBridge.PairInvite(text) else { return }
+                    lastCode = text
+                    Task { await pair(invite) }
+                }
+                .frame(height: 280)
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .overlay { if working { ProgressView().controlSize(.large) } }
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Oppure incolla il codice").font(.headline)
+                OnboardingField(systemImage: "doc.on.clipboard") {
+                    TextField("Copia il codice dalla pagina", text: $code)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .submitLabel(.continue)
+                        .onSubmit { if let invite = JadeBridge.PairInvite(code) { Task { await pair(invite) } } }
+                }
+                Text("Il QR e il codice valgono 10 minuti e per un solo telefono. Jade-Server deve essere alla 1.6 o più nuovo.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if let errorMessage { ErrorNote(message: errorMessage) }
+        }
+        .task {
+            if let invite = model.pendingPairInvite {
+                model.pendingPairInvite = nil
+                await pair(invite)
+            }
+        }
+        .onChange(of: model.pendingPairInvite) { _, invite in
+            guard let invite else { return }
+            model.pendingPairInvite = nil
+            Task { await pair(invite) }
+        }
+    }
+
+    private func pair(_ invite: JadeBridge.PairInvite) async {
+        guard !working else { return }
+        working = true
+        errorMessage = nil
+        defer { working = false }
+        do {
+            serverName = try await model.startAwaySignIn(with: invite)
+            next()
+        } catch let error as JellyfinError {
+            errorMessage = error.message
+            lastCode = nil
+        } catch {
+            errorMessage = JadeServerSetupView.message(for: error)
+            lastCode = nil
         }
     }
 }

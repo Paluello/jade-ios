@@ -20,11 +20,14 @@ public struct PublicServerInfo: Decodable, Sendable, Equatable {
     public let serverName: String
     public let version: String
     public let id: String
+    /// The address Jellyfin thinks it has on its own network. Can be an inner Docker address: check it answers.
+    public let localAddress: String?
 
     enum CodingKeys: String, CodingKey {
         case serverName = "ServerName"
         case version = "Version"
         case id = "Id"
+        case localAddress = "LocalAddress"
     }
 }
 

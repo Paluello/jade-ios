@@ -38,11 +38,15 @@ final class AppModel {
     private var homeSession: JellyfinSession?
     /// Jellyfin's address at home, for Impostazioni (the session may hold the bridge's local one).
     var homeServerAddress: String? {
-        homeSession.map { url in
+        homeSession.flatMap { url in
+            if url.homeIsUnknown { return nil }
             let host = url.baseURL.host() ?? url.baseURL.absoluteString
             return url.baseURL.port.map { "\(host):\($0)" } ?? host
         }
     }
+    /// Signed in from away: Jade does not know yet where Jellyfin is at home (it looks when on Wi-Fi).
+    /// Signed in from away: Jellyfin's home address is not known yet (only the bridge reaches it).
+    var homeIsUnknown: Bool { homeSession?.homeIsUnknown == true }
     /// "Fuori casa": Jellyfin through Jade-Server's iroh bridge when home does not answer.
     let bridge = BridgeModel()
     @ObservationIgnored private var routeTask: Task<Void, Never>?
@@ -110,7 +114,7 @@ final class AppModel {
             Task { @MainActor in
                 guard let self else { return }
                 // Any change of network (home Wi-Fi joined or left) may change the way to Jellyfin.
-                if available { self.checkRoute() }
+                if available { self.lastHomeSearch = nil; self.checkRoute() }
                 guard self.hasNetwork != available else { return }
                 self.hasNetwork = available
                 if available { self.serverUnreachable = false; self.syncInBackground(); self.reportPlays() }
@@ -205,6 +209,11 @@ final class AppModel {
 
     /// Connects, signs in and stores the session. Throws `JellyfinError` for the login form to show.
     func signIn(address: String, username: String, password: String) async throws {
+        if awayInfo != nil {
+            // Started with Jade-Server, then chose the address instead.
+            awayInfo = nil
+            await bridge.close()
+        }
         let (client, _) = try await JellyfinClient.connect(input: address, identity: identity, transport: transport)
         let newSession = try await client.authenticate(username: username, password: password)
         try sessionStore.save(newSession)
@@ -426,6 +435,10 @@ final class AppModel {
         guard !Self.isDemo, routeTask == nil, homeSession != nil else { return }
         routeTask = Task {
             await updateRoute()
+            // Signed in from away: once on a Wi-Fi, look for Jellyfin's home address, then use it.
+            if let home = homeSession, home.homeIsUnknown, await findHome(home) {
+                await updateRoute()
+            }
             routeTask = nil
             scheduleRetryIfNeeded()
         }
@@ -458,7 +471,7 @@ final class AppModel {
         let viaBridge: Bool
         if jellyfinRoute == .bridge, bridge.isOpen {
             viaBridge = true
-        } else if await Self.answers(home.baseURL) {
+        } else if !home.homeIsUnknown, await Self.answers(home.baseURL) {
             viaBridge = false
         } else if bridge.isOpen {
             viaBridge = true
@@ -505,6 +518,103 @@ final class AppModel {
         routeTask?.cancel()
         routeTask = nil
         await updateRoute()
+    }
+
+    // MARK: - Signing in from away
+
+    /// The first sign-in through Jade-Server's bridge, with the QR or code of its /pair page: works from any
+    /// network, as Jade-Server already reaches Jellyfin. The bridge stays open for the sign-in that follows.
+    @ObservationIgnored private var awayInfo: BridgeInfo?
+    private static let serverStandIn = URL(string: "http://jade-server.iroh")!
+
+    /// Pairs with the one-time code and opens the bridge; returns Jellyfin's name for the sign-in page.
+    func startAwaySignIn(with invite: JadeBridge.PairInvite) async throws -> String {
+        let token = try await BridgeTunnel.pair(invite)
+        let info = BridgeInfo(status: "online", ticket: invite.ticket, token: token, alpn: "jade/bridge/1", endpointId: nil)
+        guard await bridge.open(info, jellyfin: JellyfinSession.awayStandIn, server: Self.serverStandIn),
+              let jellyfin = bridge.jellyfinURL else {
+            throw JadeServerError.unreachable
+        }
+        awayInfo = info
+        let server = try await JellyfinClient(baseURL: jellyfin, identity: identity, transport: transport).publicInfo(timeout: 15)
+        guard JellyfinClient.isSupported(version: server.version) else { throw JellyfinError.unsupportedVersion(server.version) }
+        return server.serverName
+    }
+
+    /// Signs in to Jellyfin through the bridge opened by `startAwaySignIn`, and keeps Jade-Server paired.
+    func signInAway(username: String, password: String) async throws {
+        guard let info = awayInfo, let jellyfin = bridge.jellyfinURL, let serverLocal = bridge.serverURL else {
+            throw JellyfinError.serverUnreachable
+        }
+        let client = JellyfinClient(baseURL: jellyfin, identity: identity, transport: transport)
+        let throughBridge = try await client.authenticate(username: username, password: password)
+        // The bridge's address changes at every launch: what is saved is a stand-in, replaced by the real
+        // home address once Jade finds it.
+        let home = throughBridge.with(baseURL: JellyfinSession.awayStandIn)
+        try sessionStore.save(home)
+        homeSession = home
+        session = throughBridge
+        jellyfinViaBridge = true
+        awayInfo = nil
+        let database = try await Self.openDatabase(for: home)
+        phase = .signedIn(database)
+        downloads.start(database: database, session: home)
+        jadeServer.saveBridge(info)
+        jadeServer.useBridge(serverLocal)
+        try? await jadeServer.connect(to: serverLocal, home: Self.serverStandIn)
+        syncInBackground()
+        reportPlays()
+        checkRoute()
+    }
+
+    @ObservationIgnored private var lastHomeSearch: Date?
+
+    /// Looks for Jellyfin on the home network: first where Jellyfin says it is, then on the Wi-Fi.
+    /// Only the same server (same id) counts. At most once every ten minutes on the same network.
+    private func findHome(_ home: JellyfinSession) async -> Bool {
+        guard LocalNetwork.wifiAddress() != nil else { return false }
+        if let last = lastHomeSearch, Date().timeIntervalSince(last) < 600 { return false }
+        lastHomeSearch = Date()
+        if let jellyfin = bridge.jellyfinURL,
+           let info = try? await JellyfinClient(baseURL: jellyfin, identity: identity, transport: transport).publicInfo(timeout: 5),
+           let local = info.localAddress, let url = URL(string: local),
+           await isHome(url, serverId: home.serverId) {
+            adoptHome(url)
+            return true
+        }
+        for server in await discoverServers() where server.id == home.serverId {
+            if let url = URL(string: server.address) {
+                adoptHome(url)
+                return true
+            }
+        }
+        return false
+    }
+
+    private func isHome(_ url: URL, serverId: String) async -> Bool {
+        let info = try? await JellyfinClient(baseURL: url, identity: identity, transport: transport).publicInfo(timeout: 3)
+        return info?.id == serverId
+    }
+
+    private func adoptHome(_ url: URL) {
+        guard let home = homeSession, case .signedIn(let database) = phase else { return }
+        let found = home.with(baseURL: url)
+        try? sessionStore.save(found)
+        homeSession = found
+        downloads.start(database: database, session: found)
+    }
+
+    /// Impostazioni › Connessione: Jellyfin's home address typed by hand, when Jade can't find it.
+    func setHomeAddress(_ input: String) async throws {
+        guard let home = homeSession else { return }
+        for candidate in try ServerAddress.candidates(from: input) {
+            guard let info = try? await JellyfinClient(baseURL: candidate, identity: identity, transport: transport).publicInfo(timeout: 5) else { continue }
+            guard info.id == home.serverId else { throw JellyfinError.otherServer }
+            adoptHome(candidate)
+            checkRoute()
+            return
+        }
+        throw JellyfinError.serverUnreachable
     }
 
     func unpairJadeServer() async {
@@ -842,6 +952,7 @@ extension JellyfinError {
         case .invalidCredentials: "Nome utente o password non corretti."
         case .http(let code): "Il server ha risposto con un errore (\(code))."
         case .decoding: "Il server ha risposto in un formato inatteso."
+        case .otherServer: "A quell'indirizzo c'è un altro server Jellyfin, non il tuo."
         }
     }
 }

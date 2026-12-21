@@ -2,6 +2,7 @@ import SwiftUI
 import JadeCore
 import JadeJam
 import JadeServerKit
+import JellyfinKit
 
 // MARK: - Account
 
@@ -58,6 +59,50 @@ struct AccountPage: View {
 // MARK: - Connection
 
 /// Impostazioni › Connessione: the state, how Jellyfin and Jade-Server are reached, the route and the relay.
+/// Signed in through Jade-Server: Jade looks for Jellyfin at home by itself on the Wi-Fi; here it can be typed.
+/// Without it everything still works through Jade-Server, except downloads.
+private struct HomeAddressSection: View {
+    @Environment(AppModel.self) private var model
+    @State private var address = ""
+    @State private var working = false
+    @State private var error: String?
+
+    var body: some View {
+        Section {
+            TextField("es. 192.168.1.5:8096", text: $address)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button {
+                Task { await save() }
+            } label: {
+                HStack { Text("Usa questo indirizzo"); Spacer(); if working { ProgressView() } }
+            }
+            .disabled(address.trimmingCharacters(in: .whitespaces).isEmpty || working)
+            if let error {
+                Text(error).font(.footnote).foregroundStyle(.orange)
+            }
+        } header: {
+            Text("Jellyfin a casa")
+        } footer: {
+            Text("Hai configurato Jade da fuori casa, tramite Jade-Server. Quando sei sul Wi-Fi di casa Jade cerca Jellyfin da sola; se non lo trova scrivi qui l'indirizzo che usi nel browser. Serve per scaricare la musica: il resto funziona già.")
+        }
+    }
+
+    private func save() async {
+        working = true
+        error = nil
+        defer { working = false }
+        do {
+            try await model.setHomeAddress(address)
+        } catch let failure as JellyfinError {
+            error = failure.message
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+}
+
 struct ConnectionPage: View {
     @Environment(AppModel.self) private var model
     @AppStorage(JamNetwork.relayKey) private var relay = ""
@@ -69,7 +114,8 @@ struct ConnectionPage: View {
                 LabeledContent {
                     Text(model.jellyfinViaBridge ? "Tramite Jade-Server" : (model.isOffline ? "Non raggiungibile" : "Diretto"))
                 } label: {
-                    SettingsLabel("Jellyfin", systemImage: "music.note", color: .blue, subtitle: model.homeServerAddress)
+                    SettingsLabel("Jellyfin", systemImage: "music.note", color: .blue,
+                                  subtitle: model.homeIsUnknown ? "Indirizzo di casa non ancora trovato" : model.homeServerAddress)
                 }
                 LabeledContent {
                     Text(serverRoute)
@@ -77,6 +123,9 @@ struct ConnectionPage: View {
                     SettingsLabel("Jade-Server", systemImage: "server.rack", color: .jade, iconColor: .black,
                                   subtitle: model.jadeServer.isConnected ? "Abbinato, tramite iroh" : "Non abbinato")
                 }
+            }
+            if model.homeIsUnknown {
+                HomeAddressSection()
             }
             if model.jadeServer.bridgeInfo != nil {
                 Section {

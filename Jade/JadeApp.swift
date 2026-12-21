@@ -37,9 +37,9 @@ struct JadeApp: App {
                 .onOpenURL { url in
                     // The QR of a Jade-Server's /pair page opens jade://pair?…
                     if let pair = JadeBridge.PairInvite(url.absoluteString) {
-                        guard case .signedIn = model.phase else { return }
                         model.pendingPairInvite = pair
-                        model.showsServerSetup = true
+                        // Not signed in yet: the first-run "Ho Jade-Server" step picks it up.
+                        if case .signedIn = model.phase { model.showsServerSetup = true }
                         return
                     }
                     guard let invite = JamInvite.parse(url.absoluteString) else { return }

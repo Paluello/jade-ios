@@ -554,8 +554,8 @@ struct SetupButton: View {
     }
 }
 
-/// The camera, reading QR codes (VisionKit).
-private struct QRScanner: UIViewControllerRepresentable {
+/// The camera, reading QR codes (VisionKit). Also used by the first-run pairing.
+struct QRScanner: UIViewControllerRepresentable {
     let onCode: (String) -> Void
 
     func makeUIViewController(context: Context) -> DataScannerViewController {
