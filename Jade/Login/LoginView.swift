@@ -135,6 +135,8 @@ private struct OnboardingPage<Content: View>: View {
     let buttonTitle: String
     let isWorking: Bool
     let isEnabled: Bool
+    /// Off where the keyboard is up from the start and the fields need the room.
+    var showsLogo = true
     let action: () -> Void
     @ViewBuilder let content: Content
 
@@ -142,10 +144,12 @@ private struct OnboardingPage<Content: View>: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    Image("Logo")
-                        .resizable()
-                        .frame(width: 56, height: 56)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    if showsLogo {
+                        Image("Logo")
+                            .resizable()
+                            .frame(width: 56, height: 56)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
                     VStack(alignment: .leading, spacing: 8) {
                         Text(title).font(.largeTitle.bold())
                         Text(subtitle).font(.body).foregroundStyle(.secondary)
@@ -162,9 +166,9 @@ private struct OnboardingPage<Content: View>: View {
                     if isWorking { ProgressView().tint(.black) }
                     Text(isWorking ? "Un attimo…" : buttonTitle).font(.headline)
                 }
-                .foregroundStyle(.black)
+                .foregroundStyle(isEnabled ? Color.black : Color.white.opacity(0.55))
                 .frame(maxWidth: .infinity).frame(height: 54)
-                .background(Capsule().fill(Color.jade.opacity(isEnabled ? 1 : 0.35)))
+                .background(Capsule().fill(isEnabled ? Color.jade : Color(.tertiarySystemFill)))
             }
             .buttonStyle(.plain)
             .disabled(!isEnabled || isWorking)
@@ -315,7 +319,7 @@ private struct AccountStep: View {
 
     var body: some View {
         OnboardingPage(title: "Accedi", subtitle: "Usa il tuo account di \(serverName ?? "Jellyfin"). Ognuno in famiglia può avere il proprio.",
-                       buttonTitle: "Accedi", isWorking: isWorking, isEnabled: !username.isEmpty) {
+                       buttonTitle: "Accedi", isWorking: isWorking, isEnabled: !username.isEmpty, showsLogo: false) {
             Task { await signIn() }
         } content: {
             HStack(spacing: 10) {
