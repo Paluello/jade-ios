@@ -58,8 +58,11 @@ il resto si spegne, così non tocchi mai un brano che non può partire.
 
 ### 👋 Si collega da sola
 Al primo avvio Jade cerca i server Jellyfin nella tua rete e te li propone. Funziona anche
-fuori casa con un indirizzo pubblico o con [Tailscale](https://tailscale.com). Ognuno entra
-con il proprio account Jellyfin, con la sua foto profilo e i suoi preferiti.
+fuori casa con un indirizzo pubblico o con [Tailscale](https://tailscale.com), oppure, se hai
+[Jade-Server](https://github.com/Paluello/jade-server) 1.5 o più recente, senza niente: quando
+Jellyfin non risponde Jade passa da Jade-Server con [iroh](https://iroh.computer), e a casa torna
+alla strada diretta da sola. Ognuno entra con il proprio account Jellyfin, con la sua foto
+profilo e i suoi preferiti.
 
 <p align="center">
   <img src="docs/images/coda.webp" width="24%" alt="La coda dei prossimi brani">
@@ -67,9 +70,18 @@ con il proprio account Jellyfin, con la sua foto profilo e i suoi preferiti.
   <img src="docs/images/libreria.webp" width="24%" alt="La Libreria">
 </p>
 
+### 🎶 Ascolta insieme
+Apri una stanza dal player e invita fino a 5 amici con un codice QR o un link: sentono quello
+che ascolti tu, nello stesso momento, anche da casa loro, e possono aggiungere, togliere e
+spostare i brani nella coda. A loro basta Jade, senza account Jellyfin: la musica parte dal tuo
+iPhone (fuori casa, dai brani scaricati o tramite Jade-Server). I telefoni si collegano direttamente con
+[iroh](https://iroh.computer); quando la rete non lo permette passano per i relay gratuiti di
+iroh, che vedono solo dati cifrati. Puoi indicare un relay tuo in Impostazioni › Connessione.
+
 ### 🔒 Niente in mezzo
 Nessun account Jade, nessuna pubblicità, nessun tracciamento. L'app parla solo con il tuo
-server.
+server (a casa direttamente, fuori casa tramite il tuo Jade-Server) e, quando ascolti insieme,
+con i telefoni dei tuoi amici.
 
 ## Installare
 
@@ -98,8 +110,9 @@ Scegli il tuo iPhone, imposta il tuo team in *Signing & Capabilities* e premi Ru
 ## Com'è fatta
 - **SwiftUI**, Swift 6, iOS e iPadOS 26.
 - **`Packages/JadeKit`** contiene la logica senza interfaccia: `JellyfinKit` (client
-  dell'API di Jellyfin, ricerca dei server in rete) e `JadeCore` (database locale con
-  [GRDB](https://github.com/groue/GRDB.swift), sincronizzazione, coda, download). Si testa
+  dell'API di Jellyfin, ricerca dei server in rete), `JadeCore` (database locale con
+  [GRDB](https://github.com/groue/GRDB.swift), sincronizzazione, coda, download) e `JadeJam`
+  (messaggi e regole di Ascolta insieme; la rete è [IrohLib](https://github.com/n0-computer/iroh-ffi)). Si testa
   anche senza simulatore:
   ```bash
   cd Packages/JadeKit && swift test

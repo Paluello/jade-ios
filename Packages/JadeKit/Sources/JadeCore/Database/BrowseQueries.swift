@@ -138,6 +138,28 @@ extension AppDatabase {
         }
     }
 
+    /// "Ascolta insieme": what a guest finds in the host's library. Matches titles and artists, so
+    /// typing a band's name shows its albums and songs. With no text, the albums added most recently.
+    public func roomSearch(_ text: String, limit: Int = 30) throws -> (tracks: [TrackRecord], albums: [AlbumRecord]) {
+        let term = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return try writer.read { db in
+            guard !term.isEmpty else {
+                let albums = try AlbumRecord.fetchAll(db, sql: "SELECT * FROM album ORDER BY dateCreated DESC LIMIT ?", arguments: [limit])
+                return ([], albums)
+            }
+            let pattern = "%" + term.replacingOccurrences(of: "%", with: "").replacingOccurrences(of: "_", with: "") + "%"
+            let albums = try AlbumRecord.fetchAll(db, sql: """
+                SELECT * FROM album WHERE name LIKE ? OR albumArtistName LIKE ?
+                ORDER BY (name LIKE ?) DESC, albumArtistName, year DESC, sortName LIMIT ?
+                """, arguments: [pattern, pattern, pattern, limit])
+            let tracks = try TrackRecord.fetchAll(db, sql: """
+                SELECT * FROM track WHERE name LIKE ? OR artistNames LIKE ? OR albumArtistName LIKE ?
+                ORDER BY (name LIKE ?) DESC, playCount DESC, name LIMIT ?
+                """, arguments: [pattern, pattern, pattern, pattern, limit])
+            return (tracks, albums)
+        }
+    }
+
     public func observeRecentlyAddedAlbums(limit: Int) -> AsyncThrowingStream<[AlbumRecord], Error> {
         observe { try AlbumRecord.order(Column("dateCreated").desc).limit(limit).fetchAll($0) }
     }
@@ -148,7 +170,7 @@ extension AppDatabase {
                 SELECT album.* FROM album
                 JOIN (SELECT track.albumId AS albumId, MAX(play.playedAt) AS lastPlayed
                       FROM play JOIN track ON track.id = play.trackId
-                      WHERE track.albumId IS NOT NULL GROUP BY track.albumId) recent ON recent.albumId = album.id
+                      WHERE play.counted AND track.albumId IS NOT NULL GROUP BY track.albumId) recent ON recent.albumId = album.id
                 ORDER BY recent.lastPlayed DESC LIMIT ?
                 """, arguments: [limit])
         }

@@ -36,6 +36,15 @@ final class PlayLogTests: XCTestCase {
         XCTAssertEqual(try db.playsForJellyfin(limit: 10).map(\.trackId), ["t2"], "only plays that count reach Jellyfin")
     }
 
+    func testContextGoesToTheServer() async throws {
+        let db = try await seeded()
+        let play = try await db.startPlay(trackId: "t2", durationSeconds: 100, context: "mix:today")
+        try await db.finishPlay(id: play, secondsPlayed: 5, endedByUser: true)
+        let plain = try await db.startPlay(trackId: "t1", durationSeconds: 600)
+        try await db.finishPlay(id: plain, secondsPlayed: 600, endedByUser: false)
+        XCTAssertEqual(try db.playsForServer(limit: 10).map(\.context), ["mix:today", nil])
+    }
+
     func testOpenPlaysWaitThenCloseWithLastLength() async throws {
         let db = try await seeded()
         let id = try await db.startPlay(trackId: "t1", durationSeconds: 600, at: Date(timeIntervalSince1970: 1000))

@@ -1,5 +1,7 @@
 import SwiftUI
 import UIKit
+import JadeJam
+import JadeServerKit
 
 /// Background downloads wake the app when they finish; iOS hands over a completion handler for that.
 @MainActor
@@ -31,8 +33,39 @@ struct JadeApp: App {
                 .tint(.jade)
                 .preferredColorScheme(.dark)
                 .task { await model.ensureStarted() }
+                // An invite to "Ascolta insieme" (the host's QR, read by the Camera, opens jade://jam?…).
+                .onOpenURL { url in
+                    // The QR of a Jade-Server's /pair page opens jade://pair?…
+                    if let pair = JadeBridge.PairInvite(url.absoluteString) {
+                        guard case .signedIn = model.phase else { return }
+                        model.pendingPairInvite = pair
+                        model.showsServerSetup = true
+                        return
+                    }
+                    guard let invite = JamInvite.parse(url.absoluteString) else { return }
+                    if model.jamGuest.isActive || model.jamHost.isOpen { return }
+                    model.jamJoin = JamJoinRequest(invite: invite)
+                }
+                .sheet(item: Binding(get: { model.jamJoin }, set: { model.jamJoin = $0 })) { request in
+                    JamJoinSheet(invite: request.invite, defaultName: model.session?.userName ?? "")
+                        .environment(model)
+                        .tint(.jade)
+                        .preferredColorScheme(.dark)
+                }
+                .fullScreenCover(isPresented: Binding(get: { model.jamGuest.status != .idle }, set: { if !$0 { model.jamGuest.dismiss() } })) {
+                    JamGuestScreen()
+                        .environment(model)
+                        .tint(.jade)
+                        .preferredColorScheme(.dark)
+                }
+                .fullScreenCover(isPresented: Binding(get: { model.showsServerSetup }, set: { model.showsServerSetup = $0 })) {
+                    JadeServerSetupView()
+                        .environment(model)
+                        .tint(.jade)
+                        .preferredColorScheme(.dark)
+                }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { model.syncInBackground(); model.reportPlays() }
+                    if phase == .active { model.syncInBackground(); model.reportPlays(); model.checkRoute() }
                 }
         }
     }

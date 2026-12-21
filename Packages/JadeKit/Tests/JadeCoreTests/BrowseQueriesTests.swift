@@ -19,6 +19,19 @@ final class BrowseQueriesTests: XCTestCase {
         }
     }
 
+    func testRoomSearchFindsArtistsAndShowsRecentAlbumsWhenEmpty() async throws {
+        let db = try AppDatabase.inMemory()
+        try await seed(db)
+        let byArtist = try db.roomSearch("punkreas")
+        XCTAssertEqual(Set(byArtist.tracks.map(\.id)), ["t1", "t3"])
+        XCTAssertEqual(byArtist.albums.map(\.id), ["al2"])
+        let byTitle = try db.roomSearch("canto")
+        XCTAssertEqual(byTitle.tracks.map(\.id), ["t2"])
+        let empty = try db.roomSearch("  ")
+        XCTAssertEqual(empty.tracks, [])
+        XCTAssertEqual(empty.albums.map(\.id), ["al2", "al1"])
+    }
+
     func testDuplicateArtistsAreMergedInList() async throws {
         let db = try AppDatabase.inMemory()
         try await seed(db)
@@ -77,6 +90,25 @@ final class BrowseQueriesTests: XCTestCase {
         var played = db.observeRecentlyPlayedAlbums(limit: 10).makeAsyncIterator()
         let playedIds = try await played.next()?.map(\.id)
         XCTAssertEqual(playedIds, ["al1", "al2"])
+    }
+
+    func testRecentlyPlayedIgnoresSkipsAndShortPlays() async throws {
+        let db = try AppDatabase.inMemory()
+        try await seed(db)
+        // A skip after 3 seconds and a song left playing for 10: neither album shows up.
+        let skip = try await db.startPlay(trackId: "t3", durationSeconds: 200)
+        try await db.finishPlay(id: skip, secondsPlayed: 3, endedByUser: true)
+        let current = try await db.startPlay(trackId: "t2", durationSeconds: 200)
+        try await db.updatePlay(id: current, secondsPlayed: 10)
+        var iterator = db.observeRecentlyPlayedAlbums(limit: 10).makeAsyncIterator()
+        let none = try await iterator.next()?.map(\.id)
+        XCTAssertEqual(none, [])
+        // Past half the song it counts, still playing: its album joins the shelf.
+        try await db.updatePlay(id: current, secondsPlayed: 120)
+        var again = db.observeRecentlyPlayedAlbums(limit: 10).makeAsyncIterator()
+        let counted = try await again.next()?.map(\.id)
+        XCTAssertEqual(counted, ["al1"])
+        XCTAssertTrue(try db.playsForJellyfin(limit: 10).isEmpty, "an open play still waits for the end before reaching Jellyfin")
     }
 
     func testFavoriteSyncedFromServer() {

@@ -195,6 +195,10 @@ struct TrackRow: View {
     var onTap: (() -> Void)?
     /// A small label after the title, such as "Nel testo" for songs found inside their lyrics.
     var tag: String?
+    /// A third line in the accent colour, such as why a mix picked the song.
+    var note: String?
+    /// "Non mi interessa" in the context menu, for suggested songs (`true`: the whole artist).
+    var onHide: ((_ wholeArtist: Bool) -> Void)?
 
     var body: some View {
         let downloadState = model.downloads.states[track.id]
@@ -230,6 +234,9 @@ struct TrackRow: View {
                     if let line = subtitle ?? track.artistNames ?? track.albumArtistName {
                         Text(line).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                     }
+                    if let note {
+                        Text(note).font(.caption).foregroundStyle(Color.accentColor).lineLimit(2)
+                    }
                 }
                 Spacer(minLength: 8)
                 if track.isFavorite {
@@ -255,7 +262,17 @@ struct TrackRow: View {
         }
         .buttonStyle(.plain)
         .modifier(MoreMenu(track: track, enabled: showsMore))
-        .contextMenu { TrackActions(track: track) }
+        .contextMenu {
+            TrackActions(track: track)
+            if let onHide {
+                Section {
+                    Button("Non mi interessa questo brano", systemImage: "hand.thumbsdown") { onHide(false) }
+                    if let artist = track.albumArtistName ?? track.artistNames {
+                        Button("Non suggerirmi più \(artist)", systemImage: "person.slash") { onHide(true) }
+                    }
+                }
+            }
+        }
         .modifier(TrackSwipes(track: track, enabled: swipes))
     }
 }
@@ -403,6 +420,7 @@ struct LibraryDestinations: ViewModifier {
             .navigationDestination(for: ArtistRecord.self) { ArtistDetailView(artist: $0) }
             .navigationDestination(for: PlaylistRecord.self) { PlaylistDetailView(playlist: $0) }
             .navigationDestination(for: DiscographyRoute.self) { ArtistDiscographyView(artist: $0.artist) }
+            .navigationDestination(for: HomeMix.self) { MixDetailView(mix: $0) }
             .navigationDestination(for: LibraryRoute.self) { route in
                 switch route {
                 case .artists: ArtistsView()

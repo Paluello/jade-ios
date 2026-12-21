@@ -4,6 +4,7 @@ import Network
 import Observation
 import UIKit
 import JadeCore
+import JadeJam
 import JadeServerKit
 import JellyfinKit
 
@@ -30,7 +31,21 @@ final class AppModel {
     private(set) var syncProgress: SyncProgress?
     /// Full walk or only what changed; nil while Jade is still asking Jellyfin which one is needed.
     private(set) var syncKind: SyncKind?
+    /// The session in use: the saved one at home, or the same one with the bridge's local address
+    /// away from home (see `checkRoute`). Everything that talks to Jellyfin reads this one.
     private(set) var session: JellyfinSession?
+    /// The saved session, with Jellyfin's real address.
+    private var homeSession: JellyfinSession?
+    /// Jellyfin's address at home, for Impostazioni (the session may hold the bridge's local one).
+    var homeServerAddress: String? {
+        homeSession.map { url in
+            let host = url.baseURL.host() ?? url.baseURL.absoluteString
+            return url.baseURL.port.map { "\(host):\($0)" } ?? host
+        }
+    }
+    /// "Fuori casa": Jellyfin through Jade-Server's iroh bridge when home does not answer.
+    let bridge = BridgeModel()
+    @ObservationIgnored private var routeTask: Task<Void, Never>?
 
     let player = PlayerModel()
     let downloads = DownloadManager()
@@ -39,6 +54,17 @@ final class AppModel {
 
     /// A page to open in the current tab, asked for from outside it (player, song menus).
     var pendingRoute: AppRoute?
+
+    /// "Ascolta insieme": this phone as the room's host, or as a guest in someone else's room.
+    let jamHost = JamHostModel()
+    let jamGuest = JamGuestModel()
+    /// The "Entra con un invito" sheet, from a jade://jam link (QR) or from the welcome screen.
+    var jamJoin: JamJoinRequest?
+    /// The Jade-Server pairing guide: after the first sign-in, or opened from a jade://pair link.
+    var showsServerSetup = false
+    /// The guide opens at "Come si installa" (from a greyed-out page).
+    var serverSetupInstall = false
+    var pendingPairInvite: JadeBridge.PairInvite?
 
     /// The local library while signed in.
     var database: AppDatabase? {
@@ -82,7 +108,10 @@ final class AppModel {
         pathMonitor.pathUpdateHandler = { [weak self] path in
             let available = path.status == .satisfied
             Task { @MainActor in
-                guard let self, self.hasNetwork != available else { return }
+                guard let self else { return }
+                // Any change of network (home Wi-Fi joined or left) may change the way to Jellyfin.
+                if available { self.checkRoute() }
+                guard self.hasNetwork != available else { return }
                 self.hasNetwork = available
                 if available { self.serverUnreachable = false; self.syncInBackground(); self.reportPlays() }
             }
@@ -118,6 +147,7 @@ final class AppModel {
 
     private func start() async {
         guard case .starting = phase else { return }
+        jamHost.attach(self)
         watchNetwork()
         jadeServer.start(session: { [weak self] in self?.session })
         if Self.isDemo {
@@ -146,6 +176,7 @@ final class AppModel {
         do {
             if let saved = try sessionStore.load() {
                 session = saved
+                homeSession = saved
                 let database = try await Self.openDatabase(for: saved)
                 phase = .signedIn(database)
                 downloads.start(database: database, session: saved)
@@ -153,7 +184,11 @@ final class AppModel {
                 try? await database.closeOpenPlays()
                 syncInBackground()
                 reportPlays()
-                Task { await jadeServer.connectIfFound() }
+                Task {
+                    // A new install with the server on the same network pairs by itself, as before.
+                    await jadeServer.connectIfFound()
+                    checkRoute()
+                }
             } else {
                 phase = .signedOut
             }
@@ -174,16 +209,26 @@ final class AppModel {
         let newSession = try await client.authenticate(username: username, password: password)
         try sessionStore.save(newSession)
         session = newSession
+        homeSession = newSession
         let database = try await Self.openDatabase(for: newSession)
         phase = .signedIn(database)
         downloads.start(database: database, session: newSession)
         syncInBackground()
-        Task { await jadeServer.connectIfFound() }
+        // "Hai un Jade-Server?": the pairing guide right after the first sign-in.
+        if !jadeServer.isConnected { showsServerSetup = true } else { checkRoute() }
     }
 
     /// Signs out at once (the login screen shows right away), then cleans up: stops the sync,
     /// deletes the downloaded files and erases the library. Nothing heavy runs on the main thread.
     func signOut() async {
+        await jamHost.close()
+        routeTask?.cancel()
+        routeTask = nil
+        retryTask?.cancel()
+        await bridge.close()
+        jadeServer.useBridge(nil)
+        jellyfinViaBridge = false
+        homeSession = nil
         player.stop()
         let running = syncTask
         running?.cancel()
@@ -225,9 +270,11 @@ final class AppModel {
         return JellyfinURLs.image(session: session, itemId: itemId, tag: tag, maxWidth: size)
     }
 
-    /// Offline, only songs on the device can play: the others are skipped.
-    func play(_ tracks: [TrackRecord], startAt index: Int = 0, shuffled: Bool = false) {
+    /// Offline, only songs on the device can play: the others are skipped. `context` ("mix:<id>") goes with
+    /// every play of this queue to Jade-Server, until something else is played.
+    func play(_ tracks: [TrackRecord], startAt index: Int = 0, shuffled: Bool = false, context: String? = nil) {
         guard configurePlayer() else { return }
+        player.playContext = context
         var list = tracks
         var start = index
         if isOffline {
@@ -328,6 +375,163 @@ final class AppModel {
         }
     }
 
+    // MARK: - Connection (home, away through Jade-Server, offline)
+
+    /// How Jellyfin is reached: directly when it answers (automatic), or always through Jade-Server.
+    enum JellyfinRoute: String, CaseIterable, Identifiable {
+        case automatic, bridge
+        var id: String { rawValue }
+    }
+
+    static let routeKey = "jade.connection.route"
+    var jellyfinRoute: JellyfinRoute = JellyfinRoute(rawValue: UserDefaults.standard.string(forKey: AppModel.routeKey) ?? "") ?? .automatic {
+        didSet {
+            UserDefaults.standard.set(jellyfinRoute.rawValue, forKey: Self.routeKey)
+            checkRoute()
+        }
+    }
+
+    /// Jellyfin is reached through Jade-Server's bridge right now.
+    private(set) var jellyfinViaBridge = false
+    /// A route check is running (the "Mi collego…" state).
+    var isCheckingRoute: Bool { routeTask != nil }
+
+    /// What Impostazioni shows at the top: one of seven states.
+    enum ConnectionState: Equatable {
+        case home
+        case awayDirect(Int)
+        case awayRelay(Int)
+        case connecting
+        case homeUnreachable
+        case offline
+        case homeOnly
+    }
+
+    var connection: ConnectionState {
+        if Self.isDemo { return .home }
+        if !hasNetwork { return .offline }
+        let paired = jadeServer.bridgeInfo != nil
+        if jellyfinViaBridge, !serverUnreachable {
+            if let path = bridge.path { return path.isRelay ? .awayRelay(path.rttMs) : .awayDirect(path.rttMs) }
+            return .connecting
+        }
+        if serverUnreachable { return isCheckingRoute || bridge.state == .connecting ? .connecting : (paired ? .homeUnreachable : .offline) }
+        if isCheckingRoute && session == nil { return .connecting }
+        return paired ? .home : .homeOnly
+    }
+
+    /// Picks the way to Jellyfin and keeps the link to Jade-Server open. Runs at launch, when the network
+    /// changes, when the app comes back and when a sync can't reach the server. Starts a sync when the way changes.
+    func checkRoute() {
+        guard !Self.isDemo, routeTask == nil, homeSession != nil else { return }
+        routeTask = Task {
+            await updateRoute()
+            routeTask = nil
+            scheduleRetryIfNeeded()
+        }
+    }
+
+    @ObservationIgnored private var retryTask: Task<Void, Never>?
+
+    /// "Casa non risponde": tries again every minute while the app is open.
+    private func scheduleRetryIfNeeded() {
+        retryTask?.cancel()
+        guard hasNetwork, serverUnreachable else { return }
+        retryTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(60))
+            guard !Task.isCancelled else { return }
+            self?.serverUnreachable = false
+            self?.syncInBackground()
+        }
+    }
+
+    private func updateRoute() async {
+        guard hasNetwork, let home = homeSession else { return }
+        // Jade-Server: always through iroh once paired (the address of the NAS no longer matters).
+        if let info = jadeServer.bridgeInfo, let serverHome = jadeServer.link?.baseURL {
+            if await bridge.open(info, jellyfin: home.baseURL, server: serverHome) {
+                jadeServer.useBridge(bridge.serverURL)
+            } else {
+                jadeServer.useBridge(nil)
+            }
+        }
+        let viaBridge: Bool
+        if jellyfinRoute == .bridge, bridge.isOpen {
+            viaBridge = true
+        } else if await Self.answers(home.baseURL) {
+            viaBridge = false
+        } else if bridge.isOpen {
+            viaBridge = true
+        } else {
+            return
+        }
+        let target = viaBridge ? bridge.jellyfinURL ?? home.baseURL : home.baseURL
+        guard session?.baseURL != target || jellyfinViaBridge != viaBridge || serverUnreachable else { return }
+        jellyfinViaBridge = viaBridge
+        let newSession = JellyfinSession(baseURL: target, serverId: home.serverId, userId: home.userId,
+                                         userName: home.userName, accessToken: home.accessToken)
+        session = newSession
+        player.changeSession(newSession)
+        serverUnreachable = false
+        syncInBackground()
+        reportPlays()
+        Task { await jadeServer.refreshSummary() }
+    }
+
+    // MARK: - Pairing Jade-Server
+
+    /// "Abbina": the Jade-Server found on the home network. Signs in with the Jellyfin access,
+    /// receives the bridge, then talks to it only through iroh.
+    func pairJadeServer(at url: URL) async throws {
+        try await jadeServer.connect(to: url)
+        routeTask?.cancel()
+        routeTask = nil
+        await updateRoute()
+    }
+
+    /// The QR or the pasted code from the server's /pair page: works from any network.
+    func pairJadeServer(with invite: JadeBridge.PairInvite) async throws {
+        guard let home = homeSession else { throw JadeServerError.unauthorized }
+        let token = try await BridgeTunnel.pair(invite)
+        let info = BridgeInfo(status: "online", ticket: invite.ticket, token: token, alpn: "jade/bridge/1", endpointId: nil)
+        // There is no address to keep: a stand-in, as every call goes through iroh.
+        let serverHome = URL(string: "http://jade-server.iroh")!
+        guard await bridge.open(info, jellyfin: home.baseURL, server: serverHome), let local = bridge.serverURL else {
+            throw JadeServerError.unreachable
+        }
+        jadeServer.saveBridge(info)
+        jadeServer.useBridge(local)
+        try await jadeServer.connect(to: local, home: serverHome)
+        routeTask?.cancel()
+        routeTask = nil
+        await updateRoute()
+    }
+
+    func unpairJadeServer() async {
+        jadeServer.disconnect()
+        jadeServer.useBridge(nil)
+        await bridge.close()
+        jellyfinViaBridge = false
+        if let home = homeSession, session != home {
+            session = home
+            player.changeSession(home)
+        }
+        checkRoute()
+    }
+
+    /// Whether Jellyfin answers at its saved address within a few seconds.
+    private static func answers(_ baseURL: URL) async -> Bool {
+        var request = URLRequest(url: baseURL.appending(path: "System/Info/Public"))
+        request.timeoutInterval = 4
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 4
+        configuration.timeoutIntervalForResource = 5
+        let session = URLSession(configuration: configuration)
+        defer { session.finishTasksAndInvalidate() }
+        guard let (_, response) = try? await session.data(for: request) else { return false }
+        return (response as? HTTPURLResponse)?.statusCode == 200
+    }
+
     /// Starts a sync unless one is running. Never awaited by the UI.
     /// `full` walks the whole library (the "Aggiorna libreria" button); otherwise only what changed,
     /// switching to a full walk when the number of albums differs from Jellyfin's.
@@ -371,6 +575,8 @@ final class AppModel {
                 JadeShortcuts.updateAppShortcutParameters()
             } catch JellyfinError.serverUnreachable {
                 serverUnreachable = true
+                // Away from home? Try Jade-Server's bridge (runs once this task has ended).
+                Task { @MainActor [weak self] in self?.checkRoute() }
             } catch JellyfinError.invalidCredentials {
                 // Sign out from outside this task, once it has finished (see `signOut`).
                 Task { @MainActor [weak self] in await self?.signOut() }
@@ -614,7 +820,7 @@ struct JadeServerPlays: PlayHistoryDestination {
     func send(_ plays: [PendingPlay]) async throws {
         let uploads = plays.map {
             PlayUpload(trackId: $0.trackId, startedAt: $0.playedAt, secondsPlayed: $0.secondsPlayed,
-                       durationSeconds: $0.durationSeconds, skipped: $0.skipped)
+                       durationSeconds: $0.durationSeconds, skipped: $0.skipped, context: $0.context)
         }
         try await server.sendPlays(uploads)
     }
@@ -638,4 +844,10 @@ extension JellyfinError {
         case .decoding: "Il server ha risposto in un formato inatteso."
         }
     }
+}
+
+/// Opens the sheet to join a room, with the invite when it came from a link.
+struct JamJoinRequest: Identifiable {
+    let id = UUID()
+    var invite: JamInvite.Parsed?
 }

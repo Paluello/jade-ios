@@ -7,6 +7,31 @@ import JellyfinKit
 final class DemoServerTransportTests: XCTestCase {
     let client = JadeServerClient(link: DemoServerTransport.link, transport: DemoServerTransport())
 
+    func testMixesDecode() async throws {
+        let mixes = try await client.mixes()
+        XCTAssertEqual(mixes.first?.featured, true)
+        XCTAssertEqual(mixes.first?.mood, "chill")
+        XCTAssertGreaterThanOrEqual(mixes.count, 3)
+        let detail = try await client.mix(id: mixes[0].id)
+        XCTAssertEqual(detail.mix.title, "Lunedì sera")
+        XCTAssertEqual(detail.tracks.count, detail.mix.trackCount)
+        XCTAssertNotNil(detail.tracks.first?.because.text)
+        let again = try await client.refreshMix(id: mixes[0].id)
+        XCTAssertEqual(again.mix.id, mixes[0].id)
+        let options = try await client.mixOptions()
+        XCTAssertEqual(options.minutes, [30, 60, 120])
+        let made = try await client.createMix(mood: "chill", seed: .genre(options.genres[0].key), minutes: 60)
+        XCTAssertEqual(made.mix.kind, "custom")
+        try await client.deleteMix(id: made.mix.id)
+    }
+
+    func testNewReasonTexts() {
+        XCTAssertEqual(SuggestionReason(kind: "time_of_day", daypart: "evening").text, "Lo ascolti spesso la sera")
+        XCTAssertEqual(SuggestionReason(kind: "similar_track", artist: "Le Persiane", track: "Lampioni").text, "Simile a Lampioni di Le Persiane")
+        XCTAssertEqual(SuggestionReason(kind: "mood", mood: "chill").text, "Per un momento tranquillo")
+        XCTAssertNil(SuggestionReason(kind: "qualcosa-di-nuovo").text)
+    }
+
     func testEveryScreenDecodes() async throws {
         let health = try await client.health()
         XCTAssertEqual(health.version, "1.2.1")

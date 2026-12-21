@@ -12,6 +12,8 @@ import JellyfinKit
 @Observable @MainActor
 final class DownloadManager {
     static let sessionIdentifier = "me.paluello.jade.downloads"
+    /// Impostazioni › Download › "Scarica solo con Wi-Fi".
+    static let wifiOnlyKey = "jade.downloads.wifiOnly"
 
     /// Download state per song, for badges and buttons.
     private(set) var states: [String: DownloadRecord.State] = [:]
@@ -171,6 +173,7 @@ final class DownloadManager {
         for row in pending where !inFlight.contains(row.trackId) {
             let container = (try? database.track(id: row.trackId))?.container
             var request = URLRequest(url: JellyfinURLs.download(session: session, itemId: row.trackId))
+            request.allowsCellularAccess = !UserDefaults.standard.bool(forKey: Self.wifiOnlyKey)
             request.timeoutInterval = 120
             let task = urlSession.downloadTask(with: request)
             task.taskDescription = DownloadTaskInfo(trackId: row.trackId, container: container).description
