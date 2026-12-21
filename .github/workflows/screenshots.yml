@@ -87,6 +87,7 @@ jobs:
           shot richieste -JadeDemoRoute requests
           shot richiesta -JadeDemoRoute request
           shot controllo -JadeDemoRoute checkup
+          shot account -JadeDemoTab account
           ls -l docs/images/screens
 
       - name: Commit screenshots
