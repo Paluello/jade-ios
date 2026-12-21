@@ -96,12 +96,13 @@ final class AppModel {
         pathMonitor.pathUpdateHandler = { [weak self] path in
             let available = path.status == .satisfied
             Task { @MainActor in
-                guard let self, self.hasNetwork != available else { return }
+                guard let self else { return }
+                // Any change of network (home Wi-Fi joined or left) may change the way to Jellyfin.
+                if available { self.checkRoute() }
+                guard self.hasNetwork != available else { return }
                 self.hasNetwork = available
                 if available { self.serverUnreachable = false; self.syncInBackground(); self.reportPlays() }
             }
-            // Any change of network (home Wi-Fi joined or left) may change the way to Jellyfin.
-            if available { Task { @MainActor in self?.checkRoute() } }
         }
         pathMonitor.start(queue: DispatchQueue(label: "jade.network"))
     }
