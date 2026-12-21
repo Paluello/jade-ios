@@ -31,7 +31,14 @@ final class AppModel {
     private(set) var syncProgress: SyncProgress?
     /// Full walk or only what changed; nil while Jade is still asking Jellyfin which one is needed.
     private(set) var syncKind: SyncKind?
+    /// The session in use: the saved one at home, or the same one with the bridge's local address
+    /// away from home (see `checkRoute`). Everything that talks to Jellyfin reads this one.
     private(set) var session: JellyfinSession?
+    /// The saved session, with Jellyfin's real address.
+    private var homeSession: JellyfinSession?
+    /// "Fuori casa": Jellyfin through Jade-Server's iroh bridge when home does not answer.
+    let bridge = BridgeModel()
+    @ObservationIgnored private var routeTask: Task<Void, Never>?
 
     let player = PlayerModel()
     let downloads = DownloadManager()
@@ -93,6 +100,8 @@ final class AppModel {
                 self.hasNetwork = available
                 if available { self.serverUnreachable = false; self.syncInBackground(); self.reportPlays() }
             }
+            // Any change of network (home Wi-Fi joined or left) may change the way to Jellyfin.
+            if available { Task { @MainActor in self?.checkRoute() } }
         }
         pathMonitor.start(queue: DispatchQueue(label: "jade.network"))
     }
@@ -154,6 +163,7 @@ final class AppModel {
         do {
             if let saved = try sessionStore.load() {
                 session = saved
+                homeSession = saved
                 let database = try await Self.openDatabase(for: saved)
                 phase = .signedIn(database)
                 downloads.start(database: database, session: saved)
@@ -161,7 +171,10 @@ final class AppModel {
                 try? await database.closeOpenPlays()
                 syncInBackground()
                 reportPlays()
-                Task { await jadeServer.connectIfFound() }
+                Task {
+                    await jadeServer.connectIfFound()
+                    await jadeServer.refreshBridge()
+                }
             } else {
                 phase = .signedOut
             }
@@ -182,6 +195,7 @@ final class AppModel {
         let newSession = try await client.authenticate(username: username, password: password)
         try sessionStore.save(newSession)
         session = newSession
+        homeSession = newSession
         let database = try await Self.openDatabase(for: newSession)
         phase = .signedIn(database)
         downloads.start(database: database, session: newSession)
@@ -193,6 +207,10 @@ final class AppModel {
     /// deletes the downloaded files and erases the library. Nothing heavy runs on the main thread.
     func signOut() async {
         await jamHost.close()
+        routeTask?.cancel()
+        await bridge.close()
+        jadeServer.useBridge(nil)
+        homeSession = nil
         player.stop()
         let running = syncTask
         running?.cancel()
@@ -337,6 +355,56 @@ final class AppModel {
         }
     }
 
+    // MARK: - Away from home
+
+    /// Picks the way to Jellyfin: directly when it answers, otherwise through Jade-Server's iroh bridge
+    /// (saved at home from Jade-Server 1.5 on). Runs at launch, when the network changes, when the app
+    /// comes back and when a sync can't reach the server. Starts a sync when the way changes.
+    func checkRoute() {
+        guard !Self.isDemo, routeTask == nil, homeSession != nil else { return }
+        routeTask = Task {
+            await updateRoute()
+            routeTask = nil
+        }
+    }
+
+    private func updateRoute() async {
+        guard hasNetwork, let home = homeSession else { return }
+        if await Self.answers(home.baseURL) {
+            guard bridge.isAway || session?.baseURL != home.baseURL else { return }
+            await bridge.close()
+            jadeServer.useBridge(nil)
+            session = home
+            serverUnreachable = false
+            syncInBackground()
+            Task { await jadeServer.refreshBridge() }
+            return
+        }
+        guard !bridge.isAway, let info = jadeServer.bridgeInfo, let serverURL = jadeServer.link?.baseURL else { return }
+        if case .away(let jellyfin, let server) = await bridge.open(info, jellyfin: home.baseURL, server: serverURL) {
+            session = JellyfinSession(baseURL: jellyfin, serverId: home.serverId, userId: home.userId,
+                                      userName: home.userName, accessToken: home.accessToken)
+            jadeServer.useBridge(server)
+            serverUnreachable = false
+            syncInBackground()
+            reportPlays()
+            Task { await jadeServer.refreshSummary() }
+        }
+    }
+
+    /// Whether Jellyfin answers at its saved address within a few seconds.
+    private static func answers(_ baseURL: URL) async -> Bool {
+        var request = URLRequest(url: baseURL.appending(path: "System/Info/Public"))
+        request.timeoutInterval = 4
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 4
+        configuration.timeoutIntervalForResource = 5
+        let session = URLSession(configuration: configuration)
+        defer { session.finishTasksAndInvalidate() }
+        guard let (_, response) = try? await session.data(for: request) else { return false }
+        return (response as? HTTPURLResponse)?.statusCode == 200
+    }
+
     /// Starts a sync unless one is running. Never awaited by the UI.
     /// `full` walks the whole library (the "Aggiorna libreria" button); otherwise only what changed,
     /// switching to a full walk when the number of albums differs from Jellyfin's.
@@ -380,6 +448,8 @@ final class AppModel {
                 JadeShortcuts.updateAppShortcutParameters()
             } catch JellyfinError.serverUnreachable {
                 serverUnreachable = true
+                // Away from home? Try Jade-Server's bridge (runs once this task has ended).
+                Task { @MainActor [weak self] in self?.checkRoute() }
             } catch JellyfinError.invalidCredentials {
                 // Sign out from outside this task, once it has finished (see `signOut`).
                 Task { @MainActor [weak self] in await self?.signOut() }

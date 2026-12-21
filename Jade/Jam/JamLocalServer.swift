@@ -122,8 +122,8 @@ final class JamLocalServer: @unchecked Sendable {
     }
 }
 
-/// Resumes a continuation only once, whatever calls first.
-private final class Once: @unchecked Sendable {
+/// Resumes a continuation only once, whatever calls first (also used by the bridge tunnel).
+final class Once: @unchecked Sendable {
     private var done = false
     private let lock = NSLock()
     func claim() -> Bool {

@@ -51,7 +51,7 @@ struct JadeApp: App {
                         .preferredColorScheme(.dark)
                 }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { model.syncInBackground(); model.reportPlays() }
+                    if phase == .active { model.syncInBackground(); model.reportPlays(); model.checkRoute() }
                 }
         }
     }

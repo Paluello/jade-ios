@@ -19,6 +19,10 @@ final class JadeServerModel {
     private(set) var health: ServerHealth?
     private(set) var discovery: Discovery = .idle
     private(set) var summary = RequestSummary()
+    /// How to reach the server from outside home (server 1.5+), saved while at home.
+    private(set) var bridgeInfo: BridgeInfo?
+    /// Away from home: the local address that stands for Jade-Server (see BridgeModel). Nil at home.
+    private(set) var bridgeURL: URL?
 
     var isConnected: Bool { link != nil }
 
@@ -27,6 +31,7 @@ final class JadeServerModel {
     @ObservationIgnored private let transport: any HTTPTransport = AppModel.isDemo ? DemoServerTransport() : URLSessionTransport()
     @ObservationIgnored private var jellyfinSession: @MainActor () -> JellyfinSession? = { nil }
     private static let key = "jadeserver.link"
+    private static let bridgeKey = "jadeserver.bridge"
 
     /// Reads the saved link. `session` gives the current Jellyfin session, used to connect and reconnect.
     func start(session: @escaping @MainActor () -> JellyfinSession?) {
@@ -39,10 +44,29 @@ final class JadeServerModel {
         if let data = try? secrets.read(Self.key), let saved = try? JSONDecoder().decode(JadeServerLink.self, from: data) {
             link = saved
         }
+        if let data = try? secrets.read(Self.bridgeKey), let saved = try? JSONDecoder().decode(BridgeInfo.self, from: data) {
+            bridgeInfo = saved
+        }
+    }
+
+    /// Away from home every call goes through the bridge; nil goes back to the saved address.
+    func useBridge(_ url: URL?) {
+        bridgeURL = url
+    }
+
+    /// At home: asks the server how to reach it from outside and keeps the answer for later.
+    /// Older servers (before 1.5) answer 404 and nothing changes.
+    func refreshBridge() async {
+        guard !AppModel.isDemo, isConnected, bridgeURL == nil else { return }
+        guard let info = try? await perform({ try await $0.bridge() }), info.isUsable else { return }
+        if info != bridgeInfo, let data = try? JSONEncoder().encode(info) {
+            try? secrets.write(data, for: Self.bridgeKey)
+            bridgeInfo = info
+        }
     }
 
     var client: JadeServerClient? {
-        link.map { JadeServerClient(link: $0, transport: transport) }
+        link.map { JadeServerClient(baseURL: bridgeURL ?? $0.baseURL, token: $0.token, transport: transport) }
     }
 
     /// Looks for Jade-Server on the same machine as Jellyfin (port 8484).
@@ -77,20 +101,25 @@ final class JadeServerModel {
         try await connect(to: url)
     }
 
-    func connect(to url: URL) async throws {
+    /// `url` is where to call now; `home` is the address to save (they differ only through the bridge).
+    func connect(to url: URL, home: URL? = nil) async throws {
         guard let session = jellyfinSession() else { throw JadeServerError.unauthorized }
         let client = JadeServerClient(baseURL: url, transport: transport)
         health = try await client.health()
-        let newLink = try await client.signIn(jellyfinToken: session.accessToken)
+        let signedIn = try await client.signIn(jellyfinToken: session.accessToken)
+        let newLink = JadeServerLink(baseURL: home ?? signedIn.baseURL, token: signedIn.token, user: signedIn.user)
         try secrets.write(try JSONEncoder().encode(newLink), for: Self.key)
         link = newLink
         discovery = .idle
         await refreshSummary()
+        await refreshBridge()
     }
 
     func disconnect() {
         guard !AppModel.isDemo else { return }
         try? secrets.delete(Self.key)
+        try? secrets.delete(Self.bridgeKey)
+        bridgeInfo = nil
         link = nil
         health = nil
         summary = RequestSummary()
@@ -151,7 +180,7 @@ final class JadeServerModel {
             // is thrown as it is and the link stays: it was forgotten before, and the app then looked
             // as if Jade-Server had never been connected.
             do {
-                try await connect(to: link.baseURL)
+                try await connect(to: bridgeURL ?? link.baseURL, home: link.baseURL)
             } catch JadeServerError.unauthorized {
                 // Jade-Server really refuses this Jellyfin access: forget the link.
                 disconnect()

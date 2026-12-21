@@ -39,7 +39,7 @@ struct JadeServerSection: View {
         }
         .task {
             if !server.isConnected, server.discovery == .idle { await server.discover() }
-            if server.isConnected { await server.refreshHealth() }
+            if server.isConnected { await server.refreshHealth(); await server.refreshBridge() }
         }
         .confirmationDialog("Scollegare Jade-Server?", isPresented: $confirmsDisconnect, titleVisibility: .visible) {
             Button("Scollega", role: .destructive) { server.disconnect() }
@@ -63,6 +63,7 @@ struct JadeServerSection: View {
         } else {
             statusRow("Server", ok: false)
         }
+        outsideRow
         NavigationLink {
             SuggestionSettingsView()
         } label: {
@@ -76,6 +77,40 @@ struct JadeServerSection: View {
             }
         }
         Button("Scollega", role: .destructive) { confirmsDisconnect = true }
+    }
+
+    /// "Fuori casa": whether Jade can reach home through the server's iroh bridge.
+    @ViewBuilder
+    private var outsideRow: some View {
+        let bridge = model.bridge
+        VStack(alignment: .leading, spacing: 3) {
+            switch bridge.state {
+            case .away:
+                Label("Fuori casa: collegato tramite Jade-Server", systemImage: "point.3.connected.trianglepath.dotted")
+                    .foregroundStyle(Color.green)
+                Text(bridge.pathInfo ?? "Cerco la strada…").font(.footnote).foregroundStyle(.secondary)
+                if let problem = bridge.problem {
+                    Text(problem).font(.footnote).foregroundStyle(.orange)
+                }
+            case .connecting:
+                Label("Fuori casa: mi collego…", systemImage: "point.3.connected.trianglepath.dotted")
+            case .failed(let message):
+                Label("Fuori casa: non riesco", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+                Text(message).font(.footnote).foregroundStyle(.secondary)
+            case .home:
+                if server.bridgeInfo != nil {
+                    Label("Fuori casa: pronto", systemImage: "house.and.flag")
+                    Text("Quando Jellyfin non risponde, Jade passa da Jade-Server da solo.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    Label("Fuori casa: non disponibile", systemImage: "house")
+                        .foregroundStyle(.secondary)
+                    Text("Serve Jade-Server 1.5 o più recente: aprilo a casa una volta e Jade si prepara da solo.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+        }
     }
 
     static let responsibleUse = "Richiedi solo musica che hai il diritto di avere, come album che hai comprato o con licenza libera. Da dove arriva la decide il tuo Jade-Server, e chi lo gestisce ne è responsabile."

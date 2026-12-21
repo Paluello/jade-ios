@@ -226,6 +226,11 @@ public struct JadeServerClient: Sendable {
         try await get("status")
     }
 
+    /// How to reach this server from outside home (server 1.5 and later; older ones answer 404).
+    public func bridge() async throws -> BridgeInfo {
+        try await get("bridge")
+    }
+
     public func summary() async throws -> RequestSummary {
         try await get("requests/summary")
     }
