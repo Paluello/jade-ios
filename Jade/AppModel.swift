@@ -376,6 +376,7 @@ final class AppModel {
             await bridge.close()
             jadeServer.useBridge(nil)
             session = home
+            player.changeSession(home)
             serverUnreachable = false
             syncInBackground()
             Task { await jadeServer.refreshBridge() }
@@ -385,6 +386,7 @@ final class AppModel {
         if case .away(let jellyfin, let server) = await bridge.open(info, jellyfin: home.baseURL, server: serverURL) {
             session = JellyfinSession(baseURL: jellyfin, serverId: home.serverId, userId: home.userId,
                                       userName: home.userName, accessToken: home.accessToken)
+            if let session { player.changeSession(session) }
             jadeServer.useBridge(server)
             serverUnreachable = false
             syncInBackground()

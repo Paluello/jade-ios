@@ -321,6 +321,22 @@ final class PlayerModel {
         updateNowPlaying()
     }
 
+    /// The way to Jellyfin changed (at home, or away through Jade-Server): the song being streamed is opened
+    /// again on the new address, at the same point. Before this, a song loaded at launch kept the home
+    /// address and stayed silent away from home.
+    func changeSession(_ newSession: JellyfinSession) {
+        guard session != nil, session != newSession else { return }
+        session = newSession
+        guard let track = current, !isLocal else { return }
+        let position = player.currentTime().seconds
+        let playing = wantsToPlay
+        let url = JellyfinURLs.audioStream(session: newSession, deviceId: deviceId, itemId: track.id)
+        player.replaceCurrentItem(with: AVPlayerItem(url: url))
+        if position.isFinite, position > 1 { player.seek(to: CMTime(seconds: position, preferredTimescale: 600)) }
+        if playing { player.play() }
+        loadArtwork()
+    }
+
     func stop() {
         endPlay(endedByUser: false)
         player.pause()
