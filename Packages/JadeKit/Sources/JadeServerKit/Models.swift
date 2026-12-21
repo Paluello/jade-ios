@@ -378,7 +378,7 @@ public struct SuggestionReason: Decodable, Sendable, Hashable {
     public let tag: String?
     public let months: Int?
     public let relation: String?
-    /// `similar_track`: the song it sounds like.
+    /// `similar_track`, `sounds_like`, `played_with`: the song it is close to.
     public let track: String?
     /// `time_of_day`: morning, afternoon, evening or night.
     public let daypart: String?
@@ -426,6 +426,10 @@ public struct SuggestionReason: Decodable, Sendable, Hashable {
         case "similar_track":
             if let track, let artist { return "Simile a \(track) di \(artist)" }
             return track.map { "Simile a \($0)" }
+        case "sounds_like":
+            if let track, let artist { return "Suona come \(track) di \(artist)" }
+            return track.map { "Suona come \($0)" }
+        case "played_with": return track.map { "Lo ascolti spesso insieme a \($0)" }
         case "more_from": return artist.map { "Altro di \($0)" }
         case "time_of_day":
             switch daypart {
