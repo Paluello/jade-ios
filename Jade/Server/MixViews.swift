@@ -53,6 +53,10 @@ enum MixColors {
 
     static let byKind: [String: Color] = [
         "daily": Color(red: 0.17, green: 0.23, blue: 0.56),
+        "today": Color(red: 0.17, green: 0.23, blue: 0.56),
+        "taste": Color(red: 0.04, green: 0.45, blue: 0.52),
+        "on-repeat": Color(red: 0.76, green: 0.25, blue: 0.05),
+        "custom": Color(red: 0.37, green: 0.24, blue: 0.77),
         "time-of-day": Color(red: 0.17, green: 0.23, blue: 0.56),
         "genre-top": Color(red: 0.76, green: 0.25, blue: 0.05),
         "top": Color(red: 0.76, green: 0.25, blue: 0.05),
