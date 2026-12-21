@@ -8,4 +8,6 @@ public enum JellyfinError: Error, Equatable, Sendable {
     case invalidCredentials
     case http(Int)
     case decoding
+    /// A Jellyfin answered, but it is not the server the person signed in to.
+    case otherServer
 }

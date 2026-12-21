@@ -169,6 +169,8 @@ final class DownloadManager {
     /// Starts a transfer for every queued song that has none. iOS schedules them; at most 4 run at once.
     private func pump() {
         guard let database, let session, let urlSession else { return }
+        // Signed in from away: downloads wait in the queue until Jellyfin's home address is known.
+        guard !session.homeIsUnknown else { return }
         let pending = (try? database.pendingDownloads()) ?? []
         for row in pending where !inFlight.contains(row.trackId) {
             let container = (try? database.track(id: row.trackId))?.container

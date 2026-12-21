@@ -18,6 +18,17 @@ public struct JellyfinSession: Codable, Sendable, Equatable {
         self.userName = userName
         self.accessToken = accessToken
     }
+
+    /// Where a session set up from away (through Jade-Server's iroh bridge) says Jellyfin is, until Jade
+    /// finds its real address on the home network. Never answers: the route goes through the bridge.
+    public static let awayStandIn = URL(string: "http://jellyfin.iroh")!
+
+    /// Signed in through the bridge, and Jellyfin's home address is not known yet.
+    public var homeIsUnknown: Bool { baseURL.host == Self.awayStandIn.host }
+
+    public func with(baseURL: URL) -> JellyfinSession {
+        JellyfinSession(baseURL: baseURL, serverId: serverId, userId: userId, userName: userName, accessToken: accessToken)
+    }
 }
 
 private struct AuthenticationResult: Decodable {
