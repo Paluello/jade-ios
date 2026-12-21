@@ -623,3 +623,52 @@ public struct LyricsChanges: Decodable, Sendable, Equatable {
 struct SignalRecorded: Decodable {
     let recorded: Bool
 }
+
+/// One of the mixes Jade-Server made for the person (`GET /mixes`): a playlist with a reason to exist,
+/// the same for its whole period (until `expiresAt`). The first one, or the one marked `featured`, is today's.
+public struct MixSummary: Decodable, Sendable, Hashable, Identifiable {
+    public let id: String
+    /// daily, mood, genre-top, weekly, rediscover, time-of-day… Unknown kinds are shown like any other mix.
+    public let kind: String
+    public let title: String
+    public let subtitle: String?
+    /// One line on why the mix exists ("Calmo, per la sera, dai tuoi cantautori").
+    public let description: String?
+    /// A stable key (chill, energy, focus, melancholy, party…) the app turns into a colour.
+    public let mood: String?
+    /// "ok", "learning" or "empty", as for the suggestions.
+    public let status: String?
+    public let trackCount: Int?
+    /// Up to 4 Jellyfin song ids, for the covers on the card.
+    public let coverTrackIds: [String]?
+    public let featured: Bool?
+    public let updatedAt: String?
+    public let expiresAt: String?
+
+    public init(id: String, kind: String, title: String, subtitle: String? = nil, description: String? = nil,
+                mood: String? = nil, status: String? = "ok", trackCount: Int? = nil, coverTrackIds: [String]? = nil,
+                featured: Bool? = nil, updatedAt: String? = nil, expiresAt: String? = nil) {
+        self.id = id; self.kind = kind; self.title = title; self.subtitle = subtitle; self.description = description
+        self.mood = mood; self.status = status; self.trackCount = trackCount; self.coverTrackIds = coverTrackIds
+        self.featured = featured; self.updatedAt = updatedAt; self.expiresAt = expiresAt
+    }
+
+    public var isReady: Bool { status == nil || status == "ok" }
+}
+
+public struct MixList: Decodable, Sendable, Equatable {
+    public let mixes: [MixSummary]
+}
+
+/// `GET /mixes/{id}`: the mix with its songs, each with the reason it was picked.
+public struct MixDetail: Decodable, Sendable, Equatable {
+    public let mix: MixSummary
+    public let tracks: [SuggestedTrack]
+
+    enum CodingKeys: String, CodingKey { case tracks }
+
+    public init(from decoder: Decoder) throws {
+        mix = try MixSummary(from: decoder)
+        tracks = try decoder.container(keyedBy: CodingKeys.self).decode([SuggestedTrack].self, forKey: .tracks)
+    }
+}

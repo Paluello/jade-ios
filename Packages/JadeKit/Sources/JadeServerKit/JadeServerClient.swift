@@ -269,6 +269,18 @@ public struct JadeServerClient: Sendable {
         try await get("suggestions/rediscover", query: [URLQueryItem(name: "limit", value: String(limit))])
     }
 
+    /// The mixes made for the person (`GET /mixes`), in the order Home shows them. Servers older than the
+    /// mixes answer 404: the app then builds its own from the suggestions and the library.
+    public func mixes(language: String = "it") async throws -> [MixSummary] {
+        let list: MixList = try await get("mixes", query: [URLQueryItem(name: "lang", value: language)])
+        return list.mixes
+    }
+
+    public func mix(id: String, language: String = "it") async throws -> MixDetail {
+        let safe = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? id
+        return try await get("mixes/\(safe)", query: [URLQueryItem(name: "lang", value: language)])
+    }
+
     /// A radio from a song, an album or an artist (by name); give one of them.
     public func radio(trackId: String? = nil, albumId: String? = nil, artist: String? = nil, limit: Int = 50) async throws -> SuggestionList {
         var query = [URLQueryItem(name: "limit", value: String(limit))]

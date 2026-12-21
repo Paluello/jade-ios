@@ -7,6 +7,17 @@ import JellyfinKit
 final class DemoServerTransportTests: XCTestCase {
     let client = JadeServerClient(link: DemoServerTransport.link, transport: DemoServerTransport())
 
+    func testMixesDecode() async throws {
+        let mixes = try await client.mixes()
+        XCTAssertEqual(mixes.first?.featured, true)
+        XCTAssertEqual(mixes.first?.mood, "chill")
+        XCTAssertGreaterThanOrEqual(mixes.count, 3)
+        let detail = try await client.mix(id: mixes[0].id)
+        XCTAssertEqual(detail.mix.title, "Lunedì sera")
+        XCTAssertEqual(detail.tracks.count, detail.mix.trackCount)
+        XCTAssertNotNil(detail.tracks.first?.because.text)
+    }
+
     func testEveryScreenDecodes() async throws {
         let health = try await client.health()
         XCTAssertEqual(health.version, "1.2.1")

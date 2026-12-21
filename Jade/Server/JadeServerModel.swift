@@ -114,6 +114,8 @@ final class JadeServerModel {
     func radio(trackId: String? = nil, albumId: String? = nil, artist: String? = nil) async throws -> SuggestionList {
         try await perform { try await $0.radio(trackId: trackId, albumId: albumId, artist: artist) }
     }
+    func mixes() async throws -> [MixSummary] { try await perform { try await $0.mixes() } }
+    func mix(id: String) async throws -> MixDetail { try await perform { try await $0.mix(id: id) } }
     func hide(kind: String, key: String, label: String) async throws {
         _ = try await perform { try await $0.hide(kind: kind, key: key, label: label); return true }
     }
