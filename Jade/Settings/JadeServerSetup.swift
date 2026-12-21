@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import VisionKit
 import JadeServerKit
@@ -345,17 +346,10 @@ private struct SetupScan: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            Group {
-                if DataScannerViewController.isSupported, DataScannerViewController.isAvailable {
-                    QRScanner { text in
-                        guard !working, text != lastCode, let invite = JadeBridge.PairInvite(text) else { return }
-                        lastCode = text
-                        Task { await pair(invite) }
-                    }
-                } else {
-                    ContentUnavailableView("Fotocamera non disponibile", systemImage: "camera",
-                                           description: Text("Permetti a Jade di usare la Fotocamera in Impostazioni di iPhone, oppure inquadra il QR con l'app Fotocamera."))
-                }
+            QRCamera { text in
+                guard !working, text != lastCode, let invite = JadeBridge.PairInvite(text) else { return }
+                lastCode = text
+                Task { await pair(invite) }
             }
             .frame(height: 340)
             .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
@@ -551,6 +545,34 @@ struct SetupButton: View {
         }
         .buttonStyle(.plain)
         .disabled(working)
+    }
+}
+
+/// The scanner with the camera permission around it: VisionKit counts as unavailable until the person
+/// has answered, so Jade asks first and shows the camera right after the yes.
+struct QRCamera: View {
+    let onCode: (String) -> Void
+    @State private var asked = AVCaptureDevice.authorizationStatus(for: .video) != .notDetermined
+
+    var body: some View {
+        Group {
+            if AppModel.isDemo {
+                Color(.secondarySystemBackground)
+                    .overlay { Image(systemName: "qrcode.viewfinder").font(.system(size: 72)).foregroundStyle(.secondary) }
+            } else if !asked {
+                Color(.secondarySystemBackground).overlay { ProgressView() }
+            } else if DataScannerViewController.isSupported, DataScannerViewController.isAvailable {
+                QRScanner(onCode: onCode)
+            } else {
+                ContentUnavailableView("Fotocamera non disponibile", systemImage: "camera",
+                                       description: Text("Permetti a Jade di usare la Fotocamera in Impostazioni di iPhone, oppure inquadra il QR con l'app Fotocamera."))
+            }
+        }
+        .task {
+            guard !asked, !AppModel.isDemo else { return }
+            _ = await AVCaptureDevice.requestAccess(for: .video)
+            asked = true
+        }
     }
 }
 

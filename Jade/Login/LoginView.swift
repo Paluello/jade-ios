@@ -1,5 +1,4 @@
 import SwiftUI
-import VisionKit
 import JadeServerKit
 import JellyfinKit
 
@@ -39,6 +38,23 @@ struct LoginView: View {
         }
         .onAppear {
             if model.pendingPairInvite != nil { path = [.choice, .pair] }
+            if let demo = Self.demoPath {
+                serverName = "Casa"
+                path = demo
+            }
+        }
+    }
+
+    /// `-JadeDemoOnboarding welcome|choice|server|pair|account|away` stops the demo at that step (screenshots).
+    private static var demoPath: [Step]? {
+        guard let step = AppModel.demoOnboarding else { return nil }
+        switch step {
+        case "choice": return [.choice]
+        case "server": return [.choice, .server]
+        case "pair": return [.choice, .pair]
+        case "account": return [.choice, .server, .account]
+        case "away": return [.choice, .pair, .awayAccount]
+        default: return []
         }
     }
 }
@@ -119,6 +135,8 @@ private struct OnboardingPage<Content: View>: View {
     let buttonTitle: String
     let isWorking: Bool
     let isEnabled: Bool
+    /// Off where the keyboard is up from the start and the fields need the room.
+    var showsLogo = true
     let action: () -> Void
     @ViewBuilder let content: Content
 
@@ -126,10 +144,12 @@ private struct OnboardingPage<Content: View>: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    Image("Logo")
-                        .resizable()
-                        .frame(width: 56, height: 56)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    if showsLogo {
+                        Image("Logo")
+                            .resizable()
+                            .frame(width: 56, height: 56)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
                     VStack(alignment: .leading, spacing: 8) {
                         Text(title).font(.largeTitle.bold())
                         Text(subtitle).font(.body).foregroundStyle(.secondary)
@@ -146,9 +166,9 @@ private struct OnboardingPage<Content: View>: View {
                     if isWorking { ProgressView().tint(.black) }
                     Text(isWorking ? "Un attimo…" : buttonTitle).font(.headline)
                 }
-                .foregroundStyle(.black)
+                .foregroundStyle(isEnabled ? Color.black : Color.white.opacity(0.55))
                 .frame(maxWidth: .infinity).frame(height: 54)
-                .background(Capsule().fill(Color.jade.opacity(isEnabled ? 1 : 0.35)))
+                .background(Capsule().fill(isEnabled ? Color.jade : Color(.tertiarySystemFill)))
             }
             .buttonStyle(.plain)
             .disabled(!isEnabled || isWorking)
@@ -299,7 +319,7 @@ private struct AccountStep: View {
 
     var body: some View {
         OnboardingPage(title: "Accedi", subtitle: "Usa il tuo account di \(serverName ?? "Jellyfin"). Ognuno in famiglia può avere il proprio.",
-                       buttonTitle: "Accedi", isWorking: isWorking, isEnabled: !username.isEmpty) {
+                       buttonTitle: "Accedi", isWorking: isWorking, isEnabled: !username.isEmpty, showsLogo: false) {
             Task { await signIn() }
         } content: {
             HStack(spacing: 10) {
@@ -428,16 +448,14 @@ private struct PairStep: View {
                        isEnabled: JadeBridge.PairInvite(code) != nil) {
             if let invite = JadeBridge.PairInvite(code) { Task { await pair(invite) } }
         } content: {
-            if DataScannerViewController.isSupported, DataScannerViewController.isAvailable {
-                QRScanner { text in
-                    guard !working, text != lastCode, let invite = JadeBridge.PairInvite(text) else { return }
-                    lastCode = text
-                    Task { await pair(invite) }
-                }
-                .frame(height: 280)
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .overlay { if working { ProgressView().controlSize(.large) } }
+            QRCamera { text in
+                guard !working, text != lastCode, let invite = JadeBridge.PairInvite(text) else { return }
+                lastCode = text
+                Task { await pair(invite) }
             }
+            .frame(height: 280)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay { if working { ProgressView().controlSize(.large) } }
             VStack(alignment: .leading, spacing: 10) {
                 Text("Oppure incolla il codice").font(.headline)
                 OnboardingField(systemImage: "doc.on.clipboard") {

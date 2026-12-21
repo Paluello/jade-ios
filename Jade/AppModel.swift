@@ -102,6 +102,13 @@ final class AppModel {
     /// `-JadeDemoOffline`: the demo behaves as in airplane mode (screenshots of offline listening).
     static let demoOffline = isDemo && ProcessInfo.processInfo.arguments.contains("-JadeDemoOffline")
 
+    /// `-JadeDemoOnboarding <step>`: the demo opens the first run instead of the library (see `LoginView`).
+    static let demoOnboarding: String? = {
+        let args = ProcessInfo.processInfo.arguments
+        guard isDemo, let i = args.firstIndex(of: "-JadeDemoOnboarding"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }()
+
     @ObservationIgnored private let pathMonitor = NWPathMonitor()
 
     private func watchNetwork() {
@@ -154,6 +161,10 @@ final class AppModel {
         jamHost.attach(self)
         watchNetwork()
         jadeServer.start(session: { [weak self] in self?.session })
+        if Self.demoOnboarding != nil {
+            phase = .signedOut
+            return
+        }
         if Self.isDemo {
             do {
                 let database = try AppDatabase.inMemory()
@@ -439,9 +450,16 @@ final class AppModel {
             if let home = homeSession, home.homeIsUnknown, await findHome(home) {
                 await updateRoute()
             }
+            guard !Task.isCancelled else { return }
+            routeDownloads()
             routeTask = nil
             scheduleRetryIfNeeded()
         }
+    }
+
+    /// Downloads take the same way as the music.
+    private func routeDownloads() {
+        downloads.route(through: jellyfinViaBridge && bridge.isOpen ? session : nil)
     }
 
     @ObservationIgnored private var retryTask: Task<Void, Never>?
@@ -500,6 +518,7 @@ final class AppModel {
         routeTask?.cancel()
         routeTask = nil
         await updateRoute()
+        routeDownloads()
     }
 
     /// The QR or the pasted code from the server's /pair page: works from any network.
@@ -518,6 +537,7 @@ final class AppModel {
         routeTask?.cancel()
         routeTask = nil
         await updateRoute()
+        routeDownloads()
     }
 
     // MARK: - Signing in from away
@@ -622,6 +642,7 @@ final class AppModel {
         jadeServer.useBridge(nil)
         await bridge.close()
         jellyfinViaBridge = false
+        downloads.route(through: nil)
         if let home = homeSession, session != home {
             session = home
             player.changeSession(home)
