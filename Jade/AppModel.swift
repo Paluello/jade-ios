@@ -102,6 +102,13 @@ final class AppModel {
     /// `-JadeDemoOffline`: the demo behaves as in airplane mode (screenshots of offline listening).
     static let demoOffline = isDemo && ProcessInfo.processInfo.arguments.contains("-JadeDemoOffline")
 
+    /// `-JadeDemoOnboarding <step>`: the demo opens the first run instead of the library (see `LoginView`).
+    static let demoOnboarding: String? = {
+        let args = ProcessInfo.processInfo.arguments
+        guard isDemo, let i = args.firstIndex(of: "-JadeDemoOnboarding"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }()
+
     @ObservationIgnored private let pathMonitor = NWPathMonitor()
 
     private func watchNetwork() {
@@ -154,6 +161,10 @@ final class AppModel {
         jamHost.attach(self)
         watchNetwork()
         jadeServer.start(session: { [weak self] in self?.session })
+        if Self.demoOnboarding != nil {
+            phase = .signedOut
+            return
+        }
         if Self.isDemo {
             do {
                 let database = try AppDatabase.inMemory()

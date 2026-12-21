@@ -6,6 +6,11 @@ name: Screenshots
 
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Solo una parte: onboarding (vuoto = tutto)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -52,6 +57,8 @@ jobs:
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Jade.app
 
       - name: Take screenshots
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
           mkdir -p docs/images/screens
           BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' build/Build/Products/Debug-iphonesimulator/Jade.app/Info.plist)
@@ -62,6 +69,11 @@ jobs:
             sleep 8
             xcrun simctl io "$UDID" screenshot "docs/images/screens/$name.png"
           }
+          # The first run.
+          for step in welcome choice server pair account away; do
+            shot "onboarding-$step" -JadeDemoOnboarding "$step"
+          done
+          if [ "$ONLY" = "onboarding" ]; then exit 0; fi
           shot home
           shot mix -JadeDemoRoute mix
           shot album -JadeDemoAlbum

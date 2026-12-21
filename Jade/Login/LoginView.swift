@@ -39,6 +39,23 @@ struct LoginView: View {
         }
         .onAppear {
             if model.pendingPairInvite != nil { path = [.choice, .pair] }
+            if let demo = Self.demoPath {
+                serverName = "Casa"
+                path = demo
+            }
+        }
+    }
+
+    /// `-JadeDemoOnboarding welcome|choice|server|pair|account|away` stops the demo at that step (screenshots).
+    private static var demoPath: [Step]? {
+        guard let step = AppModel.demoOnboarding else { return nil }
+        switch step {
+        case "choice": return [.choice]
+        case "server": return [.choice, .server]
+        case "pair": return [.choice, .pair]
+        case "account": return [.choice, .server, .account]
+        case "away": return [.choice, .pair, .awayAccount]
+        default: return []
         }
     }
 }
