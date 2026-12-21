@@ -29,6 +29,8 @@ final class DemoServerTransportTests: XCTestCase {
         XCTAssertEqual(SuggestionReason(kind: "time_of_day", daypart: "evening").text, "Lo ascolti spesso la sera")
         XCTAssertEqual(SuggestionReason(kind: "similar_track", artist: "Le Persiane", track: "Lampioni").text, "Simile a Lampioni di Le Persiane")
         XCTAssertEqual(SuggestionReason(kind: "mood", mood: "chill").text, "Per un momento tranquillo")
+        XCTAssertEqual(SuggestionReason(kind: "sounds_like", artist: "Le Persiane", track: "Lampioni").text, "Suona come Lampioni di Le Persiane")
+        XCTAssertEqual(SuggestionReason(kind: "played_with", artist: "Le Persiane", track: "Lampioni").text, "Lo ascolti spesso insieme a Lampioni")
         XCTAssertNil(SuggestionReason(kind: "qualcosa-di-nuovo").text)
     }
 
