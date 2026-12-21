@@ -60,7 +60,7 @@ struct AccountPage: View {
 
 /// Impostazioni › Connessione: the state, how Jellyfin and Jade-Server are reached, the route and the relay.
 /// Signed in through Jade-Server: Jade looks for Jellyfin at home by itself on the Wi-Fi; here it can be typed.
-/// Without it everything still works through Jade-Server, except downloads.
+/// Without it everything still works through Jade-Server: at home the direct way is faster.
 private struct HomeAddressSection: View {
     @Environment(AppModel.self) private var model
     @State private var address = ""
@@ -85,7 +85,7 @@ private struct HomeAddressSection: View {
         } header: {
             Text("Jellyfin a casa")
         } footer: {
-            Text("Hai configurato Jade da fuori casa, tramite Jade-Server. Quando sei sul Wi-Fi di casa Jade cerca Jellyfin da sola; se non lo trova scrivi qui l'indirizzo che usi nel browser. Serve per scaricare la musica: il resto funziona già.")
+            Text("Hai configurato Jade da fuori casa, tramite Jade-Server. Quando sei sul Wi-Fi di casa Jade cerca Jellyfin da sola; se non lo trova scrivi qui l'indirizzo che usi nel browser. Non è obbligatorio: tutto funziona già tramite Jade-Server, download compresi, ma a casa la strada diretta è più veloce.")
         }
     }
 
@@ -255,8 +255,9 @@ struct DownloadsPage: View {
             }
             Section {
                 Toggle("Scarica solo con Wi-Fi", isOn: $wifiOnly)
+                    .onChange(of: wifiOnly) { model.downloads.wifiOnlyChanged() }
             } footer: {
-                Text("I download partono quando Jellyfin è raggiungibile direttamente, cioè a casa.")
+                Text("A casa i download arrivano direttamente da Jellyfin e vanno avanti anche con Jade chiusa. Fuori casa passano da Jade-Server: iOS li continua in background finché può, il resto riprende quando riapri Jade.")
             }
             Section {
                 Button("Elimina tutti i download", role: .destructive) { confirmsDelete = true }

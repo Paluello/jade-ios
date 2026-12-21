@@ -450,9 +450,16 @@ final class AppModel {
             if let home = homeSession, home.homeIsUnknown, await findHome(home) {
                 await updateRoute()
             }
+            guard !Task.isCancelled else { return }
+            routeDownloads()
             routeTask = nil
             scheduleRetryIfNeeded()
         }
+    }
+
+    /// Downloads take the same way as the music.
+    private func routeDownloads() {
+        downloads.route(through: jellyfinViaBridge && bridge.isOpen ? session : nil)
     }
 
     @ObservationIgnored private var retryTask: Task<Void, Never>?
@@ -511,6 +518,7 @@ final class AppModel {
         routeTask?.cancel()
         routeTask = nil
         await updateRoute()
+        routeDownloads()
     }
 
     /// The QR or the pasted code from the server's /pair page: works from any network.
@@ -529,6 +537,7 @@ final class AppModel {
         routeTask?.cancel()
         routeTask = nil
         await updateRoute()
+        routeDownloads()
     }
 
     // MARK: - Signing in from away
@@ -633,6 +642,7 @@ final class AppModel {
         jadeServer.useBridge(nil)
         await bridge.close()
         jellyfinViaBridge = false
+        downloads.route(through: nil)
         if let home = homeSession, session != home {
             session = home
             player.changeSession(home)

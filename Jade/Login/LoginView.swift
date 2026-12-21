@@ -1,5 +1,4 @@
 import SwiftUI
-import VisionKit
 import JadeServerKit
 import JellyfinKit
 
@@ -445,16 +444,14 @@ private struct PairStep: View {
                        isEnabled: JadeBridge.PairInvite(code) != nil) {
             if let invite = JadeBridge.PairInvite(code) { Task { await pair(invite) } }
         } content: {
-            if DataScannerViewController.isSupported, DataScannerViewController.isAvailable {
-                QRScanner { text in
-                    guard !working, text != lastCode, let invite = JadeBridge.PairInvite(text) else { return }
-                    lastCode = text
-                    Task { await pair(invite) }
-                }
-                .frame(height: 280)
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .overlay { if working { ProgressView().controlSize(.large) } }
+            QRCamera { text in
+                guard !working, text != lastCode, let invite = JadeBridge.PairInvite(text) else { return }
+                lastCode = text
+                Task { await pair(invite) }
             }
+            .frame(height: 280)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay { if working { ProgressView().controlSize(.large) } }
             VStack(alignment: .leading, spacing: 10) {
                 Text("Oppure incolla il codice").font(.headline)
                 OnboardingField(systemImage: "doc.on.clipboard") {
