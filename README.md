@@ -76,7 +76,7 @@ che ascolti tu, nello stesso momento, anche da casa loro, e possono aggiungere, 
 spostare i brani nella coda. A loro basta Jade, senza account Jellyfin: la musica parte dal tuo
 iPhone (fuori casa, dai brani scaricati o tramite Jade-Server). I telefoni si collegano direttamente con
 [iroh](https://iroh.computer); quando la rete non lo permette passano per i relay gratuiti di
-iroh, che vedono solo dati cifrati. Puoi indicare un relay tuo in Account.
+iroh, che vedono solo dati cifrati. Puoi indicare un relay tuo in Impostazioni › Connessione.
 
 ### 🔒 Niente in mezzo
 Nessun account Jade, nessuna pubblicità, nessun tracciamento. L'app parla solo con il tuo
