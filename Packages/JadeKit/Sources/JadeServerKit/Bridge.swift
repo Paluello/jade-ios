@@ -33,7 +33,32 @@ public enum JadeBridge {
     }
 
     struct Header: Codable { let token: String; let target: String }
-    public struct Reply: Codable, Sendable { public let ok: Bool; public let message: String? }
+    /// The server's first answer. `token` comes only when a phone is paired with a one-time code.
+    public struct Reply: Codable, Sendable { public let ok: Bool; public let message: String?; public let token: String? }
+
+    /// A pairing link from the server's /pair page: `jade://pair?t=<ticket>&c=<code>&n=<name>`.
+    public struct PairInvite: Sendable, Equatable {
+        public let ticket: String
+        public let code: String
+        public let name: String
+
+        /// Reads the link from a QR or from pasted text (spaces and new lines around it are fine).
+        public init?(_ text: String) {
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let components = URLComponents(string: trimmed), components.scheme == "jade", components.host == "pair" else { return nil }
+            let items = components.queryItems ?? []
+            func value(_ name: String) -> String? { items.first { $0.name == name }?.value.flatMap { $0.isEmpty ? nil : $0 } }
+            guard let ticket = value("t"), let code = value("c") else { return nil }
+            self.ticket = ticket
+            self.code = code
+            self.name = value("n") ?? "Jade-Server"
+        }
+    }
+
+    /// The first frame of a pairing stream: the one-time code in place of the token.
+    public static func pairHeader(code: String) -> Data {
+        frame(try! JSONEncoder().encode(Header(token: code, target: "pair")))
+    }
 
     /// The first frame of a stream: 4 bytes of length (big endian), then JSON.
     public static func header(token: String, target: Target) -> Data {

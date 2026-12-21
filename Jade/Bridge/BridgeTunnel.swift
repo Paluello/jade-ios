@@ -37,8 +37,42 @@ final class BridgeTunnel: @unchecked Sendable {
         await link.close()
     }
 
-    /// "Diretto" or "Tramite relay", with the round trip, for Account.
-    func pathInfo() async -> String? { await link.pathInfo() }
+    /// Direct or through a relay, with the round trip, for Impostazioni › Connessione.
+    func path() async -> BridgePath? { await link.path() }
+
+    /// Pairs this phone with a code from the server's /pair page: returns the bridge token.
+    static func pair(_ invite: JadeBridge.PairInvite) async throws -> String {
+        let relayMode = try JamNetwork.customRelay.map { try RelayMode.customFromUrls(urls: [$0]) }
+        let endpoint = try await Endpoint.bind(options: EndpointOptions(preset: presetN0(), alpns: nil, relayMode: relayMode))
+        do {
+            let token = try await exchange(invite, on: endpoint)
+            try? await endpoint.close()
+            return token
+        } catch {
+            try? await endpoint.close()
+            throw error
+        }
+    }
+
+    private static func exchange(_ invite: JadeBridge.PairInvite, on endpoint: Endpoint) async throws -> String {
+        let ticket = try EndpointTicket.fromString(str: invite.ticket)
+        let connection = try await endpoint.connect(addr: ticket.endpointAddr(), alpn: JadeBridge.alpn)
+        let stream = try await connection.openBi()
+        try await stream.send().writeAll(buf: JadeBridge.pairHeader(code: invite.code))
+        let recv = stream.recv()
+        var buffer = Data()
+        while true {
+            let data = try await recv.read(sizeLimit: 64 * 1024)
+            if data.isEmpty { throw JadeServerError.unreachable }
+            buffer.append(data)
+            if let (reply, _) = try JadeBridge.reply(in: buffer) {
+                guard reply.ok, let token = reply.token else {
+                    throw JadeServerError.api(code: "pair_refused", message: reply.message ?? "")
+                }
+                return token
+            }
+        }
+    }
 
     private func listen(for target: JadeBridge.Target) async throws -> UInt16 {
         let parameters = NWParameters.tcp
@@ -146,6 +180,14 @@ final class BridgeTunnel: @unchecked Sendable {
     }
 }
 
+/// How the phone reaches Jade-Server right now.
+struct BridgePath: Equatable, Sendable {
+    let isRelay: Bool
+    let rttMs: Int
+
+    var text: String { (isRelay ? "tramite relay" : "diretto") + ", \(rttMs) ms" }
+}
+
 /// The iroh connection to Jade-Server, dialled again when it drops (a new network, the phone asleep).
 private actor BridgeLink {
     private let info: BridgeInfo
@@ -181,11 +223,11 @@ private actor BridgeLink {
         }
     }
 
-    func pathInfo() -> String? {
+    func path() -> BridgePath? {
         guard let current else { return nil }
         let paths = current.paths()
         guard let path = paths.first(where: \.isSelected) ?? paths.first else { return nil }
-        return (path.isRelay ? "Tramite relay" : "Diretto") + " · \(path.rttMs) ms"
+        return BridgePath(isRelay: path.isRelay, rttMs: Int(path.rttMs))
     }
 
     func close() async {

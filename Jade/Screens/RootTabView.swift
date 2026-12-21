@@ -61,9 +61,10 @@ struct RootTabView: View {
             Tab("Libreria", systemImage: "square.stack.fill", value: AppTab.library) {
                 NavigationStack(path: $libraryPath) { LibraryHomeView().libraryDestinations() }
             }
-            Tab("Account", systemImage: "person.crop.circle", value: AppTab.account) {
+            Tab("Impostazioni", systemImage: "gearshape.fill", value: AppTab.account) {
                 NavigationStack {
-                    AccountView()
+                    SettingsView()
+                        .libraryDestinations()
                         .navigationDestination(isPresented: $showsDemoCheckup) { LibraryCheckupView() }
                 }
             }
@@ -89,7 +90,7 @@ struct RootTabView: View {
         }
     }
 
-    /// Opens an album or artist page on top of the current tab (Account has no pages: Library takes it).
+    /// Opens an album or artist page on top of the current tab (Impostazioni has no music pages: Library takes it).
     private func open(_ route: AppRoute) {
         if tab == .account { tab = .library }
         switch route {

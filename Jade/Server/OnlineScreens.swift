@@ -191,7 +191,7 @@ struct OnlineSearchView: View {
         )) {
             Button("Ho capito") { responsibleUseSeen = true }
         } message: {
-            Text(JadeServerSection.responsibleUse)
+            Text(JadeServerPage.responsibleUse)
         }
         .task { await load() }
     }

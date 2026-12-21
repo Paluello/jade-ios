@@ -3,31 +3,35 @@ import Observation
 import JadeServerKit
 import JellyfinKit
 
-/// "Fuori casa": whether Jade talks to Jellyfin directly (at home) or through Jade-Server's iroh bridge.
-/// The app decides by itself: it tries home first, and uses the bridge only when home does not answer.
+/// The iroh link to Jade-Server: open whenever Jade-Server is paired, at home and away. Jade-Server's own
+/// calls always go through it; Jellyfin goes through it when home does not answer (or always, if chosen).
 @Observable @MainActor
 final class BridgeModel {
     enum State: Equatable {
-        /// Jellyfin answers directly (or there is no bridge to use).
-        case home
+        case closed
         case connecting
-        /// Through the bridge; the local addresses that stand for Jellyfin and Jade-Server.
-        case away(jellyfin: URL, server: URL)
+        /// The local addresses that stand for Jellyfin and Jade-Server.
+        case open(jellyfin: URL, server: URL)
         case failed(String)
     }
 
-    private(set) var state: State = .home
-    /// "Diretto · 40 ms" or "Tramite relay · 120 ms" while away.
-    private(set) var pathInfo: String?
+    private(set) var state: State = .closed
+    /// Direct or through a relay, with the round trip.
+    private(set) var path: BridgePath?
     private(set) var problem: String?
     @ObservationIgnored private var tunnel: BridgeTunnel?
     @ObservationIgnored private var infoTask: Task<Void, Never>?
+    @ObservationIgnored private var openedWith: BridgeInfo?
 
-    var isAway: Bool { if case .away = state { true } else { false } }
+    var isOpen: Bool { if case .open = state { true } else { false } }
+    var jellyfinURL: URL? { if case .open(let url, _) = state { url } else { nil } }
+    var serverURL: URL? { if case .open(_, let url) = state { url } else { nil } }
 
-    /// Opens the tunnel and returns the addresses to use in place of `jellyfin` and `server`.
-    func open(_ info: BridgeInfo, jellyfin: URL, server: URL) async -> State {
-        if case .away = state { return state }
+    /// Opens the tunnel (once). `jellyfin` and `server` are the home addresses whose paths the local ones keep.
+    @discardableResult
+    func open(_ info: BridgeInfo, jellyfin: URL, server: URL) async -> Bool {
+        if isOpen, openedWith == info { return true }
+        if isOpen { await close() }
         state = .connecting
         problem = nil
         let tunnel = BridgeTunnel(info: info)
@@ -36,13 +40,15 @@ final class BridgeModel {
             let ports = try await tunnel.start()
             guard let jellyfinPort = ports[.jellyfin], let serverPort = ports[.server] else { throw JadeServerError.unreachable }
             self.tunnel = tunnel
-            state = .away(jellyfin: JadeBridge.local(jellyfin, port: jellyfinPort), server: JadeBridge.local(server, port: serverPort))
+            openedWith = info
+            state = .open(jellyfin: JadeBridge.local(jellyfin, port: jellyfinPort), server: JadeBridge.local(server, port: serverPort))
             watchPath()
+            return true
         } catch {
             await tunnel.stop()
-            state = .failed("Non raggiungo Jade-Server da qui: \(error.localizedDescription)")
+            state = .failed("Non raggiungo Jade-Server: \(error.localizedDescription)")
+            return false
         }
-        return state
     }
 
     func close() async {
@@ -50,8 +56,9 @@ final class BridgeModel {
         infoTask = nil
         let tunnel = self.tunnel
         self.tunnel = nil
-        state = .home
-        pathInfo = nil
+        openedWith = nil
+        state = .closed
+        path = nil
         problem = nil
         await tunnel?.stop()
     }
@@ -61,8 +68,8 @@ final class BridgeModel {
         infoTask = Task { [weak self] in
             while !Task.isCancelled {
                 guard let tunnel = self?.tunnel else { return }
-                let info = await tunnel.pathInfo()
-                self?.pathInfo = info
+                let path = await tunnel.path()
+                self?.path = path
                 try? await Task.sleep(for: .seconds(5))
             }
         }

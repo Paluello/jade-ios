@@ -45,4 +45,17 @@ final class BridgeTests: XCTestCase {
         XCTAssertEqual(JadeBridge.local(URL(string: "http://192.168.1.5:8899")!, port: 80).absoluteString,
                        "http://127.0.0.1:80")
     }
+
+    func testPairInviteFromQROrPaste() throws {
+        let invite = try XCTUnwrap(JadeBridge.PairInvite("  jade://pair?t=endpointabc&c=ABCD-EFGH-JKLM&n=NAS \n"))
+        XCTAssertEqual(invite.ticket, "endpointabc")
+        XCTAssertEqual(invite.code, "ABCD-EFGH-JKLM")
+        XCTAssertEqual(invite.name, "NAS")
+        XCTAssertNil(JadeBridge.PairInvite("jade://jam?t=x&c=y"))
+        XCTAssertNil(JadeBridge.PairInvite("jade://pair?t=x"))
+        let body = try JSONSerialization.jsonObject(with: JadeBridge.pairHeader(code: "C").dropFirst(4)) as? [String: String]
+        XCTAssertEqual(body, ["token": "C", "target": "pair"])
+        let (reply, _) = try XCTUnwrap(try JadeBridge.reply(in: JadeBridge.frame(Data(#"{"ok":true,"token":"secret"}"#.utf8))))
+        XCTAssertEqual(reply.token, "secret")
+    }
 }

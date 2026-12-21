@@ -533,37 +533,3 @@ private struct JamAlbumList: View {
         .task { tracks = await guest.tracks(ofAlbum: album.id) }
     }
 }
-
-// MARK: - Settings
-
-/// Account › Ascolta insieme: open a room, join one, and the relay of your own.
-struct JamSection: View {
-    @Environment(AppModel.self) private var model
-    @AppStorage(JamNetwork.relayKey) private var relay = ""
-    @State private var showsHost = false
-    @State private var showsJoin = false
-
-    var body: some View {
-        Section {
-            Button {
-                showsHost = true
-            } label: {
-                Label(model.jamHost.isOpen ? "Stanza aperta · \(model.jamHost.guests.count) in ascolto" : "Apri una stanza",
-                      systemImage: "person.2.wave.2.fill")
-            }
-            Button("Entra con un invito", systemImage: "ticket") { showsJoin = true }
-                .disabled(model.jamHost.isOpen)
-            TextField("Relay personale (facoltativo)", text: $relay)
-                .font(.footnote)
-                .keyboardType(.URL)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-        } header: {
-            Text("Ascolta insieme")
-        } footer: {
-            Text("Gli iPhone si collegano direttamente quando la rete lo permette, altrimenti passano per i relay gratuiti di iroh. Il relay personale serve solo se ne hai uno tuo.")
-        }
-        .sheet(isPresented: $showsHost) { JamHostSheet() }
-        .sheet(isPresented: $showsJoin) { JamJoinSheet(invite: nil, defaultName: model.session?.userName ?? "") }
-    }
-}

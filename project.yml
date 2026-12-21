@@ -35,6 +35,7 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         NSLocalNetworkUsageDescription: Jade si collega al tuo server Jellyfin nella rete di casa e agli amici con cui ascolti insieme.
+        NSCameraUsageDescription: Jade usa la fotocamera per leggere il codice QR del tuo Jade-Server o di una stanza di Ascolta insieme.
         # Invites to "Ascolta insieme": jade://jam?t=… (the host's QR code, read by the Camera).
         CFBundleURLTypes:
           - CFBundleURLName: me.paluello.jade.jam
@@ -62,7 +63,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: me.paluello.jade
         MARKETING_VERSION: "1.8.0"
-        CURRENT_PROJECT_VERSION: "15"
+        CURRENT_PROJECT_VERSION: "16"
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

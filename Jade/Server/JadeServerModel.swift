@@ -49,7 +49,14 @@ final class JadeServerModel {
         }
     }
 
-    /// Away from home every call goes through the bridge; nil goes back to the saved address.
+    /// Keeps how to reach the server through iroh (from GET /bridge, or from pairing with a code).
+    func saveBridge(_ info: BridgeInfo) {
+        guard info != bridgeInfo, let data = try? JSONEncoder().encode(info) else { return }
+        try? secrets.write(data, for: Self.bridgeKey)
+        bridgeInfo = info
+    }
+
+    /// Paired through iroh: every call goes through the bridge; nil goes back to the saved address.
     func useBridge(_ url: URL?) {
         bridgeURL = url
     }
@@ -59,10 +66,7 @@ final class JadeServerModel {
     func refreshBridge() async {
         guard !AppModel.isDemo, isConnected, bridgeURL == nil else { return }
         guard let info = try? await perform({ try await $0.bridge() }), info.isUsable else { return }
-        if info != bridgeInfo, let data = try? JSONEncoder().encode(info) {
-            try? secrets.write(data, for: Self.bridgeKey)
-            bridgeInfo = info
-        }
+        saveBridge(info)
     }
 
     var client: JadeServerClient? {
