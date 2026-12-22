@@ -64,6 +64,8 @@ final class AppModel {
     let jamGuest = JamGuestModel()
     /// The "Entra con un invito" sheet, from a jade://jam link (QR) or from the welcome screen.
     var jamJoin: JamJoinRequest?
+    /// Asked to play own music while a guest in a Jam: the app asks whether to leave it first.
+    var asksToLeaveJam = false
     /// The Jade-Server pairing guide: after the first sign-in, or opened from a jade://pair link.
     var showsServerSetup = false
     /// The guide opens at "Come si installa" (from a greyed-out page).
@@ -152,13 +154,18 @@ final class AppModel {
 
     /// Starts once, whoever asks first: the window, or Siri when Jade is not open yet.
     func ensureStarted() async {
-        if startTask == nil { startTask = Task { await start() } }
+        if startTask == nil { startTask = Task {
+            await start()
+            // A jade://pair link that opened Jade from closed, already signed in: the guide opens now.
+            if pendingPairInvite != nil, case .signedIn = phase { showsServerSetup = true }
+        } }
         await startTask?.value
     }
 
     private func start() async {
         guard case .starting = phase else { return }
         jamHost.attach(self)
+        player.remoteOverride = { [weak self] in self?.jamGuest.handleRemote($0) ?? false }
         watchNetwork()
         jadeServer.start(session: { [weak self] in self?.session })
         if Self.demoOnboarding != nil {
@@ -182,6 +189,7 @@ final class AppModel {
                     let picks = ((try? database.tracks(ofAlbum: "demo-al-brunori")) ?? []).prefix(2)
                         + ((try? database.tracks(ofAlbum: "demo-al-caparezza")) ?? []).prefix(1)
                     player.showDemoQueue(adding: Array(more), suggestions: Array(picks))
+                    showDemoJam()
                 }
             } catch {
                 phase = .failed(error.localizedDescription)
@@ -322,7 +330,27 @@ final class AppModel {
         player.addToQueue(tracks.filter(isPlayable))
     }
 
+    /// `-JadeDemoJam host|guest`: the demo is in a Jam, on either side (screenshots).
+    private func showDemoJam() {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-JadeDemoJam"), i + 1 < args.count else { return }
+        if args[i + 1] == "host" { jamHost.showDemo(); return }
+        let queue = Array(player.queue.dropFirst(player.index))
+        jamGuest.showDemo(JamRoomState(
+            hostName: "Mattia",
+            queue: queue.map {
+                JamTrack(id: $0.id, name: $0.name, artist: $0.artistNames ?? $0.albumArtistName, album: nil,
+                         albumId: $0.albumId, durationSeconds: $0.durationSeconds, container: $0.container)
+            },
+            currentIndex: 0, isPlaying: true, positionSeconds: player.currentTime, hostTimeMs: JamNetwork.nowMs(),
+            addedBy: queue.indices.map { $0 == 2 ? "Giulia" : ($0 == 4 ? "Tommaso" : nil) },
+            guests: [JamGuest(id: "g1", name: "Giulia"), JamGuest(id: "g2", name: "Tommaso")]
+        ))
+    }
+
     private func configurePlayer() -> Bool {
+        // Two musics at once make no sense: own songs start only after leaving the Jam.
+        if jamGuest.isActive { asksToLeaveJam = true; return false }
         guard let session, let database else { return false }
         let downloads = self.downloads
         player.configure(session: session, deviceId: identity.deviceId, database: database,

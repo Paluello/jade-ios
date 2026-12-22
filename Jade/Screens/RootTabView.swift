@@ -77,10 +77,31 @@ struct RootTabView: View {
         .tabViewBottomAccessory {
             MiniPlayerView { showsPlayer = true }
         }
-        .sheet(isPresented: $showsPlayer) {
-            PlayerView()
-                .presentationDragIndicator(.visible)
+        .sheet(isPresented: Binding(get: { showsPlayer }, set: { shown in
+            // Closing the player also closes "Jam finita", already read there.
+            if !shown { model.jamGuest.dismiss() }
+            showsPlayer = shown
+        })) {
+            Group {
+                if model.jamGuest.status == .idle { PlayerView() } else { JamGuestPlayerView() }
+            }
+            .presentationDragIndicator(.visible)
+            .alert("Sei in una Jam", isPresented: leavesJam(inPlayer: true)) { leaveJamButtons } message: { leaveJamMessage }
         }
+        // Joining a Jam opens the player, once the sheet with the invite has gone.
+        .task(id: model.jamGuest.status) {
+            guard case .connecting = model.jamGuest.status else { return }
+            try? await Task.sleep(for: .milliseconds(700))
+            if !Task.isCancelled { showsPlayer = true }
+        }
+        // An invite opened with the player on screen: the player makes room for it.
+        .onChange(of: model.jamJoin != nil) { _, joining in if joining { showsPlayer = false } }
+        .alert("Jam finita", isPresented: Binding(get: { jamEnd != nil && !showsPlayer }, set: { if !$0 { model.jamGuest.dismiss() } })) {
+            Button("OK") { model.jamGuest.dismiss() }
+        } message: {
+            Text(jamEnd ?? "")
+        }
+        .alert("Sei in una Jam", isPresented: leavesJam(inPlayer: false)) { leaveJamButtons } message: { leaveJamMessage }
         .task { openDemoRoute() }
         .onChange(of: model.pendingRoute) { _, route in
             guard let route else { return }
@@ -88,6 +109,25 @@ struct RootTabView: View {
             showsPlayer = false
             open(route)
         }
+    }
+
+    /// Why the Jam ended, while the guest hasn't read it yet.
+    private var jamEnd: String? {
+        if case .ended(let reason) = model.jamGuest.status { return reason }
+        return nil
+    }
+
+    private func leavesJam(inPlayer: Bool) -> Binding<Bool> {
+        Binding(get: { model.asksToLeaveJam && showsPlayer == inPlayer }, set: { if !$0 { model.asksToLeaveJam = false } })
+    }
+
+    @ViewBuilder private var leaveJamButtons: some View {
+        Button("Esci dalla Jam", role: .destructive) { Task { await model.jamGuest.leave() } }
+        Button("Resta", role: .cancel) {}
+    }
+
+    private var leaveJamMessage: some View {
+        Text("Per ascoltare la tua musica esci prima dalla Jam. Per aggiungere brani alla coda di tutti usa il + nel lettore.")
     }
 
     /// Opens an album or artist page on top of the current tab (Impostazioni has no music pages: Library takes it).

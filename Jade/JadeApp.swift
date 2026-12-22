@@ -52,8 +52,11 @@ struct JadeApp: App {
                         .tint(.jade)
                         .preferredColorScheme(.dark)
                 }
-                .fullScreenCover(isPresented: Binding(get: { model.jamGuest.status != .idle }, set: { if !$0 { model.jamGuest.dismiss() } })) {
-                    JamGuestScreen()
+                // Without an account there is no app around the room: it takes the whole screen.
+                // Signed in, the room lives in the usual mini player and player (RootTabView).
+                .fullScreenCover(isPresented: Binding(get: { model.database == nil && model.jamGuest.status != .idle },
+                                                      set: { if !$0 { model.jamGuest.dismiss() } })) {
+                    JamGuestPlayerView()
                         .environment(model)
                         .tint(.jade)
                         .preferredColorScheme(.dark)

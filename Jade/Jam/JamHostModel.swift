@@ -62,6 +62,12 @@ final class JamHostModel {
         }
     }
 
+    /// Demo (screenshots): an open room with two friends in.
+    func showDemo() {
+        guests = [JamGuest(id: "g1", name: "Giulia"), JamGuest(id: "g2", name: "Tommaso")]
+        status = .open(invite: JamInvite.link(ticket: String(repeating: "demo", count: 30), hostName: hostName))
+    }
+
     func close() async {
         guard status != .off else { return }
         for link in links.values {
@@ -168,16 +174,19 @@ final class JamHostModel {
     }
 
     private func apply(_ edit: JamEdit, from guest: JamGuest) {
-        guard let player = app?.player else { return }
+        guard let app else { return }
+        let player = app.player
         let verdict = JamQueueRules.check(edit, queueIds: player.queue.map(\.id), currentIndex: player.current == nil ? nil : player.index)
         guard case .apply(let checked) = verdict else { broadcast(force: true); return }
         switch checked {
         case .add(let tracks, let next):
             // Only songs of this library: a guest can't make the host play something else.
-            let records = (try? app?.database?.tracks(ids: tracks.map(\.id))) ?? []
+            let records = (try? app.database?.tracks(ids: tracks.map(\.id))) ?? []
             guard !records.isEmpty else { break }
             for record in records { addedBy[record.id] = guest.name }
-            if next { player.playNext(records) } else { player.addToQueue(records) }
+            // Through the app, which gets the player ready first: with nothing played yet on this phone, the
+            // player didn't know the server, and the song showed as playing here without a sound.
+            if next { app.playNext(records) } else { app.addToQueue(records) }
         case .remove(let position, _):
             player.removeFromQueue(at: position)
         case .move(let from, let to, _):
@@ -208,7 +217,7 @@ final class JamHostModel {
             hostName: hostName,
             queue: queue.map(jamTrack),
             currentIndex: player.current == nil ? nil : player.index,
-            isPlaying: player.isPlaying,
+            isPlaying: player.isPlaying && !player.isStalled,
             positionSeconds: player.currentTime,
             hostTimeMs: JamNetwork.nowMs(),
             addedBy: queue.map { addedBy[$0.id] },

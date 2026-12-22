@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Solo una parte: onboarding (vuoto = tutto)"
+        description: "Solo una parte: onboarding, jam (vuoto = tutto)"
         required: false
         default: ""
 
@@ -69,6 +69,13 @@ jobs:
             sleep 8
             xcrun simctl io "$UDID" screenshot "docs/images/screens/$name.png"
           }
+          # "Ascolta insieme": the host's side and a guest's.
+          shot jam-ospita -JadeDemoJam host
+          shot jam-ospita-player -JadeDemoJam host -JadeDemoPlayer
+          shot jam-ospite -JadeDemoJam guest
+          shot jam-ospite-player -JadeDemoJam guest -JadeDemoPlayer
+          shot jam-ospite-coda -JadeDemoJam guest -JadeDemoPlayer -JadeDemoPlayerMode queue
+          if [ "$ONLY" = "jam" ]; then exit 0; fi
           # The first run.
           for step in welcome choice server pair account away; do
             shot "onboarding-$step" -JadeDemoOnboarding "$step"
