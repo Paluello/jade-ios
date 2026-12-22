@@ -60,6 +60,15 @@ final class PlayerModel {
     /// remembers whether to start again once the interruption is over.
     @ObservationIgnored private var wantsToPlay = false
     @ObservationIgnored private var remoteConfigured = false
+    /// The song should be playing but nothing has come out for a few seconds (slow or broken stream).
+    private(set) var isStalled = false
+    /// Why there is no sound, once reopening the song hasn't helped.
+    private(set) var problem: String?
+    @ObservationIgnored private var watchTask: Task<Void, Never>?
+    @ObservationIgnored private var reopenings = 0
+    /// As a guest in a Jam the lock screen's buttons act on the room's music: true when it took the command.
+    @ObservationIgnored var remoteOverride: @MainActor (RemoteAction) -> Bool = { _ in false }
+    enum RemoteAction { case play, pause, toggle, skip }
     @ObservationIgnored private var localFile: @MainActor (String) -> URL? = { _ in nil }
     /// Called when a play is closed in the database, to send it on (Jellyfin, Jade-Server).
     @ObservationIgnored var onPlayFinished: @MainActor () -> Void = {}
@@ -244,7 +253,7 @@ final class PlayerModel {
             // iOS says when the other app is done (a voice message, a call) and it's fine to go on.
             // Without that hint (most videos), the music stays paused, as in Apple Music.
             if shouldResume, wantsToPlay, current != nil {
-                try? AVAudioSession.sharedInstance().setActive(true)
+                activateAudio()
                 player.play()
                 isPlaying = true
                 updateNowPlaying()
@@ -278,11 +287,16 @@ final class PlayerModel {
         // Playing again a song that had ended (end of the queue) is a new play.
         if playRow == nil { beginPlay(track) }
         // After an interruption the audio session may have been turned off.
-        try? AVAudioSession.sharedInstance().setActive(true)
+        activateAudio()
+        // Nothing loaded, or a stream that broke: "play" alone would show the song as playing, in silence.
+        if session != nil, player.currentItem == nil || player.currentItem?.status == .failed {
+            open(url(for: track), at: currentTime)
+        }
         player.play()
         wantsToPlay = true
         isPlaying = true
         updateNowPlaying()
+        watchPlayback()
     }
 
     func pause() {
@@ -328,12 +342,12 @@ final class PlayerModel {
         guard session != nil, session != newSession else { return }
         session = newSession
         guard let track = current, !isLocal else { return }
-        let position = player.currentTime().seconds
         let playing = wantsToPlay
-        let url = JellyfinURLs.audioStream(session: newSession, deviceId: deviceId, itemId: track.id)
-        player.replaceCurrentItem(with: AVPlayerItem(url: url))
-        if position.isFinite, position > 1 { player.seek(to: CMTime(seconds: position, preferredTimescale: 600)) }
-        if playing { player.play() }
+        open(JellyfinURLs.audioStream(session: newSession, deviceId: deviceId, itemId: track.id), at: player.currentTime().seconds)
+        if playing {
+            player.play()
+            watchPlayback()
+        }
         loadArtwork()
     }
 
@@ -341,6 +355,9 @@ final class PlayerModel {
         endPlay(endedByUser: false)
         player.pause()
         player.replaceCurrentItem(with: nil)
+        watchTask?.cancel()
+        isStalled = false
+        problem = nil
         playQueue = PlayQueue()
         wantsToPlay = false
         isPlaying = false
@@ -353,15 +370,11 @@ final class PlayerModel {
     // MARK: - Internals
 
     private func loadCurrent(autoplay: Bool) {
-        guard let track = current, let session else { return }
+        guard let track = current, session != nil else { return }
         // Moving to another song closes the play of the one before (a skip if it lasted under 30 seconds).
         endPlay(endedByUser: true)
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-        try? AVAudioSession.sharedInstance().setActive(true)
-        let local = localFile(track.id)
-        isLocal = local != nil
-        let url = local ?? JellyfinURLs.audioStream(session: session, deviceId: deviceId, itemId: track.id)
-        player.replaceCurrentItem(with: AVPlayerItem(url: url))
+        activateAudio()
+        open(url(for: track), at: 0)
         currentTime = 0
         duration = track.durationSeconds ?? 0
         currentAlbum = track.albumId.flatMap { try? database?.album(id: $0) }
@@ -370,11 +383,92 @@ final class PlayerModel {
             player.play()
             wantsToPlay = true
             isPlaying = true
+            watchPlayback()
         }
         updateNowPlaying()
         loadArtwork()
         beginPlay(track)
         if shuffleMode == .smart, upcomingSuggestions < 2 { onNeedSuggestions() }
+    }
+
+    private func activateAudio() {
+        // The category too, not only at the first song: without it the silent switch mutes the music.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        try? AVAudioSession.sharedInstance().setActive(true)
+    }
+
+    /// The downloaded file when there is one, else the stream.
+    private func url(for track: TrackRecord) -> URL? {
+        let local = localFile(track.id)
+        isLocal = local != nil
+        return local ?? session.map { JellyfinURLs.audioStream(session: $0, deviceId: deviceId, itemId: track.id) }
+    }
+
+    private func open(_ url: URL?, at position: Double) {
+        guard let url else { return }
+        player.replaceCurrentItem(with: AVPlayerItem(url: url))
+        if position.isFinite, position > 1 { player.seek(to: CMTime(seconds: position, preferredTimescale: 600)) }
+    }
+
+    /// Looks every second whether the song is really going on. AVPlayer says "waiting" both for a slow
+    /// network and for a stream that will never start, and the button would show "playing" in silence.
+    /// After ten seconds with nothing arriving (or at once, on an error) the song is opened again as the
+    /// original file, the same one guests of a Jam receive.
+    private func watchPlayback() {
+        watchTask?.cancel()
+        reopenings = 0
+        isStalled = false
+        problem = nil
+        watchTask = Task { [weak self] in
+            var lastTime = -1.0
+            var lastBuffered = -1.0
+            var silent = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, let self else { return }
+                guard self.wantsToPlay, let item = self.player.currentItem else { silent = 0; continue }
+                let failed = item.status == .failed
+                if !failed, self.player.timeControlStatus == .paused { silent = 0; continue }
+                let time = self.player.currentTime().seconds
+                let buffered = item.loadedTimeRanges.last.map { $0.timeRangeValue.end.seconds } ?? 0
+                if !failed, time != lastTime {
+                    if self.isStalled { self.isStalled = false }
+                    if self.problem != nil { self.problem = nil }
+                    silent = 0
+                } else {
+                    silent = buffered > lastBuffered && !failed ? 0 : silent + 1
+                    if !self.isStalled { self.isStalled = true }
+                }
+                lastTime = time
+                lastBuffered = buffered
+                if failed || silent >= 10 {
+                    silent = 0
+                    lastTime = -1
+                    lastBuffered = -1
+                    guard self.reopen(after: item) else { return }
+                }
+            }
+        }
+    }
+
+    /// Tries the song again from where it was. False when there is nothing left to wait for.
+    private func reopen(after item: AVPlayerItem) -> Bool {
+        guard let track = current, let session, reopenings < 2 else {
+            problem = item.error?.localizedDescription ?? "La musica non arriva: controlla la connessione."
+            // A broken stream doesn't come back by itself: the button goes back to "play", which tries again.
+            guard item.status == .failed else { return true }
+            wantsToPlay = false
+            isPlaying = false
+            isStalled = false
+            updateNowPlaying()
+            return false
+        }
+        reopenings += 1
+        isLocal = false
+        activateAudio()
+        open(JellyfinURLs.staticAudio(session: session, itemId: track.id), at: currentTime)
+        player.play()
+        return true
     }
 
     private func trackEnded() {
@@ -468,23 +562,23 @@ final class PlayerModel {
         remoteConfigured = true
         let center = MPRemoteCommandCenter.shared()
         center.playCommand.addTarget { @Sendable [weak self] _ in
-            Task { @MainActor in self?.resume() }
+            Task { @MainActor in if let self, !self.remoteOverride(.play) { self.resume() } }
             return .success
         }
         center.pauseCommand.addTarget { @Sendable [weak self] _ in
-            Task { @MainActor in self?.pause() }
+            Task { @MainActor in if let self, !self.remoteOverride(.pause) { self.pause() } }
             return .success
         }
         center.togglePlayPauseCommand.addTarget { @Sendable [weak self] _ in
-            Task { @MainActor in self?.togglePlayPause() }
+            Task { @MainActor in if let self, !self.remoteOverride(.toggle) { self.togglePlayPause() } }
             return .success
         }
         center.nextTrackCommand.addTarget { @Sendable [weak self] _ in
-            Task { @MainActor in self?.next() }
+            Task { @MainActor in if let self, !self.remoteOverride(.skip) { self.next() } }
             return .success
         }
         center.previousTrackCommand.addTarget { @Sendable [weak self] _ in
-            Task { @MainActor in self?.previous() }
+            Task { @MainActor in if let self, !self.remoteOverride(.skip) { self.previous() } }
             return .success
         }
         // The heart on the lock screen and in Control Center, as other music apps have.
@@ -499,7 +593,7 @@ final class PlayerModel {
         center.changePlaybackPositionCommand.addTarget { @Sendable [weak self] event in
             guard let event = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
             let position = event.positionTime
-            Task { @MainActor in self?.seek(to: position) }
+            Task { @MainActor in if let self, !self.remoteOverride(.skip) { self.seek(to: position) } }
             return .success
         }
     }

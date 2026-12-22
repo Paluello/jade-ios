@@ -292,12 +292,15 @@ struct JamSettingsPage: View {
                     SettingsLabel(model.jamHost.isOpen ? "Stanza aperta" : "Apri una stanza", systemImage: "person.2.wave.2.fill", color: .pink,
                                   subtitle: model.jamHost.isOpen ? "\(model.jamHost.guests.count) in ascolto" : "Fino a 5 amici, anche da casa loro")
                 }
+                .disabled(model.jamGuest.isActive)
                 Button {
                     showsJoin = true
                 } label: {
                     SettingsLabel("Entra con un invito", systemImage: "ticket", color: .gray)
                 }
-                .disabled(model.jamHost.isOpen)
+                .disabled(model.jamHost.isOpen || model.jamGuest.isActive)
+            } footer: {
+                if model.jamGuest.isActive { Text("Sei già in una Jam: la trovi nel lettore.") }
             }
             Section {
                 TextField(model.session?.userName ?? "Il tuo nome", text: $name)

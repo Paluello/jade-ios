@@ -1,3 +1,4 @@
+import AVFoundation
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 import UIKit
@@ -81,6 +82,7 @@ struct JamHostSheet: View {
                                 }
                         }
                     }
+                    Section("Audio su questo dispositivo") { JamHostAudioRow() }
                     Section {
                         Button("Chiudi la stanza", role: .destructive) {
                             Task { await host.close() }
@@ -94,6 +96,32 @@ struct JamHostSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Fine") { dismiss() } }
             }
         }
+    }
+}
+
+/// What this device's own player is doing and where the sound goes, for when the friends hear the music
+/// and the host doesn't.
+private struct JamHostAudioRow: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 2)) { _ in
+            let line = status
+            Label(line.text, systemImage: line.icon)
+                .foregroundStyle(line.warns ? Color.orange : .secondary)
+        }
+    }
+
+    private var status: (text: String, icon: String, warns: Bool) {
+        let player = model.player
+        let audio = AVAudioSession.sharedInstance()
+        if player.current == nil { return ("Niente in riproduzione: scegli un brano", "music.note", false) }
+        if let problem = player.problem { return ("Non si sente: \(problem)", "exclamationmark.triangle.fill", true) }
+        if !player.isPlaying { return ("In pausa", "pause.fill", false) }
+        if player.isStalled { return ("Carico il brano…", "hourglass", false) }
+        if audio.outputVolume == 0 { return ("Il volume è a zero", "speaker.slash.fill", true) }
+        let output = audio.currentRoute.outputs.map(\.portName).joined(separator: ", ")
+        return (output.isEmpty ? "In riproduzione" : "Si sente da: \(output)", "speaker.wave.2.fill", false)
     }
 }
 
@@ -195,222 +223,10 @@ struct JamJoinSheet: View {
     }
 }
 
-// MARK: - Guest
-
-/// The room as a guest sees it: the song playing, the queue (editable) and a search in the host's library.
-struct JamGuestScreen: View {
-    @Environment(AppModel.self) private var model
-    @State private var searching = false
-
-    var body: some View {
-        let guest = model.jamGuest
-        NavigationStack {
-            Group {
-                switch guest.status {
-                case .connecting(let hostName):
-                    VStack(spacing: 16) {
-                        ProgressView()
-                        Text("Mi collego a \(hostName ?? "chi ti ha invitato")…")
-                            .foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .ended(let reason):
-                    ContentUnavailableView {
-                        Label("Fine dell'ascolto insieme", systemImage: "person.2.slash")
-                    } description: {
-                        Text(reason)
-                    } actions: {
-                        Button("Chiudi") { guest.dismiss() }
-                            .buttonStyle(.borderedProminent)
-                    }
-                default:
-                    if let state = guest.state {
-                        JamRoomContent(state: state, searching: $searching)
-                    } else {
-                        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
-                }
-            }
-            .navigationTitle(guest.state.map { "Con \($0.hostName)" } ?? "Ascolta insieme")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if guest.isActive {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Esci", role: .destructive) { Task { await guest.leave() } }
-                    }
-                }
-                if guest.state != nil, guest.status == .joined {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("Aggiungi", systemImage: "plus") { searching = true }
-                    }
-                }
-            }
-            .sheet(isPresented: $searching) { JamSearchSheet() }
-        }
-    }
-}
-
-private struct JamRoomContent: View {
-    @Environment(AppModel.self) private var model
-    let state: JamRoomState
-    @Binding var searching: Bool
-
-    var body: some View {
-        let guest = model.jamGuest
-        List {
-            Section {
-                VStack(spacing: 14) {
-                    cover(state.current?.albumId, size: 240)
-                    VStack(spacing: 4) {
-                        Text(state.current?.name ?? "Niente in riproduzione")
-                            .font(.title3.bold())
-                            .multilineTextAlignment(.center)
-                        Text(state.current?.artist ?? "")
-                            .foregroundStyle(.secondary)
-                    }
-                    if let duration = state.current?.durationSeconds, duration > 0 {
-                        TimelineView(.periodic(from: .now, by: 1)) { _ in
-                            let position = state.expectedPosition(atHostTimeMs: guest.hostTimeNowMs)
-                            VStack(spacing: 4) {
-                                ProgressView(value: min(position, duration), total: duration)
-                                    .tint(Color.jade)
-                                HStack {
-                                    Text(Format.duration(position))
-                                    Spacer()
-                                    Text(Format.duration(duration))
-                                }
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    HStack(spacing: 24) {
-                        Button {
-                            guest.player.toggleMute(state: guest.state, hostNowMs: guest.hostTimeNowMs)
-                        } label: {
-                            Label(guest.player.isMuted ? "Riattiva l'audio" : "Silenzia qui",
-                                  systemImage: guest.player.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                        }
-                        .buttonStyle(.bordered)
-                        if !state.isPlaying {
-                            Label("In pausa", systemImage: "pause.fill").foregroundStyle(.secondary)
-                        }
-                    }
-                    .font(.subheadline)
-                    // A check line: how the phones are connected and what the player is doing.
-                    VStack(spacing: 2) {
-                        if let problem = guest.player.problem {
-                            Text(problem).foregroundStyle(.orange)
-                        } else if state.isPlaying, !guest.player.isMuted {
-                            Text(guest.player.isPlaying ? "Musica in arrivo" : "Carico il brano…")
-                        }
-                        if let link = guest.linkInfo { Text(link) }
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-                .listRowBackground(Color.clear)
-            } footer: {
-                Text("Play, pausa e salti li decide \(state.hostName). Tu puoi cambiare la coda: tieni premuto un brano, scorrilo, o tocca Modifica per spostarli.")
-            }
-
-            Section {
-                if state.upcoming.isEmpty {
-                    Button("Aggiungi un brano", systemImage: "plus") { searching = true }
-                }
-                ForEach(Array(state.upcoming.enumerated()), id: \.offset) { offset, track in
-                    let position = (state.currentIndex ?? -1) + 1 + offset
-                    // Long press or swipe: the same moves as in your own queue, without entering edit mode.
-                    JamTrackRow(track: track, addedBy: state.addedBy.indices.contains(position) ? state.addedBy[position] : nil)
-                        .contextMenu {
-                            if offset > 0 {
-                                Button("Suona dopo questo", systemImage: "text.line.first.and.arrowtriangle.forward") {
-                                    guest.send(.move(from: offset, to: 0, trackId: track.id))
-                                }
-                            }
-                            Button("Togli dalla coda", systemImage: "minus.circle", role: .destructive) {
-                                guest.send(.remove(position: position, trackId: track.id))
-                            }
-                        }
-                        .swipeActions(edge: .leading) {
-                            if offset > 0 {
-                                Button("Suona dopo", systemImage: "text.line.first.and.arrowtriangle.forward") {
-                                    guest.send(.move(from: offset, to: 0, trackId: track.id))
-                                }
-                                .tint(Color.jade)
-                            }
-                        }
-                }
-                .onDelete { offsets in
-                    let base = (state.currentIndex ?? -1) + 1
-                    for offset in offsets.sorted(by: >) {
-                        let position = base + offset
-                        guard state.queue.indices.contains(position) else { continue }
-                        guest.send(.remove(position: position, trackId: state.queue[position].id))
-                    }
-                }
-                .onMove { source, destination in
-                    guard let from = source.first else { return }
-                    let upcoming = Array(state.upcoming)
-                    guard upcoming.indices.contains(from) else { return }
-                    guest.send(.move(from: from, to: destination, trackId: upcoming[from].id))
-                }
-            } header: {
-                HStack {
-                    Text("Prossimi")
-                    Spacer()
-                    if !state.upcoming.isEmpty { EditButton().font(.subheadline.bold()).textCase(nil) }
-                }
-            }
-
-            Section("In ascolto") {
-                Label("\(state.hostName) (ospita)", systemImage: "music.note.house.fill")
-                ForEach(state.guests) { person in
-                    Label(person.id == guest.myId ? "\(person.name) (tu)" : person.name, systemImage: "person.fill")
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private func cover(_ albumId: String?, size: CGFloat) -> some View {
-        let image = albumId.flatMap { model.jamGuest.covers[$0] }
-        ZStack {
-            RoundedRectangle(cornerRadius: 18).fill(Color.white.opacity(0.08))
-            if let image {
-                Image(uiImage: image).resizable().scaledToFill()
-            } else {
-                Image(systemName: "music.note").font(.system(size: 54)).foregroundStyle(.secondary)
-            }
-        }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: 18))
-    }
-}
-
-private struct JamTrackRow: View {
-    let track: JamTrack
-    var addedBy: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(track.name).lineLimit(1)
-            HStack(spacing: 6) {
-                if let artist = track.artist { Text(artist).lineLimit(1) }
-                if let addedBy {
-                    Text("· aggiunta da \(addedBy)").foregroundStyle(Color.jade.opacity(0.8)).lineLimit(1)
-                }
-            }
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
-    }
-}
+// MARK: - Adding songs
 
 /// Search in the host's library; a song or an album goes next or at the end of the queue.
-private struct JamSearchSheet: View {
+struct JamSearchSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
@@ -431,10 +247,13 @@ private struct JamSearchSheet: View {
                             NavigationLink {
                                 JamAlbumList(album: album) { message in added = message }
                             } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(album.name).lineLimit(1)
-                                    Text([album.artist, album.year.map(String.init)].compactMap { $0 }.joined(separator: " · "))
-                                        .font(.footnote).foregroundStyle(.secondary)
+                                HStack(spacing: 12) {
+                                    JamArtwork(albumId: album.id, cornerRadius: 4).frame(width: 44)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(album.name).lineLimit(1)
+                                        Text([album.artist, album.year.map(String.init)].compactMap { $0 }.joined(separator: " · "))
+                                            .font(.footnote).foregroundStyle(.secondary)
+                                    }
                                 }
                             }
                         }

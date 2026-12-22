@@ -24,8 +24,16 @@ struct MiniPlayerView: View {
     let open: () -> Void
 
     var body: some View {
+        if model.jamGuest.isActive {
+            JamMiniPlayer(inline: placement == .inline, open: open)
+        } else {
+            ownMusic
+        }
+    }
+
+    private var ownMusic: some View {
         let player = model.player
-        HStack(spacing: 12) {
+        return HStack(spacing: 12) {
             Button(action: open) {
                 HStack(spacing: 10) {
                     Artwork(itemId: player.currentAlbum?.id, tag: player.currentAlbum?.imageTag, cornerRadius: 6, pixelSize: 120)
@@ -35,9 +43,14 @@ struct MiniPlayerView: View {
                             .font(.subheadline.weight(.medium))
                             .lineLimit(1)
                         if placement != .inline, let artist = player.current?.artistNames ?? player.current?.albumArtistName {
-                            Text(artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            HStack(spacing: 5) {
+                                if model.jamHost.isOpen { JamSymbol() }
+                                Text(artist).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            .font(.caption)
                         }
                     }
+                    if placement == .inline, model.jamHost.isOpen { JamSymbol().font(.caption) }
                     Spacer(minLength: 0)
                 }
                 .contentShape(Rectangle())
@@ -112,6 +125,10 @@ struct PlayerView: View {
     var body: some View {
         let player = model.player
         VStack(spacing: 0) {
+            if model.jamHost.isOpen {
+                JamBadge(count: model.jamHost.guests.count + 1) { showsJam = true }
+                    .padding(.top, 24)
+            }
             if mode == .song {
                 Spacer(minLength: 12)
                 cover(size: nil)
@@ -130,7 +147,7 @@ struct PlayerView: View {
                     titleMenu(compact: true)
                     heart
                 }
-                .padding(.top, 20)
+                .padding(.top, model.jamHost.isOpen ? 8 : 20)
                 .padding(.bottom, 12)
                 Group {
                     if mode == .queue {

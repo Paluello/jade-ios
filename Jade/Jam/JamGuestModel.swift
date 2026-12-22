@@ -67,6 +67,34 @@ final class JamGuestModel {
         }
     }
 
+    /// Demo (screenshots): in Mattia's room, with a queue some friends added to.
+    func showDemo(_ demo: JamRoomState) {
+        state = demo
+        myId = demo.guests.first?.id
+        linkInfo = "Diretto · 24 ms"
+        status = .joined
+    }
+
+    /// The song can be heard on this phone (the host is playing, and it isn't paused here).
+    var isSounding: Bool { state?.isPlaying == true && !player.isMuted }
+
+    /// Play/pause on a guest's phone: only here, the room goes on.
+    func togglePlayHere() {
+        player.toggleMute(state: state, hostNowMs: hostTimeNowMs)
+    }
+
+    /// The lock screen's buttons while in the room. False when not in one.
+    func handleRemote(_ action: PlayerModel.RemoteAction) -> Bool {
+        guard isActive else { return false }
+        switch action {
+        case .play: if player.isMuted { togglePlayHere() }
+        case .pause: if !player.isMuted { togglePlayHere() }
+        case .toggle: togglePlayHere()
+        case .skip: break
+        }
+        return true
+    }
+
     func leave() async {
         await end(nil)
     }
@@ -199,13 +227,18 @@ final class JamGuestModel {
 
     private func askCovers(_ state: JamRoomState) {
         let ids = ([state.current].compactMap { $0 } + Array(state.upcoming.prefix(20))).compactMap(\.albumId)
-        for id in ids where !coversAsked.contains(id) {
-            coversAsked.insert(id)
-            Task { [weak self] in
-                guard let self, let data = await self.player.fetch(JamStreamRequest(kind: .cover, id: id)), let image = UIImage(data: data) else { return }
-                self.covers[id] = image
-                if self.state?.current?.albumId == id { self.player.setArtwork(image) }
-            }
+        for id in ids { askCover(id) }
+        // A new song from an album whose cover is already here.
+        if let id = state.current?.albumId, let image = covers[id] { player.setArtwork(image) }
+    }
+
+    /// Asks the host for a cover, once.
+    func askCover(_ id: String) {
+        guard connection != nil, coversAsked.insert(id).inserted else { return }
+        Task { [weak self] in
+            guard let self, let data = await self.player.fetch(JamStreamRequest(kind: .cover, id: id)), let image = UIImage(data: data) else { return }
+            self.covers[id] = image
+            if self.state?.current?.albumId == id { self.player.setArtwork(image) }
         }
     }
 }

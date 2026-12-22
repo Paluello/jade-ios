@@ -152,6 +152,7 @@ final class JamGuestPlayer {
     }
 
     func setArtwork(_ image: UIImage) {
+        guard artwork !== image else { return }
         artwork = image
         updateNowPlaying()
     }
