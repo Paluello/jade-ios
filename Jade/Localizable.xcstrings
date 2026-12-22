@@ -529,22 +529,6 @@
         }
       }
     },
-    "%@ · non ancora collegato: tocca Collega" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · not connected yet: tap Connect"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · non ancora collegato: tocca Collega"
-          }
-        }
-      }
-    },
     "%@ è offline" : {
       "localizations" : {
         "en" : {
@@ -2212,18 +2196,66 @@
         }
       }
     },
-    "Ascolta %@" : {
+    "Ascolta ${album}" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Play %@"
+            "value" : "Play ${album}"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ascolta %@"
+            "value" : "Ascolta ${album}"
+          }
+        }
+      }
+    },
+    "Ascolta ${artist}" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play ${artist}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ascolta ${artist}"
+          }
+        }
+      }
+    },
+    "Ascolta ${playlist}" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play ${playlist}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ascolta ${playlist}"
+          }
+        }
+      }
+    },
+    "Ascolta ${query}" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play ${query}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ascolta ${query}"
           }
         }
       }
@@ -2592,22 +2624,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brani"
-          }
-        }
-      }
-    },
-    "Brani che ami e non senti da un po'" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Songs you love and haven't heard in a while"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Brani che ami e non senti da un po'"
           }
         }
       }
@@ -3236,22 +3252,6 @@
         }
       }
     },
-    "Cerco Jade-Server…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Looking for Jade-Server…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cerco Jade-Server…"
-          }
-        }
-      }
-    },
     "Cerco Jellyfin, poi Jade-Server" : {
       "localizations" : {
         "en" : {
@@ -3636,22 +3636,6 @@
         }
       }
     },
-    "Collega" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collega"
-          }
-        }
-      }
-    },
     "Collega Jade-Server" : {
       "localizations" : {
         "en" : {
@@ -3728,22 +3712,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Collegato"
-          }
-        }
-      }
-    },
-    "Collegato a" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connected to"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collegato a"
           }
         }
       }
@@ -6708,22 +6676,6 @@
         }
       }
     },
-    "Inserisci l'indirizzo a mano" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter the Address Manually"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inserisci l'indirizzo a mano"
-          }
-        }
-      }
-    },
     "Installare Jade-Server" : {
       "localizations" : {
         "en" : {
@@ -6768,22 +6720,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Invito copiato"
-          }
-        }
-      }
-    },
-    "Jade" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jade"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jade"
           }
         }
       }
@@ -7156,22 +7092,6 @@
         }
       }
     },
-    "Jade-Server trovato" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jade-Server found"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jade-Server trovato"
-          }
-        }
-      }
-    },
     "Jade-Server è collegato. Per usarlo fuori casa aggiornalo alla 1.5 o più recente." : {
       "localizations" : {
         "en" : {
@@ -7184,22 +7104,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jade-Server è collegato. Per usarlo fuori casa aggiornalo alla 1.5 o più recente."
-          }
-        }
-      }
-    },
-    "Jade-Server è facoltativo: aggiunge la ricerca online e le richieste di album. Si installa accanto a Jellyfin, e l'accesso è lo stesso di Jellyfin." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jade-Server is optional: it adds online search and album requests. It's installed next to Jellyfin, and you sign in with your Jellyfin account."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jade-Server è facoltativo: aggiunge la ricerca online e le richieste di album. Si installa accanto a Jellyfin, e l'accesso è lo stesso di Jellyfin."
           }
         }
       }
@@ -7620,22 +7524,6 @@
         }
       }
     },
-    "La ricerca guarda anche dentro i testi delle canzoni, anche senza connessione." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search also looks inside song lyrics, even without a connection."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La ricerca guarda anche dentro i testi delle canzoni, anche senza connessione."
-          }
-        }
-      }
-    },
     "La ricerca online passa da Jade-Server" : {
       "localizations" : {
         "en" : {
@@ -7808,22 +7696,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le richieste restano sul server. Fuori casa Jade non lo raggiungerà più finché non lo abbini di nuovo."
-          }
-        }
-      }
-    },
-    "Le richieste restano sul server; puoi ricollegarti quando vuoi." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Requests stay on the server; you can reconnect any time."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le richieste restano sul server; puoi ricollegarti quando vuoi."
           }
         }
       }
@@ -8644,22 +8516,6 @@
         }
       }
     },
-    "Nessuna copia era sicuramente giusta, quindi scegli tu. Meglio una con tutti i brani." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No copy was clearly right, so it's your pick. Best to choose one with every song."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessuna copia era sicuramente giusta, quindi scegli tu. Meglio una con tutti i brani."
-          }
-        }
-      }
-    },
     "Nessuna copia era sicuramente giusta. Scegline una qui sotto." : {
       "localizations" : {
         "en" : {
@@ -8976,22 +8832,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non ho ancora Jade-Server: come si installa"
-          }
-        }
-      }
-    },
-    "Non ho trovato Jade-Server accanto a Jellyfin." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't find Jade-Server next to Jellyfin."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non ho trovato Jade-Server accanto a Jellyfin."
           }
         }
       }
@@ -11444,22 +11284,6 @@
         }
       }
     },
-    "Server" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Server"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Server"
-          }
-        }
-      }
-    },
     "Si aggiorna…" : {
       "localizations" : {
         "en" : {
@@ -11520,22 +11344,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Simile a %@ di %@"
-          }
-        }
-      }
-    },
-    "Sincronizzazione in corso" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Syncing"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincronizzazione in corso"
           }
         }
       }
@@ -12148,22 +11956,6 @@
         }
       }
     },
-    "Testi sul dispositivo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lyrics on this device"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Testi sul dispositivo"
-          }
-        }
-      }
-    },
     "Testi sul telefono" : {
       "localizations" : {
         "en" : {
@@ -12673,22 +12465,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un giro diverso ogni giorno"
-          }
-        }
-      }
-    },
-    "Un mix nuovo ogni giorno" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A new mix every day"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un mix nuovo ogni giorno"
           }
         }
       }
