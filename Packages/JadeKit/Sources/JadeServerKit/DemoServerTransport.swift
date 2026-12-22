@@ -118,7 +118,7 @@ public struct DemoServerTransport: HTTPTransport {
 
     static var artists: [[String: Any]] {
         [
-            ["id": "demo-mb-bigthief", "name": "Vento Basso", "disambiguation": "Band indie folk di Bologna", "country": "IT"],
+            ["id": "demo-mb-bigthief", "name": "Vento Basso", "disambiguation": "Indie folk band from Bologna", "country": "IT"],
         ]
     }
 

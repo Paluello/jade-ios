@@ -266,6 +266,8 @@ struct MixHeroCard: View {
                             .foregroundStyle(.white.opacity(0.85))
                         Spacer(minLength: 0)
                         MixTitle(text: mix.title, size: 30)
+                            // Longer titles run above the play button: keep them clear of it.
+                            .padding(.bottom, 6)
                         Text(mix.description.isEmpty ? mix.subtitle : mix.description)
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.9))

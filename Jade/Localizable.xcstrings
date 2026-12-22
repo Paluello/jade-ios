@@ -5817,7 +5817,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The QR code and the code last 10 minutes and work for one phone. Jade-Server must be 1.6 or newer."
+            "value" : "Both last 10 minutes and work for one phone. Jade-Server must be 1.6 or newer."
           }
         },
         "it" : {
@@ -6329,7 +6329,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Queued by %@"
+            "value" : "Queued with %@"
           }
         },
         "it" : {
