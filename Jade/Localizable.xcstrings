@@ -6345,7 +6345,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Queued by %@ · #%lld"
+            "value" : "Queued with %@ · #%lld"
           }
         },
         "it" : {
