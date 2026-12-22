@@ -101,7 +101,9 @@ struct HomeView: View {
     }
 
     private var greeting: String {
-        switch Calendar.current.component(.hour, from: Date()) {
+        // The demo's mix of today is an evening one: the greeting goes with it (screenshots).
+        if AppModel.isDemo { return String(localized: "Buonasera") }
+        return switch Calendar.current.component(.hour, from: Date()) {
         case 5..<13: String(localized: "Buongiorno")
         case 13..<18: String(localized: "Buon pomeriggio")
         default: String(localized: "Buonasera")

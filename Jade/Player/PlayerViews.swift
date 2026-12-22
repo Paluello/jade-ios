@@ -108,7 +108,8 @@ struct PlayerView: View {
     @Environment(AppModel.self) private var model
     @State private var scrubbing: Double?
     @State private var mode: Mode = Self.initialMode
-    @State private var showsJam = false
+    /// `-JadeDemoJamRoom` opens the player with the room's sheet on top (screenshots).
+    @State private var showsJam = AppModel.isDemo && ProcessInfo.processInfo.arguments.contains("-JadeDemoJamRoom")
     @Namespace private var space
 
     /// `-JadeDemoPlayerMode queue|lyrics` opens the player on that view (screenshots).

@@ -165,7 +165,8 @@ struct MixesSection: View {
     let mixes: [HomeMix]
     /// Loads the mixes again, so a new one shows up after "Crea un mix".
     var reload: () async -> Void = {}
-    @State private var creating = false
+    /// `-JadeDemoCreateMix` opens "Crea un mix" right away (screenshots).
+    @State private var creating = AppModel.isDemo && ProcessInfo.processInfo.arguments.contains("-JadeDemoCreateMix")
 
     /// "Crea un mix" needs Jade-Server's mixes (1.6 or newer).
     private var canCreate: Bool { mixes.contains { $0.source == .server } }

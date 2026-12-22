@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Solo una parte: onboarding, jam (vuoto = tutto)"
+        description: "Solo una parte: onboarding, jam, sito (vuoto = tutto)"
         required: false
         default: ""
       language:
@@ -78,6 +78,17 @@ jobs:
             sleep 8
             xcrun simctl io "$UDID" screenshot "$DIR/$name.png"
           }
+          # For the website: Jade-Server away from home (on 5G, no Wi-Fi), the room's invite, "Crea un mix".
+          site() {
+            xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork 5g --cellularMode active --cellularBars 3 --batteryState charged --batteryLevel 100
+            shot fuori-casa -JadeDemoRoute connection -JadeDemoAway
+            shot impostazioni-fuori -JadeDemoTab account -JadeDemoAway
+            shot home-fuori -JadeDemoAway
+            xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --batteryState charged --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiMode active --wifiBars 3
+            shot jam-stanza -JadeDemoJam host -JadeDemoPlayer -JadeDemoJamRoom
+            shot crea-mix -JadeDemoCreateMix
+          }
+          if [ "$ONLY" = "sito" ]; then site; shot home; shot mix -JadeDemoRoute mix; exit 0; fi
           # "Ascolta insieme": the host's side and a guest's.
           shot jam-ospita -JadeDemoJam host
           shot jam-ospita-player -JadeDemoJam host -JadeDemoPlayer
@@ -117,6 +128,7 @@ jobs:
           shot richiesta -JadeDemoRoute request
           shot controllo -JadeDemoRoute checkup
           shot account -JadeDemoTab account
+          site
           ls -l "$DIR"
 
       - name: Commit screenshots

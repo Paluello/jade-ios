@@ -104,6 +104,11 @@ final class AppModel {
     /// `-JadeDemoOffline`: the demo behaves as in airplane mode (screenshots of offline listening).
     static let demoOffline = isDemo && ProcessInfo.processInfo.arguments.contains("-JadeDemoOffline")
 
+    /// `-JadeDemoAway`: the demo is outside home, with the music coming through Jade-Server (screenshots).
+    static let demoAway = isDemo && ProcessInfo.processInfo.arguments.contains("-JadeDemoAway")
+    /// The path the demo shows when it is outside home.
+    static let demoPath = BridgePath(isRelay: false, rttMs: 38)
+
     /// `-JadeDemoOnboarding <step>`: the demo opens the first run instead of the library (see `LoginView`).
     static let demoOnboarding: String? = {
         let args = ProcessInfo.processInfo.arguments
@@ -180,6 +185,7 @@ final class AppModel {
                                           userName: "mattia", accessToken: "demo")
                 phase = .signedIn(database)
                 await prepareDemo(database)
+                jellyfinViaBridge = Self.demoAway
                 // Something is always playing in the demo, so the mini player is not empty.
                 if let tracks = try? database.tracks(ofAlbum: "demo-al-bigthief") {
                     player.showPreview(tracks, at: 4, album: try? database.album(id: "demo-al-bigthief"))
@@ -456,7 +462,7 @@ final class AppModel {
     }
 
     var connection: ConnectionState {
-        if Self.isDemo { return .home }
+        if Self.isDemo { return Self.demoAway ? .awayDirect(Self.demoPath.rttMs) : .home }
         if !hasNetwork { return .offline }
         let paired = jadeServer.bridgeInfo != nil
         if jellyfinViaBridge, !serverUnreachable {

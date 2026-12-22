@@ -111,7 +111,7 @@ public struct DemoServerTransport: HTTPTransport {
 
     static var health: [String: Any] {
         [
-            "name": "Jade-Server", "version": "1.2.1", "jellyfin": "ok", "slskd": "disabled",
+            "name": "Jade-Server", "version": "1.7.0", "jellyfin": "ok", "slskd": "disabled",
             "sources": [["id": "import", "name": "Cartella di importazione", "ok": true]],
         ]
     }
