@@ -66,6 +66,7 @@ final class PlayerModel {
     private(set) var problem: String?
     @ObservationIgnored private var watchTask: Task<Void, Never>?
     @ObservationIgnored private var reopenings = 0
+    @ObservationIgnored private var reopenPosition: Double = 0
     /// As a guest in a Jam the lock screen's buttons act on the room's music: true when it took the command.
     @ObservationIgnored var remoteOverride: @MainActor (RemoteAction) -> Bool = { _ in false }
     enum RemoteAction { case play, pause, toggle, skip }
@@ -443,7 +444,6 @@ final class PlayerModel {
                 lastBuffered = buffered
                 if failed || silent >= 10 {
                     silent = 0
-                    lastTime = -1
                     lastBuffered = -1
                     guard self.reopen(after: item) else { return }
                 }
@@ -463,10 +463,12 @@ final class PlayerModel {
             updateNowPlaying()
             return false
         }
+        // Opening the song again takes the time back to zero for a moment: the point is kept from the first try.
+        if reopenings == 0 { reopenPosition = currentTime }
         reopenings += 1
         isLocal = false
         activateAudio()
-        open(JellyfinURLs.staticAudio(session: session, itemId: track.id), at: currentTime)
+        open(JellyfinURLs.staticAudio(session: session, itemId: track.id), at: reopenPosition)
         player.play()
         return true
     }
