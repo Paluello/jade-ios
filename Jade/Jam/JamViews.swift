@@ -66,7 +66,7 @@ struct JamHostSheet: View {
                             UIPasteboard.general.string = invite.absoluteString
                             copied = true
                         } label: {
-                            Label(copied ? "Invito copiato" : "Copia l'invito", systemImage: copied ? "checkmark" : "doc.on.doc")
+                            Label(copied ? String(localized: "Invito copiato") : String(localized: "Copia l'invito"), systemImage: copied ? "checkmark" : "doc.on.doc")
                         }
                     } footer: {
                         Text("L'invito vale finché la stanza è aperta.")
@@ -115,13 +115,13 @@ private struct JamHostAudioRow: View {
     private var status: (text: String, icon: String, warns: Bool) {
         let player = model.player
         let audio = AVAudioSession.sharedInstance()
-        if player.current == nil { return ("Niente in riproduzione: scegli un brano", "music.note", false) }
-        if let problem = player.problem { return ("Non si sente: \(problem)", "exclamationmark.triangle.fill", true) }
-        if !player.isPlaying { return ("In pausa", "pause.fill", false) }
-        if player.isStalled { return ("Carico il brano…", "hourglass", false) }
-        if audio.outputVolume == 0 { return ("Il volume è a zero", "speaker.slash.fill", true) }
+        if player.current == nil { return (String(localized: "Niente in riproduzione: scegli un brano"), "music.note", false) }
+        if let problem = player.problem { return (String(localized: "Non si sente: \(problem)"), "exclamationmark.triangle.fill", true) }
+        if !player.isPlaying { return (String(localized: "In pausa"), "pause.fill", false) }
+        if player.isStalled { return (String(localized: "Carico il brano…"), "hourglass", false) }
+        if audio.outputVolume == 0 { return (String(localized: "Il volume è a zero"), "speaker.slash.fill", true) }
         let output = audio.currentRoute.outputs.map(\.portName).joined(separator: ", ")
-        return (output.isEmpty ? "In riproduzione" : "Si sente da: \(output)", "speaker.wave.2.fill", false)
+        return (output.isEmpty ? String(localized: "In riproduzione") : String(localized: "Si sente da: \(output)"), "speaker.wave.2.fill", false)
     }
 }
 
@@ -242,7 +242,7 @@ struct JamSearchSheet: View {
                     Label(added, systemImage: "checkmark.circle.fill").foregroundStyle(Color.jade)
                 }
                 if !albums.isEmpty {
-                    Section(text.isEmpty ? "Aggiunti di recente" : "Album") {
+                    Section(text.isEmpty ? String(localized: "Aggiunti di recente") : String(localized: "Album")) {
                         ForEach(albums) { album in
                             NavigationLink {
                                 JamAlbumList(album: album) { message in added = message }
@@ -265,11 +265,11 @@ struct JamSearchSheet: View {
                             Menu {
                                 Button("Riproduci dopo", systemImage: "text.line.first.and.arrowtriangle.forward") {
                                     guest.send(.add(tracks: [track], next: true))
-                                    added = "\"\(track.name)\" suona dopo questo"
+                                    added = String(localized: "\"\(track.name)\" suona dopo questo")
                                 }
                                 Button("Aggiungi in fondo", systemImage: "text.append") {
                                     guest.send(.add(tracks: [track], next: false))
-                                    added = "\"\(track.name)\" aggiunta in coda"
+                                    added = String(localized: "\"\(track.name)\" aggiunta in coda")
                                 }
                             } label: {
                                 JamTrackRow(track: track)
@@ -284,7 +284,7 @@ struct JamSearchSheet: View {
             .overlay {
                 if tracks.isEmpty, albums.isEmpty {
                     if text.isEmpty {
-                        ContentUnavailableView("Cerca nella musica di \(guest.state?.hostName ?? "chi ospita")",
+                        ContentUnavailableView("Cerca nella musica di \(guest.state?.hostName ?? String(localized: "chi ospita"))",
                                                systemImage: "magnifyingglass", description: Text("Brani, album e artisti della sua libreria."))
                     } else {
                         ContentUnavailableView.search(text: text)
@@ -324,18 +324,18 @@ private struct JamAlbumList: View {
                 Section {
                     Button("Aggiungi tutto in coda", systemImage: "text.append") {
                         guest.send(.add(tracks: tracks, next: false))
-                        onAdded("\"\(album.name)\" aggiunto in coda")
+                        onAdded(String(localized: "\"\(album.name)\" aggiunto in coda"))
                     }
                     Button("Riproduci tutto dopo", systemImage: "text.line.first.and.arrowtriangle.forward") {
                         guest.send(.add(tracks: tracks, next: true))
-                        onAdded("\"\(album.name)\" suona dopo questo")
+                        onAdded(String(localized: "\"\(album.name)\" suona dopo questo"))
                     }
                 }
                 Section {
                     ForEach(tracks) { track in
                         Button {
                             guest.send(.add(tracks: [track], next: false))
-                            onAdded("\"\(track.name)\" aggiunta in coda")
+                            onAdded(String(localized: "\"\(track.name)\" aggiunta in coda"))
                         } label: {
                             JamTrackRow(track: track)
                         }

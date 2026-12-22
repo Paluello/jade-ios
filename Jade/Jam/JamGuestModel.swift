@@ -63,7 +63,7 @@ final class JamGuestModel {
             tasks.append(Task { [weak self] in await self?.syncLoop() })
             tasks.append(Task { [weak self] in await self?.linkLoop(connection) })
         } catch {
-            await end("Non riesco a raggiungere \(invite.hostName ?? "chi ti ha invitato"). Controlla che la stanza sia ancora aperta e riprova.")
+            await end(String(localized: "Non riesco a raggiungere \(invite.hostName ?? String(localized: "chi ti ha invitato")). Controlla che la stanza sia ancora aperta e riprova."))
         }
     }
 
@@ -71,7 +71,7 @@ final class JamGuestModel {
     func showDemo(_ demo: JamRoomState) {
         state = demo
         myId = demo.guests.first?.id
-        linkInfo = "Diretto · 24 ms"
+        linkInfo = String(localized: "Diretto · 24 ms")
         status = .joined
     }
 
@@ -131,7 +131,7 @@ final class JamGuestModel {
             let message: JamMessage?
             do { message = try await channel.next(JamMessage.self) } catch { message = nil }
             guard let message else {
-                if !Task.isCancelled { await end("La connessione con la stanza si è interrotta.") }
+                if !Task.isCancelled { await end(String(localized: "La connessione con la stanza si è interrotta.")) }
                 return
             }
             await handle(message)
@@ -181,11 +181,11 @@ final class JamGuestModel {
         while !Task.isCancelled {
             let paths = connection.paths()
             if let path = paths.first(where: \.isSelected) ?? paths.first {
-                linkInfo = "\(path.isRelay ? "Tramite relay" : "Diretto") · \(path.rttMs) ms"
+                linkInfo = "\(path.isRelay ? String(localized: "Tramite relay") : String(localized: "Diretto")) · \(path.rttMs) ms"
             } else {
-                linkInfo = "Cerco la strada…"
+                linkInfo = String(localized: "Cerco la strada…")
             }
-            if !clock.isReady { linkInfo = (linkInfo ?? "") + " · orologio non ancora allineato" }
+            if !clock.isReady { linkInfo = (linkInfo ?? "") + String(localized: " · orologio non ancora allineato") }
             try? await Task.sleep(for: .seconds(3))
         }
     }

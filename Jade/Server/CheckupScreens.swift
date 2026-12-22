@@ -43,8 +43,8 @@ struct LibraryCheckupView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(album.title).lineLimit(1)
                                     Text(album.kind == "missing"
-                                         ? "\(album.artist) · la cartella non c'è più"
-                                         : "\(album.artist) · \(album.found) brani su \(album.expected)")
+                                         ? String(localized: "\(album.artist) · la cartella non c'è più")
+                                         : String(localized: "\(album.artist) · \(album.found) brani su \(album.expected)"))
                                         .font(.footnote).foregroundStyle(.secondary)
                                 }
                             }
@@ -99,7 +99,7 @@ struct LibraryCheckupView: View {
             if report.problemCount == 0 {
                 Label("Nessun problema trovato", systemImage: "checkmark.seal.fill").foregroundStyle(Color.jade)
             } else {
-                Label(report.problemCount == 1 ? "1 cosa da sistemare" : "\(report.problemCount) cose da sistemare",
+                Label(report.problemCount == 1 ? String(localized: "1 cosa da sistemare") : String(localized: "\(report.problemCount) cose da sistemare"),
                       systemImage: "exclamationmark.circle.fill")
                     .foregroundStyle(.orange)
             }
@@ -175,8 +175,8 @@ struct DuplicateAlbumView: View {
                 Text("\(group.artist) · \(group.title)")
             } footer: {
                 Text(group.reason == "musicbrainz"
-                     ? "Hanno lo stesso ID MusicBrainz: sono di sicuro lo stesso album."
-                     : "Hanno lo stesso nome. Controlla che non siano due album diversi con lo stesso titolo.")
+                     ? String(localized: "Hanno lo stesso ID MusicBrainz: sono di sicuro lo stesso album.")
+                     : String(localized: "Hanno lo stesso nome. Controlla che non siano due album diversi con lo stesso titolo."))
             }
 
             if !group.copies.contains(where: \.canMove) {
@@ -190,7 +190,7 @@ struct DuplicateAlbumView: View {
                     confirms = true
                 } label: {
                     HStack {
-                        Label(chosen.count == 1 ? "Togli 1 copia" : "Togli \(chosen.count) copie", systemImage: "trash")
+                        Label(chosen.count == 1 ? String(localized: "Togli 1 copia") : String(localized: "Togli \(chosen.count) copie"), systemImage: "trash")
                         Spacer()
                         if isMoving { ProgressView() }
                     }
@@ -210,7 +210,7 @@ struct DuplicateAlbumView: View {
             }
         }
         .confirmationDialog(
-            chosen.count == 1 ? "Spostare 1 copia nel cestino?" : "Spostare \(chosen.count) copie nel cestino?",
+            chosen.count == 1 ? String(localized: "Spostare 1 copia nel cestino?") : String(localized: "Spostare \(chosen.count) copie nel cestino?"),
             isPresented: $confirms, titleVisibility: .visible
         ) {
             Button("Sposta nel cestino", role: .destructive) { Task { await move() } }
@@ -259,7 +259,7 @@ struct DuplicateAlbumView: View {
     }
 
     private func details(_ copy: DuplicateCopy) -> String {
-        var parts = ["\(copy.tracks) brani"]
+        var parts = [String(localized: "\(copy.tracks) brani")]
         if !copy.formats.isEmpty { parts.append(copy.formats.map { $0.uppercased() }.joined(separator: ", ")) }
         if copy.sizeBytes > 0 { parts.append(ByteCountFormatter.string(fromByteCount: copy.sizeBytes, countStyle: .file)) }
         return parts.joined(separator: " · ")
@@ -296,7 +296,7 @@ struct CheckupTrashView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.folder).lineLimit(2)
-                            Text(item.daysLeft == 1 ? "Cancellata tra 1 giorno" : "Cancellata tra \(item.daysLeft) giorni")
+                            Text(item.daysLeft == 1 ? String(localized: "Cancellata tra 1 giorno") : String(localized: "Cancellata tra \(item.daysLeft) giorni"))
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
                         Spacer()

@@ -37,13 +37,13 @@ struct AccountPage: View {
                 Button("Esci", role: .destructive) { confirmsSignOut = true }
                     .frame(maxWidth: .infinity)
             } footer: {
-                Text(model.downloads.doneCount > 0 ? "Uscendo, i brani scaricati vengono tolti da questo iPhone." : "Uscendo, la libreria locale viene cancellata; torna al prossimo accesso.")
+                Text(model.downloads.doneCount > 0 ? String(localized: "Uscendo, i brani scaricati vengono tolti da questo iPhone.") : String(localized: "Uscendo, la libreria locale viene cancellata; torna al prossimo accesso."))
             }
         }
         .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Uscire da Jade?", isPresented: $confirmsSignOut, titleVisibility: .visible) {
-            Button(model.downloads.doneCount > 0 ? "Esci ed elimina i download" : "Esci", role: .destructive) {
+            Button(model.downloads.doneCount > 0 ? String(localized: "Esci ed elimina i download") : String(localized: "Esci"), role: .destructive) {
                 Task { await model.signOut() }
             }
         } message: {
@@ -112,16 +112,16 @@ struct ConnectionPage: View {
             Section { ConnectionStatusRow(large: true) }
             Section("Come arriva la musica") {
                 LabeledContent {
-                    Text(model.jellyfinViaBridge ? "Tramite Jade-Server" : (model.isOffline ? "Non raggiungibile" : "Diretto"))
+                    Text(model.jellyfinViaBridge ? String(localized: "Tramite Jade-Server") : (model.isOffline ? String(localized: "Non raggiungibile") : String(localized: "Diretto")))
                 } label: {
                     SettingsLabel("Jellyfin", systemImage: "music.note", color: .blue,
-                                  subtitle: model.homeIsUnknown ? "Indirizzo di casa non ancora trovato" : model.homeServerAddress)
+                                  subtitle: model.homeIsUnknown ? String(localized: "Indirizzo di casa non ancora trovato") : model.homeServerAddress)
                 }
                 LabeledContent {
                     Text(serverRoute)
                 } label: {
                     SettingsLabel("Jade-Server", systemImage: "server.rack", color: .jade, iconColor: .black,
-                                  subtitle: model.jadeServer.isConnected ? "Abbinato, tramite iroh" : "Non abbinato")
+                                  subtitle: model.jadeServer.isConnected ? String(localized: "Abbinato, tramite iroh") : String(localized: "Non abbinato"))
                 }
             }
             if model.homeIsUnknown {
@@ -129,8 +129,8 @@ struct ConnectionPage: View {
             }
             if model.jadeServer.bridgeInfo != nil {
                 Section {
-                    routeChoice(.automatic, title: "Automatica", detail: "Diretto a casa, tramite Jade-Server fuori")
-                    routeChoice(.bridge, title: "Sempre tramite Jade-Server", detail: "Anche a casa, se il Wi-Fi tiene separati i dispositivi")
+                    routeChoice(.automatic, title: String(localized: "Automatica"), detail: String(localized: "Diretto a casa, tramite Jade-Server fuori"))
+                    routeChoice(.bridge, title: String(localized: "Sempre tramite Jade-Server"), detail: String(localized: "Anche a casa, se il Wi-Fi tiene separati i dispositivi"))
                 } header: {
                     Text("Strada per Jellyfin")
                 }
@@ -167,11 +167,12 @@ struct ConnectionPage: View {
 
     private var serverRoute: String {
         guard model.jadeServer.isConnected else { return "—" }
-        if let path = model.bridge.path { return "iroh · " + path.text }
+        if AppModel.demoAway { return AppModel.demoPath.title }
+        if let path = model.bridge.path { return path.title }
         switch model.bridge.state {
-        case .connecting: return "Mi collego…"
-        case .failed: return "Non risponde"
-        case .closed: return model.jadeServer.bridgeInfo == nil ? "Indirizzo di casa" : "Chiuso"
+        case .connecting: return String(localized: "Mi collego…")
+        case .failed: return String(localized: "Non risponde")
+        case .closed: return model.jadeServer.bridgeInfo == nil ? String(localized: "Indirizzo di casa") : String(localized: "Chiuso")
         case .open: return "iroh"
         }
     }
@@ -212,7 +213,7 @@ struct LibraryPage: View {
                 Button {
                     model.syncInBackground(full: true, userInitiated: true)
                 } label: {
-                    SettingsLabel("Aggiorna libreria", systemImage: "arrow.clockwise", color: .blue, titleColor: .jade)
+                    SettingsLabel(String(localized: "Aggiorna libreria"), systemImage: "arrow.clockwise", color: .blue, titleColor: .jade)
                 }
                 .disabled(model.isSyncing || model.isOffline)
                 if model.isSyncing { SyncProgressRow() }
@@ -289,21 +290,21 @@ struct JamSettingsPage: View {
                 Button {
                     showsHost = true
                 } label: {
-                    SettingsLabel(model.jamHost.isOpen ? "Stanza aperta" : "Apri una stanza", systemImage: "person.2.wave.2.fill", color: .pink,
-                                  subtitle: model.jamHost.isOpen ? "\(model.jamHost.guests.count) in ascolto" : "Fino a 5 amici, anche da casa loro")
+                    SettingsLabel(model.jamHost.isOpen ? String(localized: "Stanza aperta") : String(localized: "Apri una stanza"), systemImage: "person.2.wave.2.fill", color: .pink,
+                                  subtitle: model.jamHost.isOpen ? String(localized: "\(model.jamHost.guests.count) in ascolto") : String(localized: "Fino a 5 amici, anche da casa loro"))
                 }
                 .disabled(model.jamGuest.isActive)
                 Button {
                     showsJoin = true
                 } label: {
-                    SettingsLabel("Entra con un invito", systemImage: "ticket", color: .gray)
+                    SettingsLabel(String(localized: "Entra con un invito"), systemImage: "ticket", color: .gray)
                 }
                 .disabled(model.jamHost.isOpen || model.jamGuest.isActive)
             } footer: {
                 if model.jamGuest.isActive { Text("Sei già in una Jam: la trovi nel lettore.") }
             }
             Section {
-                TextField(model.session?.userName ?? "Il tuo nome", text: $name)
+                TextField(model.session?.userName ?? String(localized: "Il tuo nome"), text: $name)
                     .textInputAutocapitalization(.words)
             } header: {
                 Text("Il tuo nome nella stanza")

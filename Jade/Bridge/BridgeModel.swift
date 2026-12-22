@@ -46,7 +46,7 @@ final class BridgeModel {
             return true
         } catch {
             await tunnel.stop()
-            state = .failed("Non raggiungo Jade-Server: \(error.localizedDescription)")
+            state = .failed(String(localized: "Non raggiungo Jade-Server: \(error.localizedDescription)"))
             return false
         }
     }

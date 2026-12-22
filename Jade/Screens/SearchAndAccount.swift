@@ -43,8 +43,8 @@ struct SearchView: View {
                     Label("Nessun risultato per “\(text)”", systemImage: "magnifyingglass")
                 } description: {
                     Text(model.jadeServer.isConnected
-                         ? "Non è nella tua libreria. Puoi cercarlo online e chiederlo a Jade-Server."
-                         : "Controlla come l'hai scritto, o prova con meno parole.")
+                         ? String(localized: "Non è nella tua libreria. Puoi cercarlo online e chiederlo a Jade-Server.")
+                         : String(localized: "Controlla come l'hai scritto, o prova con meno parole."))
                 } actions: {
                     if model.jadeServer.isConnected {
                         OnlineSearchButton(query: text)
@@ -100,7 +100,7 @@ struct SearchView: View {
                         // Found inside the lyrics: the matching line instead of the artist, and a "Nel testo" tag.
                         ForEach(results.lyricMatches) { match in
                             TrackRow(track: match.track, queue: [match.track], showsCover: true,
-                                     subtitle: "“\(match.line)”", tag: "Nel testo")
+                                     subtitle: "“\(match.line)”", tag: String(localized: "Nel testo"))
                         }
                     }
                 }
@@ -134,8 +134,8 @@ struct AppIconSection: View {
     }
 
     private let choices = [
-        Choice(id: nil, name: "Giallo", preview: "IconaGiallo"),
-        Choice(id: "AppIconPunto", name: "Nero col punto", preview: "IconaPunto"),
+        Choice(id: nil, name: String(localized: "Giallo"), preview: "IconaGiallo"),
+        Choice(id: "AppIconPunto", name: String(localized: "Nero col punto"), preview: "IconaPunto"),
     ]
 
     @State private var current = UIApplication.shared.alternateIconName

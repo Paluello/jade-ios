@@ -454,7 +454,7 @@ final class PlayerModel {
     /// Tries the song again from where it was. False when there is nothing left to wait for.
     private func reopen(after item: AVPlayerItem) -> Bool {
         guard let track = current, let session, reopenings < 2 else {
-            problem = item.error?.localizedDescription ?? "La musica non arriva: controlla la connessione."
+            problem = item.error?.localizedDescription ?? String(localized: "La musica non arriva: controlla la connessione.")
             // A broken stream doesn't come back by itself: the button goes back to "play", which tries again.
             guard item.status == .failed else { return true }
             wantsToPlay = false
@@ -584,8 +584,8 @@ final class PlayerModel {
             return .success
         }
         // The heart on the lock screen and in Control Center, as other music apps have.
-        center.likeCommand.localizedTitle = "Mi piace"
-        center.likeCommand.localizedShortTitle = "Mi piace"
+        center.likeCommand.localizedTitle = String(localized: "Mi piace")
+        center.likeCommand.localizedShortTitle = String(localized: "Mi piace")
         center.likeCommand.isEnabled = true
         center.likeCommand.isActive = currentLiked
         center.likeCommand.addTarget { @Sendable [weak self] _ in

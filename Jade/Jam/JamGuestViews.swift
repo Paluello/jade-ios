@@ -74,13 +74,13 @@ struct JamMiniPlayer: View {
                 HStack(spacing: 10) {
                     JamArtwork(albumId: track?.albumId, cornerRadius: 6).frame(width: 32)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(track?.name ?? (guest.state == nil ? "Mi collego…" : "Niente in riproduzione"))
+                        Text(track?.name ?? (guest.state == nil ? String(localized: "Mi collego…") : String(localized: "Niente in riproduzione")))
                             .font(.subheadline.weight(.medium))
                             .lineLimit(1)
                         if !inline {
                             HStack(spacing: 5) {
                                 JamSymbol()
-                                Text(track?.artist ?? guest.state.map { "Con \($0.hostName)" } ?? "Jam")
+                                Text(track?.artist ?? guest.state.map { String(localized: "Con \($0.hostName)") } ?? "Jam")
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)
                             }
@@ -118,7 +118,7 @@ private struct JamPlayButton: View {
         .buttonStyle(.plain)
         // Paused by the host: only the host can start it again.
         .disabled(guest.state?.isPlaying != true && !guest.player.isMuted)
-        .accessibilityLabel(guest.isSounding ? "Pausa su questo dispositivo" : "Riproduci")
+        .accessibilityLabel(guest.isSounding ? String(localized: "Pausa su questo dispositivo") : String(localized: "Riproduci"))
     }
 }
 
@@ -172,7 +172,7 @@ struct JamGuestPlayerView: View {
         VStack(spacing: 16) {
             ProgressView()
             if case .connecting(let hostName) = model.jamGuest.status {
-                Text("Mi collego a \(hostName ?? "chi ti ha invitato")…").foregroundStyle(.secondary)
+                Text("Mi collego a \(hostName ?? String(localized: "chi ti ha invitato"))…").foregroundStyle(.secondary)
             }
             Button("Annulla") { Task { await model.jamGuest.leave() } }
         }
@@ -229,7 +229,7 @@ struct JamGuestPlayerView: View {
 
     private func title(_ state: JamRoomState, compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: compact ? 2 : 4) {
-            Text(state.current?.name ?? "Niente in riproduzione")
+            Text(state.current?.name ?? String(localized: "Niente in riproduzione"))
                 .font(compact ? .headline : .title2.bold())
                 .foregroundStyle(.white)
                 .lineLimit(1)
@@ -305,9 +305,9 @@ struct JamGuestPlayerView: View {
     private func note(_ state: JamRoomState) -> String {
         let player = model.jamGuest.player
         if let problem = player.problem { return problem }
-        if player.isMuted { return "In pausa solo qui" }
-        if state.current != nil, !state.isPlaying { return "\(state.hostName) ha messo in pausa" }
-        return "Con \(state.hostName)"
+        if player.isMuted { return String(localized: "In pausa solo qui") }
+        if state.current != nil, !state.isPlaying { return String(localized: "\(state.hostName) ha messo in pausa") }
+        return String(localized: "Con \(state.hostName)")
     }
 }
 
@@ -403,7 +403,7 @@ private struct JamRoomSheet: View {
                     Section {
                         Label("\(state.hostName) (ospita)", systemImage: "music.note.house.fill")
                         ForEach(state.guests) { person in
-                            Label(person.id == guest.myId ? "\(person.name) (tu)" : person.name, systemImage: "person.fill")
+                            Label(person.id == guest.myId ? String(localized: "\(person.name) (tu)") : person.name, systemImage: "person.fill")
                         }
                     } header: {
                         Text("In ascolto")

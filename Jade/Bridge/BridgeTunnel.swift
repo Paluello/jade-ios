@@ -107,7 +107,7 @@ final class BridgeTunnel: @unchecked Sendable {
         do {
             stream = try await link.openStream()
         } catch {
-            onProblem?("Non raggiungo Jade-Server: \(error.localizedDescription)")
+            onProblem?(String(localized: "Non raggiungo Jade-Server: \(error.localizedDescription)"))
             client.cancel()
             return
         }
@@ -124,13 +124,13 @@ final class BridgeTunnel: @unchecked Sendable {
                 parsed = try JadeBridge.reply(in: buffer)
             }
             guard let (reply, rest) = parsed, reply.ok else {
-                onProblem?(parsed?.0.message ?? "Jade-Server ha rifiutato il collegamento.")
+                onProblem?(parsed?.0.message ?? String(localized: "Jade-Server ha rifiutato il collegamento."))
                 client.cancel()
                 return
             }
             if !rest.isEmpty { _ = await Self.write(rest, to: client) }
         } catch {
-            onProblem?("Il collegamento con casa si è interrotto.")
+            onProblem?(String(localized: "Il collegamento con casa si è interrotto."))
             client.cancel()
             return
         }
@@ -185,7 +185,9 @@ struct BridgePath: Equatable, Sendable {
     let isRelay: Bool
     let rttMs: Int
 
-    var text: String { (isRelay ? "tramite relay" : "diretto") + ", \(rttMs) ms" }
+    /// The same as `text` on its own, as a value next to a row's name.
+    var title: String { (isRelay ? String(localized: "Tramite relay") : String(localized: "Diretto")) + ", \(rttMs) ms" }
+    var text: String { (isRelay ? String(localized: "tramite relay") : String(localized: "diretto")) + ", \(rttMs) ms" }
 }
 
 /// The iroh connection to Jade-Server, dialled again when it drops (a new network, the phone asleep).

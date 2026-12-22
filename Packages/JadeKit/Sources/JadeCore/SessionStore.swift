@@ -26,8 +26,8 @@ public final class InMemorySecretStore: SecretStore, @unchecked Sendable {
 public struct KeychainError: LocalizedError, Equatable {
     public let status: OSStatus
     public var errorDescription: String? {
-        let detail = SecCopyErrorMessageString(status, nil) as String? ?? "errore sconosciuto"
-        return "Portachiavi non disponibile (\(status): \(detail))."
+        let detail = SecCopyErrorMessageString(status, nil) as String? ?? String(localized: "errore sconosciuto")
+        return String(localized: "Portachiavi non disponibile (\(status): \(detail)).")
     }
 }
 

@@ -34,11 +34,11 @@ struct SettingsView: View {
             }
             Section {
                 NavigationLink(value: SettingsRoute.library) {
-                    SettingsLabel("Libreria", systemImage: "music.note", color: .blue,
-                                  value: model.isSyncing ? "Si aggiorna…" : nil)
+                    SettingsLabel(String(localized: "Libreria"), systemImage: "music.note", color: .blue,
+                                  value: model.isSyncing ? String(localized: "Si aggiorna…") : nil)
                 }
                 NavigationLink(value: SettingsRoute.downloads) {
-                    SettingsLabel("Download", systemImage: "arrow.down", color: .green,
+                    SettingsLabel(String(localized: "Download"), systemImage: "arrow.down", color: .green,
                                   value: model.downloads.downloadedBytes > 0 ? ByteCountFormatter.string(fromByteCount: model.downloads.downloadedBytes, countStyle: .file) : nil)
                 }
             }
@@ -49,31 +49,31 @@ struct SettingsView: View {
                                       value: server.health?.version)
                     }
                     NavigationLink(value: SettingsRoute.suggestions) {
-                        SettingsLabel("Suggerimenti", systemImage: "sparkles", color: .purple)
+                        SettingsLabel(String(localized: "Suggerimenti"), systemImage: "sparkles", color: .purple)
                     }
                     if link.user.isAdmin {
                         NavigationLink(value: SettingsRoute.checkup) {
-                            SettingsLabel("Controllo libreria", systemImage: "checkmark.seal", color: .orange)
+                            SettingsLabel(String(localized: "Controllo libreria"), systemImage: "checkmark.seal", color: .orange)
                         }
                     }
                 } else {
                     Button {
                         model.openServerSetup()
                     } label: {
-                        SettingsLabel("Collega Jade-Server", systemImage: "link", color: .jade, iconColor: .black,
-                                      subtitle: "Fuori casa, suggerimenti, richieste", titleColor: .jade)
+                        SettingsLabel(String(localized: "Collega Jade-Server"), systemImage: "link", color: .jade, iconColor: .black,
+                                      subtitle: String(localized: "Fuori casa, suggerimenti, richieste"), titleColor: .jade)
                     }
-                    Button { needed = .suggestions } label: { LockedRow(title: "Suggerimenti", systemImage: "sparkles") }
-                    Button { needed = .checkup } label: { LockedRow(title: "Controllo libreria", systemImage: "checkmark.seal") }
+                    Button { needed = .suggestions } label: { LockedRow(title: String(localized: "Suggerimenti"), systemImage: "sparkles") }
+                    Button { needed = .checkup } label: { LockedRow(title: String(localized: "Controllo libreria"), systemImage: "checkmark.seal") }
                 }
             }
             Section {
                 NavigationLink(value: SettingsRoute.jam) {
-                    SettingsLabel("Ascolta insieme", systemImage: "person.2.fill", color: .pink,
-                                  value: model.jamHost.isOpen ? "Stanza aperta" : nil)
+                    SettingsLabel(String(localized: "Ascolta insieme"), systemImage: "person.2.fill", color: .pink,
+                                  value: model.jamHost.isOpen ? String(localized: "Stanza aperta") : nil)
                 }
                 NavigationLink(value: SettingsRoute.appearance) {
-                    SettingsLabel("Aspetto e informazioni", systemImage: "paintpalette.fill", color: .indigo, value: AppearancePage.version)
+                    SettingsLabel(String(localized: "Aspetto e informazioni"), systemImage: "paintpalette.fill", color: .indigo, value: AppearancePage.version)
                 }
             }
         }
@@ -195,13 +195,13 @@ struct UserAvatar: View {
 extension AppModel.ConnectionState {
     var title: String {
         switch self {
-        case .home: "A casa"
-        case .awayDirect: "Fuori casa"
-        case .awayRelay: "Fuori casa, tramite relay"
-        case .connecting: "Mi collego…"
-        case .homeUnreachable: "Casa non risponde"
-        case .offline: "Offline"
-        case .homeOnly: "Solo a casa"
+        case .home: String(localized: "A casa")
+        case .awayDirect: String(localized: "Fuori casa")
+        case .awayRelay: String(localized: "Fuori casa, tramite relay")
+        case .connecting: String(localized: "Mi collego…")
+        case .homeUnreachable: String(localized: "Casa non risponde")
+        case .offline: String(localized: "Offline")
+        case .homeOnly: String(localized: "Solo a casa")
         }
     }
 
@@ -232,14 +232,14 @@ extension AppModel {
     var connectionDetail: String {
         switch connection {
         case .home:
-            if let path = bridge.path { return "Tutto diretto · Jade-Server \(path.rttMs) ms" }
-            return "Sulla rete di casa, tutto diretto"
-        case .awayDirect(let ms): return "Tramite Jade-Server · diretto, \(ms) ms"
-        case .awayRelay(let ms): return "Tramite Jade-Server · relay, \(ms) ms"
-        case .connecting: return "Cerco Jellyfin, poi Jade-Server"
-        case .homeUnreachable: return "Jade-Server spento o senza rete: suonano i brani scaricati"
-        case .offline: return hasNetwork ? "Jellyfin non risponde: suonano i brani scaricati" : "Nessuna rete: suonano i brani scaricati"
-        case .homeOnly: return "Jellyfin diretto · nessun Jade-Server"
+            if let path = bridge.path { return String(localized: "Tutto diretto · Jade-Server \(path.rttMs) ms") }
+            return String(localized: "Sulla rete di casa, tutto diretto")
+        case .awayDirect(let ms): return String(localized: "Tramite Jade-Server · diretto, \(ms) ms")
+        case .awayRelay(let ms): return String(localized: "Tramite Jade-Server · relay, \(ms) ms")
+        case .connecting: return String(localized: "Cerco Jellyfin, poi Jade-Server")
+        case .homeUnreachable: return String(localized: "Jade-Server spento o senza rete: suonano i brani scaricati")
+        case .offline: return hasNetwork ? String(localized: "Jellyfin non risponde: suonano i brani scaricati") : String(localized: "Nessuna rete: suonano i brani scaricati")
+        case .homeOnly: return String(localized: "Jellyfin diretto · nessun Jade-Server")
         }
     }
 

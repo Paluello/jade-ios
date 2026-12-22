@@ -104,6 +104,11 @@ final class AppModel {
     /// `-JadeDemoOffline`: the demo behaves as in airplane mode (screenshots of offline listening).
     static let demoOffline = isDemo && ProcessInfo.processInfo.arguments.contains("-JadeDemoOffline")
 
+    /// `-JadeDemoAway`: the demo is outside home, with the music coming through Jade-Server (screenshots).
+    static let demoAway = isDemo && ProcessInfo.processInfo.arguments.contains("-JadeDemoAway")
+    /// The path the demo shows when it is outside home.
+    static let demoPath = BridgePath(isRelay: false, rttMs: 38)
+
     /// `-JadeDemoOnboarding <step>`: the demo opens the first run instead of the library (see `LoginView`).
     static let demoOnboarding: String? = {
         let args = ProcessInfo.processInfo.arguments
@@ -180,6 +185,7 @@ final class AppModel {
                                           userName: "mattia", accessToken: "demo")
                 phase = .signedIn(database)
                 await prepareDemo(database)
+                jellyfinViaBridge = Self.demoAway
                 // Something is always playing in the demo, so the mini player is not empty.
                 if let tracks = try? database.tracks(ofAlbum: "demo-al-bigthief") {
                     player.showPreview(tracks, at: 4, album: try? database.album(id: "demo-al-bigthief"))
@@ -456,7 +462,7 @@ final class AppModel {
     }
 
     var connection: ConnectionState {
-        if Self.isDemo { return .home }
+        if Self.isDemo { return Self.demoAway ? .awayDirect(Self.demoPath.rttMs) : .home }
         if !hasNetwork { return .offline }
         let paired = jadeServer.bridgeInfo != nil
         if jellyfinViaBridge, !serverUnreachable {
@@ -751,32 +757,32 @@ final class AppModel {
     /// What the sync is doing, in words: shown in Account and on the system's progress card.
     var syncHeadline: String {
         switch syncKind {
-        case .full: "Rileggo tutta la libreria"
-        case .delta: "Cerco le novità su Jellyfin"
-        case nil: "Mi collego a Jellyfin"
+        case .full: String(localized: "Rileggo tutta la libreria")
+        case .delta: String(localized: "Cerco le novità su Jellyfin")
+        case nil: String(localized: "Mi collego a Jellyfin")
         }
     }
 
     var syncDetail: String {
         guard let progress = syncProgress else {
-            return syncKind == nil ? "Controllo cosa è cambiato" : "Inizio dagli artisti"
+            return syncKind == nil ? String(localized: "Controllo cosa è cambiato") : String(localized: "Inizio dagli artisti")
         }
         let what = switch progress.kind {
-        case .artist: "Artisti"
-        case .album: "Album"
-        case .track: "Brani"
+        case .artist: String(localized: "Artisti")
+        case .album: String(localized: "Album")
+        case .track: String(localized: "Brani")
         }
-        guard progress.total > 0 else { return "\(what): niente di nuovo" }
-        return "\(what): \(progress.done.formatted()) di \(progress.total.formatted())"
+        guard progress.total > 0 else { return String(localized: "\(what): niente di nuovo") }
+        return String(localized: "\(what): \(progress.done.formatted()) di \(progress.total.formatted())")
     }
 
     /// Fits the toolbar of Home and Library: the step and how far the whole sync is.
     var syncShortLabel: String {
-        guard let progress = syncProgress else { return syncKind == .full ? "Libreria" : "Novità" }
+        guard let progress = syncProgress else { return syncKind == .full ? String(localized: "Libreria") : String(localized: "Novità") }
         let what = switch progress.kind {
-        case .artist: "Artisti"
-        case .album: "Album"
-        case .track: "Brani"
+        case .artist: String(localized: "Artisti")
+        case .album: String(localized: "Album")
+        case .track: String(localized: "Brani")
         }
         return "\(what) \(Int(((syncFraction ?? 0) * 100).rounded()))%"
     }
@@ -991,17 +997,17 @@ enum AppRoute: Hashable {
 }
 
 extension JellyfinError {
-    /// Message shown to the person, in Italian.
+    /// Message shown to the person, in the app language.
     var message: String {
         switch self {
-        case .invalidAddress: "L'indirizzo del server non è valido."
-        case .serverUnreachable: "Non riesco a raggiungere il server. Controlla l'indirizzo e la connessione."
-        case .timedOut: "Il server ci sta mettendo troppo a rispondere. Riprova tra poco."
-        case .unsupportedVersion(let version): "Il server usa Jellyfin \(version). Jade richiede Jellyfin 10.10 o successivo."
-        case .invalidCredentials: "Nome utente o password non corretti."
-        case .http(let code): "Il server ha risposto con un errore (\(code))."
-        case .decoding: "Il server ha risposto in un formato inatteso."
-        case .otherServer: "A quell'indirizzo c'è un altro server Jellyfin, non il tuo."
+        case .invalidAddress: String(localized: "L'indirizzo del server non è valido.")
+        case .serverUnreachable: String(localized: "Non riesco a raggiungere il server. Controlla l'indirizzo e la connessione.")
+        case .timedOut: String(localized: "Il server ci sta mettendo troppo a rispondere. Riprova tra poco.")
+        case .unsupportedVersion(let version): String(localized: "Il server usa Jellyfin \(version). Jade richiede Jellyfin 10.10 o successivo.")
+        case .invalidCredentials: String(localized: "Nome utente o password non corretti.")
+        case .http(let code): String(localized: "Il server ha risposto con un errore (\(code)).")
+        case .decoding: String(localized: "Il server ha risposto in un formato inatteso.")
+        case .otherServer: String(localized: "A quell'indirizzo c'è un altro server Jellyfin, non il tuo.")
         }
     }
 }

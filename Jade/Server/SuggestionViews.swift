@@ -51,7 +51,7 @@ struct SuggestionSettingsView: View {
                 if let health {
                     LabeledContent("Brani collegati a MusicBrainz", value: health.linkedShare.formatted(.percent.precision(.fractionLength(0))))
                     LabeledContent("Brani nella libreria", value: "\(health.tracks)")
-                    LabeledContent("Artisti conosciuti", value: "\(health.artists.profiled) su \(health.artists.total)")
+                    LabeledContent("Artisti conosciuti", value: String(localized: "\(health.artists.profiled) su \(health.artists.total)"))
                     if health.indexing || indexStarted {
                         Label("Sto rileggendo la libreria…", systemImage: "arrow.triangle.2.circlepath")
                             .foregroundStyle(.secondary)
@@ -73,7 +73,7 @@ struct SuggestionSettingsView: View {
                 Section("Album senza ID MusicBrainz") {
                     ForEach(albums, id: \.self) { album in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(album.album.isEmpty ? "Senza album" : album.album)
+                            Text(album.album.isEmpty ? String(localized: "Senza album") : album.album)
                             Text("\(album.albumArtist) · \(album.tracks) brani").font(.footnote).foregroundStyle(.secondary)
                         }
                     }
@@ -113,9 +113,9 @@ struct SuggestionSettingsView: View {
 
     private static func kindName(_ kind: String) -> String {
         switch kind {
-        case "artist": "Artista"
-        case "album": "Album"
-        default: "Brano"
+        case "artist": String(localized: "Artista")
+        case "album": String(localized: "Album")
+        default: String(localized: "Brano")
         }
     }
 

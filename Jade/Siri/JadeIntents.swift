@@ -3,7 +3,7 @@ import JadeCore
 
 // Siri and Comandi Rapidi. Everything reads the local library, so it works offline too
 // (offline, only songs on the device play). The phrases need "Jade" in them: Apple requires
-// the app's name in App Shortcuts phrases.
+// the app's name in App Shortcuts phrases. The phrases below are Italian; AppShortcuts.xcstrings has the English ones.
 
 // MARK: - Shared
 
@@ -49,7 +49,7 @@ enum JadeVoice {
 // MARK: - Library items Siri can name
 
 struct AlbumEntity: AppEntity {
-    static var typeDisplayRepresentation: TypeDisplayRepresentation { "Album" }
+    static var typeDisplayRepresentation: TypeDisplayRepresentation { TypeDisplayRepresentation(name: LocalizedStringResource("siri.album", defaultValue: "Album")) }
     static var defaultQuery: AlbumQuery { AlbumQuery() }
 
     let id: String
@@ -111,7 +111,7 @@ struct ArtistQuery: EntityStringQuery {
 }
 
 struct PlaylistEntity: AppEntity {
-    static var typeDisplayRepresentation: TypeDisplayRepresentation { "Playlist" }
+    static var typeDisplayRepresentation: TypeDisplayRepresentation { TypeDisplayRepresentation(name: LocalizedStringResource("siri.playlist", defaultValue: "Playlist")) }
     static var defaultQuery: PlaylistQuery { PlaylistQuery() }
 
     let id: String
@@ -177,7 +177,7 @@ struct PlayAlbumIntent: AudioPlaybackIntent {
     static var title: LocalizedStringResource { "Ascolta un album" }
     static var description: IntentDescription { IntentDescription("Fa partire un album della tua libreria, dal primo brano.") }
 
-    @Parameter(title: "Album", requestValueDialog: "Quale album?")
+    @Parameter(title: LocalizedStringResource("siri.album", defaultValue: "Album"), requestValueDialog: "Quale album?")
     var album: AlbumEntity
 
     static var parameterSummary: some ParameterSummary { Summary("Ascolta \(\.$album)") }
@@ -211,7 +211,7 @@ struct PlayPlaylistIntent: AudioPlaybackIntent {
     static var title: LocalizedStringResource { "Ascolta una playlist" }
     static var description: IntentDescription { IntentDescription("Fa partire una delle tue playlist di Jellyfin.") }
 
-    @Parameter(title: "Playlist", requestValueDialog: "Quale playlist?")
+    @Parameter(title: LocalizedStringResource("siri.playlist", defaultValue: "Playlist"), requestValueDialog: "Quale playlist?")
     var playlist: PlaylistEntity
 
     static var parameterSummary: some ParameterSummary { Summary("Ascolta \(\.$playlist)") }
@@ -262,7 +262,7 @@ struct JadeShortcuts: AppShortcutsProvider {
             "Album \(\.$album) su \(.applicationName)",
             "\(.applicationName) album \(\.$album)",
             "Un album su \(.applicationName)",
-        ], shortTitle: "Album", systemImageName: "square.stack")
+        ], shortTitle: LocalizedStringResource("siri.album", defaultValue: "Album"), systemImageName: "square.stack")
         AppShortcut(intent: PlayArtistIntent(), phrases: [
             "Artista \(\.$artist) su \(.applicationName)",
             "\(.applicationName) artista \(\.$artist)",
@@ -272,7 +272,7 @@ struct JadeShortcuts: AppShortcutsProvider {
             "Playlist \(\.$playlist) su \(.applicationName)",
             "\(.applicationName) playlist \(\.$playlist)",
             "Una playlist su \(.applicationName)",
-        ], shortTitle: "Playlist", systemImageName: "music.note.list")
+        ], shortTitle: LocalizedStringResource("siri.playlist", defaultValue: "Playlist"), systemImageName: "music.note.list")
         AppShortcut(intent: PlayLikedIntent(), phrases: [
             "Brani piaciuti su \(.applicationName)",
             "Preferiti su \(.applicationName)",

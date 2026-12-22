@@ -89,7 +89,7 @@ public struct Edition: Decodable, Sendable, Identifiable, Hashable {
         if let date, date.count >= 4 { parts.append(String(date.prefix(4))) }
         if let country { parts.append(country) }
         if let formats, !formats.isEmpty { parts.append(formats.joined(separator: "+")) }
-        parts.append("\(trackCount) brani")
+        parts.append(String(localized: "\(trackCount) brani"))
         if let disambiguation { parts.append(disambiguation) }
         return parts.joined(separator: " · ")
     }
@@ -164,7 +164,8 @@ public struct RequestCandidate: Decodable, Sendable, Identifiable, Hashable {
 
     /// Where the copy comes from, in one short line.
     public var origin: String {
-        let name = sourceName ?? "Server"
+        // The server names this source in Italian only.
+        let name = source == "import" ? String(localized: "Cartella di importazione") : sourceName ?? "Server"
         return username.isEmpty ? name : "\(name) · \(username)"
     }
 }
@@ -237,10 +238,10 @@ public struct ServerStatus: Decodable, Sendable, Equatable {
 
     /// One sentence for the bar on top of Requests, or nil when everything works.
     public var problem: String? {
-        if soulseek.enabled && !soulseek.reachable { return "slskd non risponde. Le richieste aspettano che torni." }
-        if soulseek.enabled && !soulseek.loggedIn { return "Soulseek non è collegato. Le richieste aspettano che torni." }
-        if !jellyfin.reachable { return "Jellyfin non risponde: gli album arrivati non si vedono ancora." }
-        if let free = disk.freeBytes, free < 2_000_000_000 { return "Sul server restano meno di 2 GB liberi." }
+        if soulseek.enabled && !soulseek.reachable { return String(localized: "slskd non risponde. Le richieste aspettano che torni.") }
+        if soulseek.enabled && !soulseek.loggedIn { return String(localized: "Soulseek non è collegato. Le richieste aspettano che torni.") }
+        if !jellyfin.reachable { return String(localized: "Jellyfin non risponde: gli album arrivati non si vedono ancora.") }
+        if let free = disk.freeBytes, free < 2_000_000_000 { return String(localized: "Sul server restano meno di 2 GB liberi.") }
         return nil
     }
 }
@@ -371,7 +372,7 @@ struct PlaysAccepted: Decodable {
 
 // MARK: - Suggestions
 
-/// Why a song is suggested, as the server says it. `text` turns it into a short Italian sentence.
+/// Why a song is suggested, as the server says it. `text` turns it into a short sentence in the app language.
 public struct SuggestionReason: Decodable, Sendable, Hashable {
     public let kind: String
     public let artist: String?
@@ -394,11 +395,11 @@ public struct SuggestionReason: Decodable, Sendable, Hashable {
     /// Mood keys of Jade-Server's mixes, as the app says them.
     public static func moodName(_ key: String) -> String? {
         switch key {
-        case "chill": "tranquillo"
-        case "energy": "carico"
-        case "focus": "per concentrarsi"
-        case "melancholy": "malinconico"
-        case "party": "da festa"
+        case "chill": String(localized: "tranquillo")
+        case "energy": String(localized: "carico")
+        case "focus": String(localized: "per concentrarsi")
+        case "melancholy": String(localized: "malinconico")
+        case "party": String(localized: "da festa")
         default: nil
         }
     }
@@ -406,42 +407,42 @@ public struct SuggestionReason: Decodable, Sendable, Hashable {
     /// One line under the song. Nil when there is nothing worth saying (the song a radio starts from).
     public var text: String? {
         switch kind {
-        case "favorite": return "Tra i tuoi brani piaciuti"
-        case "top": return artist.map { "Ascolti spesso \($0)" } ?? "Lo ascolti spesso"
-        case "similar": return artist.map { "Chi ascolta \($0) ascolta anche questo" }
+        case "favorite": return String(localized: "Tra i tuoi brani piaciuti")
+        case "top": return artist.map { String(localized: "Ascolti spesso \($0)") } ?? String(localized: "Lo ascolti spesso")
+        case "similar": return artist.map { String(localized: "Chi ascolta \($0) ascolta anche questo") }
         case "related":
             guard let artist else { return nil }
             switch relation {
-            case "member of band", "subgroup", "is person": return "Legato a \(artist)"
-            case "collaboration": return "Ha collaborato con \(artist)"
-            default: return "Collegato a \(artist)"
+            case "member of band", "subgroup", "is person": return String(localized: "Legato a \(artist)")
+            case "collaboration": return String(localized: "Ha collaborato con \(artist)")
+            default: return String(localized: "Collegato a \(artist)")
             }
         case "tags":
-            if let artist, let tag { return "Come \(artist): \(tag)" }
-            return artist.map { "Simile a \($0)" }
-        case "genre": return tag.map { "Perché ascolti \($0)" }
+            if let artist, let tag { return String(localized: "Come \(artist): \(tag)") }
+            return artist.map { String(localized: "Simile a \($0)") }
+        case "genre": return tag.map { String(localized: "Perché ascolti \($0)") }
         case "rediscover":
-            guard let months else { return "Non lo ascolti da un po'" }
-            return months >= 12 ? "Non lo ascolti da più di un anno" : "Non lo ascolti da \(months) mesi"
+            guard let months else { return String(localized: "Non lo ascolti da un po'") }
+            return months >= 12 ? String(localized: "Non lo ascolti da più di un anno") : String(localized: "Non lo ascolti da \(months) mesi")
         case "similar_track":
-            if let track, let artist { return "Simile a \(track) di \(artist)" }
-            return track.map { "Simile a \($0)" }
+            if let track, let artist { return String(localized: "Simile a \(track) di \(artist)") }
+            return track.map { String(localized: "Simile a \($0)") }
         case "sounds_like":
-            if let track, let artist { return "Suona come \(track) di \(artist)" }
-            return track.map { "Suona come \($0)" }
-        case "played_with": return track.map { "Lo ascolti spesso insieme a \($0)" }
-        case "more_from": return artist.map { "Altro di \($0)" }
+            if let track, let artist { return String(localized: "Suona come \(track) di \(artist)") }
+            return track.map { String(localized: "Suona come \($0)") }
+        case "played_with": return track.map { String(localized: "Lo ascolti spesso insieme a \($0)") }
+        case "more_from": return artist.map { String(localized: "Altro di \($0)") }
         case "time_of_day":
             switch daypart {
-            case "morning": return "Lo ascolti spesso la mattina"
-            case "afternoon": return "Lo ascolti spesso il pomeriggio"
-            case "evening": return "Lo ascolti spesso la sera"
-            case "night": return "Lo ascolti spesso di notte"
+            case "morning": return String(localized: "Lo ascolti spesso la mattina")
+            case "afternoon": return String(localized: "Lo ascolti spesso il pomeriggio")
+            case "evening": return String(localized: "Lo ascolti spesso la sera")
+            case "night": return String(localized: "Lo ascolti spesso di notte")
             default: return nil
             }
-        case "mood": return mood.flatMap(Self.moodName).map { "Per un momento \($0)" }
-        case "on_repeat": return "Lo stai ascoltando di continuo"
-        case "top_genre": return "Dal tuo genere più ascoltato"
+        case "mood": return mood.flatMap(Self.moodName).map { String(localized: "Per un momento \($0)") }
+        case "on_repeat": return String(localized: "Lo stai ascoltando di continuo")
+        case "top_genre": return String(localized: "Dal tuo genere più ascoltato")
         case "same_artist": return nil
         case "seed": return nil
         default: return nil
@@ -638,15 +639,15 @@ public struct LyricsReport: Decodable, Sendable, Equatable {
 
     /// One sentence on why, for the warning.
     public var explanation: String {
-        if reasons.contains("instrumental") { return "Per l'archivio dei testi questo brano è strumentale." }
+        if reasons.contains("instrumental") { return String(localized: "Per l'archivio dei testi questo brano è strumentale.") }
         if reasons.contains("too_long") || reasons.contains("other_length") {
-            return "Il testo sembra di un'altra versione: non torna con la durata del brano."
+            return String(localized: "Il testo sembra di un'altra versione: non torna con la durata del brano.")
         }
         if reasons.contains("other_title") || reasons.contains("other_artist") {
-            return "Il file del testo dice un altro titolo o un altro artista."
+            return String(localized: "Il file del testo dice un altro titolo o un altro artista.")
         }
-        if reasons.contains("listeners") { return "Chi l'ha aperto l'ha chiuso subito, e non c'è una versione migliore." }
-        return "Jade-Server non è sicuro che sia il testo giusto."
+        if reasons.contains("listeners") { return String(localized: "Chi l'ha aperto l'ha chiuso subito, e non c'è una versione migliore.") }
+        return String(localized: "Jade-Server non è sicuro che sia il testo giusto.")
     }
 }
 

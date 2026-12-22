@@ -35,7 +35,7 @@ struct PlaylistRow: View {
             Artwork(itemId: playlist.id, tag: playlist.imageTag, cornerRadius: 6, pixelSize: 120).frame(width: 52)
             VStack(alignment: .leading, spacing: 2) {
                 Text(playlist.name).lineLimit(1)
-                Text(playlist.trackCount == 1 ? "1 brano" : "\(playlist.trackCount) brani")
+                Text(playlist.trackCount == 1 ? String(localized: "1 brano") : String(localized: "\(playlist.trackCount) brani"))
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -56,7 +56,7 @@ struct PlaylistDetailView: View {
                 VStack(spacing: 4) {
                     Text(playlist.name).font(.title2.bold()).multilineTextAlignment(.center)
                     if !tracks.isEmpty {
-                        Text("\(tracks.count == 1 ? "1 brano" : "\(tracks.count) brani") · \(Format.totalMinutes(tracks))")
+                        Text("\(tracks.count == 1 ? String(localized: "1 brano") : String(localized: "\(tracks.count) brani")) · \(Format.totalMinutes(tracks))")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
@@ -159,7 +159,7 @@ struct DownloadsToolbarButton: View {
             }
             .foregroundStyle(downloads.activeCount > 0 ? Color.jade : .primary)
         }
-        .accessibilityLabel(downloads.activeCount > 0 ? "Download, \(downloads.activeCount) in corso" : "Download")
+        .accessibilityLabel(downloads.activeCount > 0 ? String(localized: "Download, \(downloads.activeCount) in corso") : String(localized: "Download"))
     }
 }
 
@@ -176,7 +176,7 @@ struct DownloadQueueView: View {
             Section {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Text(queued.isEmpty ? "Nessun download in corso" : "\(queued.count) da scaricare")
+                        Text(queued.isEmpty ? String(localized: "Nessun download in corso") : String(localized: "\(queued.count) da scaricare"))
                             .font(.headline)
                         Spacer()
                         Text(ByteCountFormatter.string(fromByteCount: downloads.downloadedBytes, countStyle: .file))
@@ -249,7 +249,7 @@ struct DownloadQueueRow: View {
                 } else if let progress {
                     ProgressView(value: progress)
                 } else {
-                    Text(track.artistNames ?? track.albumArtistName ?? "In attesa")
+                    Text(track.artistNames ?? track.albumArtistName ?? String(localized: "In attesa"))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
             }

@@ -16,6 +16,8 @@ final class DemoServerTransportTests: XCTestCase {
         XCTAssertEqual(detail.mix.title, "Lunedì sera")
         XCTAssertEqual(detail.tracks.count, detail.mix.trackCount)
         XCTAssertNotNil(detail.tracks.first?.because.text)
+        let english = try await client.mix(id: mixes[0].id, language: "en")
+        XCTAssertEqual(english.mix.title, "Monday evening")
         let again = try await client.refreshMix(id: mixes[0].id)
         XCTAssertEqual(again.mix.id, mixes[0].id)
         let options = try await client.mixOptions()
@@ -36,7 +38,7 @@ final class DemoServerTransportTests: XCTestCase {
 
     func testEveryScreenDecodes() async throws {
         let health = try await client.health()
-        XCTAssertEqual(health.version, "1.2.1")
+        XCTAssertEqual(health.version, "1.7.0")
         XCTAssertEqual(health.sources?.map(\.id), ["import"])
 
         let albums = try await client.searchAlbums("Vento Basso")

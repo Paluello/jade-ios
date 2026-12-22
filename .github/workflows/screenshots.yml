@@ -2,15 +2,21 @@ name: Screenshots
 
 # A mano dalla scheda Actions: compila Jade per il simulatore, la apre in modalità
 # demo (libreria finta, nessun server) e salva le schermate in docs/images/screens/
-# con un commit sul ramo da cui parte.
+# con un commit sul ramo da cui parte. Con lingua "en" l'app parte in inglese e le
+# schermate vanno in docs/images/screens-en/.
 
 on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Solo una parte: onboarding, jam (vuoto = tutto)"
+        description: "Solo una parte: onboarding, jam, sito (vuoto = tutto)"
         required: false
         default: ""
+      language:
+        description: "Lingua dell'app (it o en)"
+        type: choice
+        options: [it, en]
+        default: it
 
 permissions:
   contents: write
@@ -18,7 +24,7 @@ permissions:
 jobs:
   screens:
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -47,6 +53,8 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl ui "$UDID" appearance dark
+          # No "slide to type" tip over the keyboard in the sign-in screens.
+          xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
 
       - name: Build for the simulator
@@ -59,16 +67,30 @@ jobs:
       - name: Take screenshots
         env:
           ONLY: ${{ inputs.only }}
+          LANG_CODE: ${{ inputs.language || 'it' }}
         run: |
-          mkdir -p docs/images/screens
+          if [ "$LANG_CODE" = "en" ]; then DIR=docs/images/screens-en; LOCALE=en_US; else DIR=docs/images/screens; LOCALE=it_IT; fi
+          echo "DIR=$DIR" >> "$GITHUB_ENV"
+          mkdir -p "$DIR"
           BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' build/Build/Products/Debug-iphonesimulator/Jade.app/Info.plist)
           shot() {
             name=$1; shift
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
-            xcrun simctl launch "$UDID" "$BUNDLE" -JadeDemo "$@"
+            xcrun simctl launch "$UDID" "$BUNDLE" -AppleLanguages "($LANG_CODE)" -AppleLocale "$LOCALE" -JadeDemo "$@"
             sleep 8
-            xcrun simctl io "$UDID" screenshot "docs/images/screens/$name.png"
+            xcrun simctl io "$UDID" screenshot "$DIR/$name.png"
           }
+          # For the website: Jade-Server away from home (on 5G, no Wi-Fi), the room's invite, "Crea un mix".
+          site() {
+            xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork 5g --cellularMode active --cellularBars 3 --batteryState charged --batteryLevel 100
+            shot fuori-casa -JadeDemoRoute connection -JadeDemoAway
+            shot impostazioni-fuori -JadeDemoTab account -JadeDemoAway
+            shot home-fuori -JadeDemoAway
+            xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --batteryState charged --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiMode active --wifiBars 3
+            shot jam-stanza -JadeDemoJam host -JadeDemoPlayer -JadeDemoJamRoom
+            shot crea-mix -JadeDemoCreateMix
+          }
+          if [ "$ONLY" = "sito" ]; then site; shot home; shot mix -JadeDemoRoute mix; exit 0; fi
           # "Ascolta insieme": the host's side and a guest's.
           shot jam-ospita -JadeDemoJam host
           shot jam-ospita-player -JadeDemoJam host -JadeDemoPlayer
@@ -108,12 +130,15 @@ jobs:
           shot richiesta -JadeDemoRoute request
           shot controllo -JadeDemoRoute checkup
           shot account -JadeDemoTab account
-          ls -l docs/images/screens
+          site
+          ls -l "$DIR"
 
       - name: Commit screenshots
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/images/screens
-          git commit -m "docs: app screenshots from the demo mode" || exit 0
+          git add "$DIR"
+          git commit -m "docs: app screenshots from the demo mode ($DIR)" || exit 0
+          # The branch may have moved meanwhile (the other language, a new commit).
+          git pull --rebase origin "$GITHUB_REF_NAME"
           git push origin "HEAD:${GITHUB_REF_NAME}"
