@@ -177,22 +177,6 @@
         }
       }
     },
-    "%@ da vedere" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ to check"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ da vedere"
-          }
-        }
-      }
-    },
     "%@ di %@ brani arrivati." : {
       "localizations" : {
         "en" : {
@@ -221,22 +205,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ e nessuna è arrivata. Scegline un'altra qui sotto o cerca di nuovo."
-          }
-        }
-      }
-    },
-    "%@ h %@ min" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ h %@ min"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ h %@ min"
           }
         }
       }
@@ -301,22 +269,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ ha rifiutato%@"
-          }
-        }
-      }
-    },
-    "%@ in ascolto" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ listening"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ in ascolto"
           }
         }
       }
@@ -413,22 +365,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ notte"
-          }
-        }
-      }
-    },
-    "%@ ore" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ hours"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ore"
           }
         }
       }
@@ -833,6 +769,22 @@
         }
       }
     },
+    "%lld da vedere" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld to check"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld da vedere"
+          }
+        }
+      }
+    },
     "%lld di %lld brani · %@ · %@" : {
       "localizations" : {
         "en" : {
@@ -845,6 +797,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld di %lld brani · %@ · %@"
+          }
+        }
+      }
+    },
+    "%lld h %lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h %lld min"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h %lld min"
+          }
+        }
+      }
+    },
+    "%lld in ascolto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld listening"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld in ascolto"
           }
         }
       }
@@ -925,6 +909,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld non riusciti, riprova"
+          }
+        }
+      }
+    },
+    "%lld ore" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld hours"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ore"
           }
         }
       }
@@ -2276,18 +2276,18 @@
         }
       }
     },
-    "Ascolta insieme · %@" : {
+    "Ascolta insieme · %lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Listen Together · %@"
+            "value" : "Listen Together · %lld"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ascolta insieme · %@"
+            "value" : "Ascolta insieme · %lld"
           }
         }
       }
@@ -5092,18 +5092,18 @@
         }
       }
     },
-    "Fino a %@ amici sentono quello che ascolti tu, nello stesso momento, anche da casa loro. Vedono la coda e possono aggiungere, togliere e spostare i brani." : {
+    "Fino a %lld amici sentono quello che ascolti tu, nello stesso momento, anche da casa loro. Vedono la coda e possono aggiungere, togliere e spostare i brani." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Up to %@ friends hear what you're playing, at the same moment, even from their own homes. They see the queue and can add, remove and move songs."
+            "value" : "Up to %lld friends hear what you're playing, at the same moment, even from their own homes. They see the queue and can add, remove and move songs."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fino a %@ amici sentono quello che ascolti tu, nello stesso momento, anche da casa loro. Vedono la coda e possono aggiungere, togliere e spostare i brani."
+            "value" : "Fino a %lld amici sentono quello che ascolti tu, nello stesso momento, anche da casa loro. Vedono la coda e possono aggiungere, togliere e spostare i brani."
           }
         }
       }
@@ -6292,18 +6292,18 @@
         }
       }
     },
-    "In ascolto (%@ di %@)" : {
+    "In ascolto (%lld di %lld)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Listening (%@ of %@)"
+            "value" : "Listening (%lld of %lld)"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In ascolto (%@ di %@)"
+            "value" : "In ascolto (%lld di %lld)"
           }
         }
       }
@@ -7236,18 +7236,18 @@
         }
       }
     },
-    "Jam attiva, %@ in ascolto" : {
+    "Jam attiva, %lld in ascolto" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jam on, %@ listening"
+            "value" : "Jam on, %lld listening"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jam attiva, %@ in ascolto"
+            "value" : "Jam attiva, %lld in ascolto"
           }
         }
       }
@@ -7668,18 +7668,18 @@
         }
       }
     },
-    "La stanza è piena: al massimo %@ ospiti." : {
+    "La stanza è piena: al massimo %lld ospiti." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The room is full: %@ guests at most."
+            "value" : "The room is full: %lld guests at most."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La stanza è piena: al massimo %@ ospiti."
+            "value" : "La stanza è piena: al massimo %lld ospiti."
           }
         }
       }
@@ -8116,18 +8116,18 @@
         }
       }
     },
-    "Mancano %@ brani" : {
+    "Mancano %lld brani" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ songs left"
+            "value" : "%lld songs left"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mancano %@ brani"
+            "value" : "Mancano %lld brani"
           }
         }
       }
@@ -9028,18 +9028,18 @@
         }
       }
     },
-    "Non lo ascolti da %@ mesi" : {
+    "Non lo ascolti da %lld mesi" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You haven't played it in %@ months"
+            "value" : "You haven't played it in %lld months"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non lo ascolti da %@ mesi"
+            "value" : "Non lo ascolti da %lld mesi"
           }
         }
       }
@@ -9844,18 +9844,18 @@
         }
       }
     },
-    "Portachiavi non disponibile (%@: %@)." : {
+    "Portachiavi non disponibile (%d: %@)." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keychain not available (%@: %@)."
+            "value" : "Keychain not available (%d: %@)."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Portachiavi non disponibile (%@: %@)."
+            "value" : "Portachiavi non disponibile (%d: %@)."
           }
         }
       }
@@ -12421,34 +12421,34 @@
         }
       }
     },
-    "Tramite Jade-Server · diretto, %@ ms" : {
+    "Tramite Jade-Server · diretto, %lld ms" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Through Jade-Server · direct, %@ ms"
+            "value" : "Through Jade-Server · direct, %lld ms"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tramite Jade-Server · diretto, %@ ms"
+            "value" : "Tramite Jade-Server · diretto, %lld ms"
           }
         }
       }
     },
-    "Tramite Jade-Server · relay, %@ ms" : {
+    "Tramite Jade-Server · relay, %lld ms" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Through Jade-Server · relay, %@ ms"
+            "value" : "Through Jade-Server · relay, %lld ms"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tramite Jade-Server · relay, %@ ms"
+            "value" : "Tramite Jade-Server · relay, %lld ms"
           }
         }
       }
@@ -12597,18 +12597,18 @@
         }
       }
     },
-    "Tutto diretto · Jade-Server %@ ms" : {
+    "Tutto diretto · Jade-Server %lld ms" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All direct · Jade-Server %@ ms"
+            "value" : "All direct · Jade-Server %lld ms"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tutto diretto · Jade-Server %@ ms"
+            "value" : "Tutto diretto · Jade-Server %lld ms"
           }
         }
       }

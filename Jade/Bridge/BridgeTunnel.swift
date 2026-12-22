@@ -185,6 +185,8 @@ struct BridgePath: Equatable, Sendable {
     let isRelay: Bool
     let rttMs: Int
 
+    /// The same as `text` on its own, as a value next to a row's name.
+    var title: String { (isRelay ? String(localized: "Tramite relay") : String(localized: "Diretto")) + ", \(rttMs) ms" }
     var text: String { (isRelay ? String(localized: "tramite relay") : String(localized: "diretto")) + ", \(rttMs) ms" }
 }
 

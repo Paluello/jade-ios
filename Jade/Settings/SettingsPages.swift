@@ -167,8 +167,8 @@ struct ConnectionPage: View {
 
     private var serverRoute: String {
         guard model.jadeServer.isConnected else { return "—" }
-        if AppModel.demoAway { return "iroh · " + AppModel.demoPath.text }
-        if let path = model.bridge.path { return "iroh · " + path.text }
+        if AppModel.demoAway { return AppModel.demoPath.title }
+        if let path = model.bridge.path { return path.title }
         switch model.bridge.state {
         case .connecting: return String(localized: "Mi collego…")
         case .failed: return String(localized: "Non risponde")
