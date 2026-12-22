@@ -1,4 +1,4 @@
-/// Errors surfaced by `JellyfinClient`. The app maps each case to an Italian message.
+/// Errors surfaced by `JellyfinClient`. The app maps each case to a message in its language.
 public enum JellyfinError: Error, Equatable, Sendable {
     case invalidAddress
     case serverUnreachable

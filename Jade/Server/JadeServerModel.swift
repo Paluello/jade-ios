@@ -147,12 +147,12 @@ final class JadeServerModel {
     func radio(trackId: String? = nil, albumId: String? = nil, artist: String? = nil) async throws -> SuggestionList {
         try await perform { try await $0.radio(trackId: trackId, albumId: albumId, artist: artist) }
     }
-    func mixes() async throws -> [MixSummary] { try await perform { try await $0.mixes() } }
-    func mix(id: String) async throws -> MixDetail { try await perform { try await $0.mix(id: id) } }
-    func refreshMix(id: String) async throws -> MixDetail { try await perform { try await $0.refreshMix(id: id) } }
-    func mixOptions() async throws -> MixOptions { try await perform { try await $0.mixOptions() } }
+    func mixes() async throws -> [MixSummary] { try await perform { try await $0.mixes(language: AppLanguage.code) } }
+    func mix(id: String) async throws -> MixDetail { try await perform { try await $0.mix(id: id, language: AppLanguage.code) } }
+    func refreshMix(id: String) async throws -> MixDetail { try await perform { try await $0.refreshMix(id: id, language: AppLanguage.code) } }
+    func mixOptions() async throws -> MixOptions { try await perform { try await $0.mixOptions(language: AppLanguage.code) } }
     func createMix(mood: String?, seed: MixSeed?, minutes: Int) async throws -> MixDetail {
-        try await perform { try await $0.createMix(mood: mood, seed: seed, minutes: minutes) }
+        try await perform { try await $0.createMix(mood: mood, seed: seed, minutes: minutes, language: AppLanguage.code) }
     }
     func deleteMix(id: String) async throws { _ = try await perform { try await $0.deleteMix(id: id); return true } }
     func hide(kind: String, key: String, label: String) async throws {
@@ -205,39 +205,39 @@ final class JadeServerModel {
 }
 
 extension JadeServerError {
-    /// Message shown to the person, in Italian.
+    /// Message shown to the person, in the app language.
     var message: String {
         switch self {
-        case .invalidAddress: "L'indirizzo non è valido."
-        case .unreachable: "Non trovo Jade-Server a quell'indirizzo. Controlla che sia acceso e che il telefono sia nella stessa rete."
-        case .notJadeServer: "A quell'indirizzo risponde qualcosa, ma non è Jade-Server."
-        case .unauthorized: "Jade-Server non riconosce il tuo accesso a Jellyfin. Esci e rientra in Jade, poi riprova."
-        case .api(let code, let message): Self.italian[code] ?? message
-        case .alreadyInLibrary(let album): "Ce l'hai già in libreria: \(album.artist) – \(album.name)."
-        case .decoding: "Jade-Server ha risposto in un formato inatteso. Forse va aggiornato."
+        case .invalidAddress: String(localized: "L'indirizzo non è valido.")
+        case .unreachable: String(localized: "Non trovo Jade-Server a quell'indirizzo. Controlla che sia acceso e che il telefono sia nella stessa rete.")
+        case .notJadeServer: String(localized: "A quell'indirizzo risponde qualcosa, ma non è Jade-Server.")
+        case .unauthorized: String(localized: "Jade-Server non riconosce il tuo accesso a Jellyfin. Esci e rientra in Jade, poi riprova.")
+        case .api(let code, let message): Self.apiMessages[code] ?? message
+        case .alreadyInLibrary(let album): String(localized: "Ce l'hai già in libreria: \(album.artist) – \(album.name).")
+        case .decoding: String(localized: "Jade-Server ha risposto in un formato inatteso. Forse va aggiornato.")
         }
     }
 
-    private static let italian: [String: String] = [
-        "jellyfin_unreachable": "Jade-Server non riesce a raggiungere Jellyfin.",
-        "catalog_unavailable": "MusicBrainz non risponde in questo momento. Riprova tra poco.",
-        "not_found": "Non trovato.",
-        "no_edition": "Questo album non ha edizioni da scaricare.",
-        "no_tracks": "Questa edizione non ha l'elenco dei brani su MusicBrainz.",
-        "invalid_state": "Questa azione non è più possibile: la richiesta è cambiata nel frattempo.",
-        "unknown_candidate": "Questa copia non è più disponibile.",
-        "busy": "L'album si sta spostando nella libreria, riprova tra un momento.",
-        "admin_only": "Solo un amministratore di Jellyfin può farlo.",
-        "no_seed": "Scegli un brano, un album o un artista.",
-        "would_remove_all": "Di ogni album deve restare almeno una copia.",
-        "not_a_duplicate": "La libreria è cambiata: ricarica il controllo e riprova.",
-        "confirm_required": "Serve la conferma prima di spostare file.",
-        "already_exists": "Nella libreria c'è già una cartella con quel nome.",
+    private static let apiMessages: [String: String] = [
+        "jellyfin_unreachable": String(localized: "Jade-Server non riesce a raggiungere Jellyfin."),
+        "catalog_unavailable": String(localized: "MusicBrainz non risponde in questo momento. Riprova tra poco."),
+        "not_found": String(localized: "Non trovato."),
+        "no_edition": String(localized: "Questo album non ha edizioni da scaricare."),
+        "no_tracks": String(localized: "Questa edizione non ha l'elenco dei brani su MusicBrainz."),
+        "invalid_state": String(localized: "Questa azione non è più possibile: la richiesta è cambiata nel frattempo."),
+        "unknown_candidate": String(localized: "Questa copia non è più disponibile."),
+        "busy": String(localized: "L'album si sta spostando nella libreria, riprova tra un momento."),
+        "admin_only": String(localized: "Solo un amministratore di Jellyfin può farlo."),
+        "no_seed": String(localized: "Scegli un brano, un album o un artista."),
+        "would_remove_all": String(localized: "Di ogni album deve restare almeno una copia."),
+        "not_a_duplicate": String(localized: "La libreria è cambiata: ricarica il controllo e riprova."),
+        "confirm_required": String(localized: "Serve la conferma prima di spostare file."),
+        "already_exists": String(localized: "Nella libreria c'è già una cartella con quel nome."),
     ]
 }
 
 extension Error {
-    /// Italian message for any error from Jade-Server calls.
+    /// Message for any error from Jade-Server calls.
     var jadeServerMessage: String {
         (self as? JadeServerError)?.message ?? localizedDescription
     }

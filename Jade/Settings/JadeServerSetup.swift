@@ -11,19 +11,19 @@ enum JadeServerFeature: String, Identifiable {
 
     var title: String {
         switch self {
-        case .suggestions: "I suggerimenti arrivano da Jade-Server"
-        case .checkup: "Il controllo della libreria lo fa Jade-Server"
-        case .online: "La ricerca online passa da Jade-Server"
-        case .requests: "Le richieste di album passano da Jade-Server"
+        case .suggestions: String(localized: "I suggerimenti arrivano da Jade-Server")
+        case .checkup: String(localized: "Il controllo della libreria lo fa Jade-Server")
+        case .online: String(localized: "La ricerca online passa da Jade-Server")
+        case .requests: String(localized: "Le richieste di album passano da Jade-Server")
         }
     }
 
     var text: String {
         switch self {
-        case .suggestions: "Jade-Server tiene i tuoi ascolti a casa tua e da lì propone musica simile. Per vederli, collega il tuo Jade-Server: ci vuole un minuto."
-        case .checkup: "Jade-Server guarda le cartelle della musica e trova gli album doppi. Collegalo per vedere cosa ha trovato."
-        case .online: "Jade-Server cerca gli album che non hai e li aggiunge a Jellyfin. Collegalo per cercare oltre la tua libreria."
-        case .requests: "Jade-Server prende le richieste di album e le porta in Jellyfin. Collegalo per chiedere quello che manca."
+        case .suggestions: String(localized: "Jade-Server tiene i tuoi ascolti a casa tua e da lì propone musica simile. Per vederli, collega il tuo Jade-Server: ci vuole un minuto.")
+        case .checkup: String(localized: "Jade-Server guarda le cartelle della musica e trova gli album doppi. Collegalo per vedere cosa ha trovato.")
+        case .online: String(localized: "Jade-Server cerca gli album che non hai e li aggiunge a Jellyfin. Collegalo per cercare oltre la tua libreria.")
+        case .requests: String(localized: "Jade-Server prende le richieste di album e le porta in Jellyfin. Collegalo per chiedere quello che manca.")
         }
     }
 
@@ -59,8 +59,8 @@ struct JadeServerNeededSheet: View {
             Text(feature.title).font(.title2.bold()).multilineTextAlignment(.center)
             Text(feature.text).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Spacer(minLength: 8)
-            SetupButton("Collega Jade-Server") { dismiss(); model.openServerSetup() }
-            SetupButton("Non ce l'ho: come si installa", style: .secondary) { dismiss(); model.openServerSetup(install: true) }
+            SetupButton(String(localized: "Collega Jade-Server")) { dismiss(); model.openServerSetup() }
+            SetupButton(String(localized: "Non ce l'ho: come si installa"), style: .secondary) { dismiss(); model.openServerSetup(install: true) }
             Button("Non ora") { dismiss() }
                 .frame(height: 44)
         }
@@ -145,10 +145,10 @@ struct JadeServerSetupView: View {
 
     static func message(for error: Error) -> String {
         if case JadeServerError.api(let code, _) = error, code == "pair_refused" {
-            return "Il codice è scaduto o è già stato usato. Ricarica la pagina di Jade-Server e riprova con quello nuovo."
+            return String(localized: "Il codice è scaduto o è già stato usato. Ricarica la pagina di Jade-Server e riprova con quello nuovo.")
         }
         if let error = error as? JadeServerError { return error.message }
-        return "Jade-Server non risponde. Controlla che sia acceso e aggiornato alla 1.5, poi riprova. (\(error.localizedDescription))"
+        return String(localized: "Jade-Server non risponde. Controlla che sia acceso e aggiornato alla 1.5, poi riprova. (\(error.localizedDescription))")
     }
 }
 
@@ -163,14 +163,14 @@ private struct SetupIntro: View {
             Text("È un piccolo programma che gira accanto a Jellyfin. Non serve, ma con lui Jade fa di più:")
                 .foregroundStyle(.secondary).multilineTextAlignment(.center)
             VStack(alignment: .leading, spacing: 18) {
-                SetupFeature(systemImage: "globe", color: .green, title: "Musica anche fuori casa", text: "Senza VPN e senza aprire porte")
-                SetupFeature(systemImage: "sparkles", color: .purple, title: "Suggerimenti per te", text: "Dai tuoi ascolti, non da quelli di altri")
-                SetupFeature(systemImage: "tray.full", color: .gray, title: "Richieste di album", text: "Chiedi quello che manca nella libreria")
+                SetupFeature(systemImage: "globe", color: .green, title: String(localized: "Musica anche fuori casa"), text: String(localized: "Senza VPN e senza aprire porte"))
+                SetupFeature(systemImage: "sparkles", color: .purple, title: String(localized: "Suggerimenti per te"), text: String(localized: "Dai tuoi ascolti, non da quelli di altri"))
+                SetupFeature(systemImage: "tray.full", color: .gray, title: String(localized: "Richieste di album"), text: String(localized: "Chiedi quello che manca nella libreria"))
             }
             .padding(.top, 6)
         } buttons: {
-            SetupButton("Cerca sulla rete di casa") { path.append(.search) }
-            SetupButton("Non ce l'ho, continua", style: .secondary) { dismiss() }
+            SetupButton(String(localized: "Cerca sulla rete di casa")) { path.append(.search) }
+            SetupButton(String(localized: "Non ce l'ho, continua"), style: .secondary) { dismiss() }
             Button("Cos'è e come si installa") { path.append(.install) }.frame(height: 40)
         }
     }
@@ -200,7 +200,7 @@ private struct SetupSearch: View {
                     SettingsIcon(systemImage: "server.rack", color: .jade, iconColor: .black)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Jade-Server").font(.headline)
-                        Text([server.health.map { "Versione \($0.version)" }, url.host()].compactMap { $0 }.joined(separator: " · "))
+                        Text([server.health.map { String(localized: "Versione \($0.version)") }, url.host()].compactMap { $0 }.joined(separator: " · "))
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -218,13 +218,13 @@ private struct SetupSearch: View {
             }
         } buttons: {
             if case .found(let url) = server.discovery {
-                SetupButton(connecting ? "Un attimo…" : "Abbina", working: connecting) {
+                SetupButton(connecting ? String(localized: "Un attimo…") : String(localized: "Abbina"), working: connecting) {
                     Task { await pair(url) }
                 }
                 Button("Non è il mio, ne ho un altro") { path.append(.manual) }.frame(height: 40)
             } else if server.discovery == .notFound {
-                SetupButton("Abbina con il QR o il codice") { path.append(.manual) }
-                SetupButton("Cerca di nuovo", style: .secondary) { Task { await server.discover() } }
+                SetupButton(String(localized: "Abbina con il QR o il codice")) { path.append(.manual) }
+                SetupButton(String(localized: "Cerca di nuovo"), style: .secondary) { Task { await server.discover() } }
                 Button("Non ho ancora Jade-Server: come si installa") { path.append(.install) }.frame(height: 40)
             }
         }
@@ -263,7 +263,7 @@ private struct SetupManual: View {
                 Button {
                     path.append(.scan)
                 } label: {
-                    SettingsLabel("Scansiona il QR", systemImage: "qrcode.viewfinder", color: .gray, subtitle: "Dalla pagina del server, sul computer")
+                    SettingsLabel(String(localized: "Scansiona il QR"), systemImage: "qrcode.viewfinder", color: .gray, subtitle: String(localized: "Dalla pagina del server, sul computer"))
                 }
                 TextField("Incolla qui il codice", text: $code, axis: .vertical)
                     .lineLimit(1...3)
@@ -389,9 +389,9 @@ private struct SetupInstall: View {
             Text("Va sulla stessa macchina di Jellyfin (un NAS o un computer sempre acceso) con Docker. È gratis e open source.")
                 .foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 18) {
-                SetupStep(number: 1, title: "Scarica il progetto", text: "Da GitHub, nella cartella dei container del NAS.")
-                SetupStep(number: 2, title: "Avvialo con Docker", text: "Un comando: docker compose up -d. La guida spiega cosa scrivere nel file delle impostazioni.")
-                SetupStep(number: 3, title: "Torna qui e collega", text: "Jade lo trova da sola sulla rete di casa.")
+                SetupStep(number: 1, title: String(localized: "Scarica il progetto"), text: String(localized: "Da GitHub, nella cartella dei container del NAS."))
+                SetupStep(number: 2, title: String(localized: "Avvialo con Docker"), text: String(localized: "Un comando: docker compose up -d. La guida spiega cosa scrivere nel file delle impostazioni."))
+                SetupStep(number: 3, title: String(localized: "Torna qui e collega"), text: String(localized: "Jade lo trova da sola sulla rete di casa."))
             }
             .padding(18)
             .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
@@ -401,7 +401,7 @@ private struct SetupInstall: View {
                     .frame(maxWidth: .infinity).frame(height: 52)
                     .background(Capsule().fill(Color.jade))
             }
-            SetupButton("L'ho installato: cerca", style: .secondary) { path.append(.search) }
+            SetupButton(String(localized: "L'ho installato: cerca"), style: .secondary) { path.append(.search) }
         }
     }
 }
@@ -415,17 +415,17 @@ private struct SetupDone: View {
             SetupHero(systemImage: "checkmark", color: .green)
             Text("Abbinato").font(.largeTitle.bold())
             Text(model.jadeServer.bridgeInfo != nil
-                 ? "Da ora Jade raggiunge Jade-Server con iroh, a casa e fuori. Se cambia l'indirizzo del NAS non devi fare niente."
-                 : "Jade-Server è collegato. Per usarlo fuori casa aggiornalo alla 1.5 o più recente.")
+                 ? String(localized: "Da ora Jade raggiunge Jade-Server con iroh, a casa e fuori. Se cambia l'indirizzo del NAS non devi fare niente.")
+                 : String(localized: "Jade-Server è collegato. Per usarlo fuori casa aggiornalo alla 1.5 o più recente."))
                 .foregroundStyle(.secondary).multilineTextAlignment(.center)
             VStack(spacing: 0) {
-                row("Strada", model.bridge.path.map { "iroh · \($0.text)" } ?? (model.bridge.isOpen ? "iroh" : "Rete di casa"))
+                row(String(localized: "Strada"), model.bridge.path.map { "iroh · \($0.text)" } ?? (model.bridge.isOpen ? "iroh" : String(localized: "Rete di casa")))
                 Divider().padding(.leading, 16)
-                row("Fuori casa", model.jadeServer.bridgeInfo != nil ? "Pronto" : "Non ancora")
+                row(String(localized: "Fuori casa"), model.jadeServer.bridgeInfo != nil ? String(localized: "Pronto") : String(localized: "Non ancora"))
             }
             .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
         } buttons: {
-            SetupButton("Continua") { dismiss() }
+            SetupButton(String(localized: "Continua")) { dismiss() }
         }
         .navigationBarBackButtonHidden()
     }

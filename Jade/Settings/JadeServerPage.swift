@@ -9,7 +9,7 @@ struct JadeServerPage: View {
 
     private var server: JadeServerModel { model.jadeServer }
 
-    static let responsibleUse = "Richiedi solo musica che hai il diritto di avere, come album che hai comprato o con licenza libera. Da dove arriva la decide il tuo Jade-Server, e chi lo gestisce ne è responsabile."
+    static let responsibleUse = String(localized: "Richiedi solo musica che hai il diritto di avere, come album che hai comprato o con licenza libera. Da dove arriva la decide il tuo Jade-Server, e chi lo gestisce ne è responsabile.")
 
     var body: some View {
         List {
@@ -32,30 +32,30 @@ struct JadeServerPage: View {
                     LabeledContent("Versione", value: health.version)
                     statusRow("Jellyfin", ok: health.jellyfinOK)
                     if let sources = health.sources {
-                        if sources.isEmpty { statusRow("Sorgenti", ok: false) }
-                        ForEach(sources) { statusRow($0.name, ok: $0.ok) }
+                        if sources.isEmpty { statusRow(String(localized: "Sorgenti"), ok: false) }
+                        ForEach(sources) { statusRow($0.id == "import" ? String(localized: "Cartella di importazione") : $0.name, ok: $0.ok) }
                     } else {
-                        statusRow("Sorgente", ok: health.slskdOK)
+                        statusRow(String(localized: "Sorgente"), ok: health.slskdOK)
                     }
                     if server.bridgeInfo != nil {
-                        statusRow("Fuori casa", ok: true, okText: "Pronto")
+                        statusRow(String(localized: "Fuori casa"), ok: true, okText: String(localized: "Pronto"))
                     } else {
-                        LabeledContent("Fuori casa", value: "Serve Jade-Server 1.5")
+                        LabeledContent("Fuori casa", value: String(localized: "Serve Jade-Server 1.5"))
                     }
                 }
             }
             Section {
                 NavigationLink(value: SettingsRoute.suggestions) {
-                    SettingsLabel("Suggerimenti", systemImage: "sparkles", color: .purple, subtitle: "Ascolti, salute della libreria, nascosti")
+                    SettingsLabel(String(localized: "Suggerimenti"), systemImage: "sparkles", color: .purple, subtitle: String(localized: "Ascolti, salute della libreria, nascosti"))
                 }
                 if server.link?.user.isAdmin == true {
                     NavigationLink(value: SettingsRoute.checkup) {
-                        SettingsLabel("Controllo libreria", systemImage: "checkmark.seal", color: .orange, subtitle: "Album doppi e cestino")
+                        SettingsLabel(String(localized: "Controllo libreria"), systemImage: "checkmark.seal", color: .orange, subtitle: String(localized: "Album doppi e cestino"))
                     }
                 }
                 NavigationLink(value: LibraryRoute.requests) {
-                    SettingsLabel("Richieste", systemImage: "tray.full", color: .gray,
-                                  value: server.summary.needsYou > 0 ? "\(server.summary.needsYou) da vedere" : nil)
+                    SettingsLabel(String(localized: "Richieste"), systemImage: "tray.full", color: .gray,
+                                  value: server.summary.needsYou > 0 ? String(localized: "\(server.summary.needsYou) da vedere") : nil)
                 }
             }
             Section {
@@ -78,10 +78,10 @@ struct JadeServerPage: View {
 
     private var statusTitle: String {
         switch model.bridge.state {
-        case .open: "Abbinato"
-        case .connecting: "Mi collego…"
-        case .failed: "Non risponde"
-        case .closed: server.bridgeInfo == nil ? "Collegato" : "Abbinato"
+        case .open: String(localized: "Abbinato")
+        case .connecting: String(localized: "Mi collego…")
+        case .failed: String(localized: "Non risponde")
+        case .closed: server.bridgeInfo == nil ? String(localized: "Collegato") : String(localized: "Abbinato")
         }
     }
 
@@ -94,16 +94,16 @@ struct JadeServerPage: View {
     }
 
     private var statusDetail: String {
-        let version = server.health.map { " · versione \($0.version)" } ?? ""
+        let version = server.health.map { String(localized: " · versione \($0.version)") } ?? ""
         if let path = model.bridge.path { return "iroh · \(path.text)" + version }
         if case .failed(let message) = model.bridge.state { return message }
-        if server.bridgeInfo == nil { return "Con l'indirizzo di casa" + version }
+        if server.bridgeInfo == nil { return String(localized: "Con l'indirizzo di casa") + version }
         return "iroh" + version
     }
 
-    private func statusRow(_ title: String, ok: Bool, okText: String = "Ok") -> some View {
+    private func statusRow(_ title: String, ok: Bool, okText: String = String(localized: "Ok")) -> some View {
         LabeledContent(title) {
-            Label(ok ? okText : "Non raggiungibile", systemImage: "circle.fill")
+            Label(ok ? okText : String(localized: "Non raggiungibile"), systemImage: "circle.fill")
                 .labelStyle(.titleAndIcon)
                 .font(.caption)
                 .foregroundStyle(ok ? Color.green : Color.orange)

@@ -132,8 +132,8 @@ extension AppModel {
             let picked = mixSongs(from: list.tracks)
             if picked.count >= 5 {
                 mixes.append(HomeMix(id: "server-for-you", kind: "daily", title: MixCalendar.title(for: Date()),
-                                     subtitle: "Il tuo mix di oggi",
-                                     description: "Scelto da Jade-Server in base a quello che ascolti. Cambia ogni giorno.",
+                                     subtitle: String(localized: "Il tuo mix di oggi"),
+                                     description: String(localized: "Scelto da Jade-Server in base a quello che ascolti. Cambia ogni giorno."),
                                      mood: nil, source: .suggestions, coverAlbumIds: Array(uniqued(picked.compactMap(\.track.albumId)).prefix(3)),
                                      songs: picked, trackCount: picked.count))
             }
@@ -141,9 +141,9 @@ extension AppModel {
         if let list = try? await jadeServer.rediscover() {
             let picked = mixSongs(from: list.tracks)
             if picked.count >= 5 {
-                mixes.append(HomeMix(id: "server-rediscover", kind: "rediscover", title: "Riscopri",
-                                     subtitle: "Li amavi, non li senti da un po'",
-                                     description: "Brani che hai ascoltato tanto e poi lasciato lì.",
+                mixes.append(HomeMix(id: "server-rediscover", kind: "rediscover", title: String(localized: "Riscopri"),
+                                     subtitle: String(localized: "Li amavi, non li senti da un po'"),
+                                     description: String(localized: "Brani che hai ascoltato tanto e poi lasciato lì."),
                                      mood: nil, source: .suggestions, coverAlbumIds: Array(uniqued(picked.compactMap(\.track.albumId)).prefix(3)),
                                      songs: picked, trackCount: picked.count))
             }
@@ -446,9 +446,9 @@ struct MixDetailView: View {
 
     private var meta: String {
         let count = songs.isEmpty ? mix.trackCount : songs.count
-        var parts = [count == 1 ? "1 brano" : "\(count) brani"]
+        var parts = [count == 1 ? String(localized: "1 brano") : String(localized: "\(count) brani")]
         if !songs.isEmpty { parts.append(Format.totalMinutes(tracks)) }
-        if mix.source == .local { parts.append("Fatto da Jade sul telefono") }
+        if mix.source == .local { parts.append(String(localized: "Fatto da Jade sul telefono")) }
         return parts.joined(separator: " · ")
     }
 
@@ -499,29 +499,29 @@ struct CreateMixSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     if let options {
-                        group("Come ti senti?") {
+                        group(String(localized: "Come ti senti?")) {
                             ForEach(options.moods, id: \.key) { item in
                                 chip(item.name, selected: mood == item.key) { mood = mood == item.key ? nil : item.key }
                             }
                         }
-                        group("Da dove parto?") {
-                            chip("Tutta la libreria", selected: start == .library) { start = .library }
+                        group(String(localized: "Da dove parto?")) {
+                            chip(String(localized: "Tutta la libreria"), selected: start == .library) { start = .library }
                             if !options.genres.isEmpty {
-                                chip("Un genere", selected: start == .genre) {
+                                chip(String(localized: "Un genere"), selected: start == .genre) {
                                     start = .genre
                                     if genre == nil { genre = options.genres.first?.key }
                                 }
                             }
-                            chip("I miei più ascoltati", selected: start == .top) { start = .top }
+                            chip(String(localized: "I miei più ascoltati"), selected: start == .top) { start = .top }
                         }
                         if start == .genre {
-                            group("Quale genere?") {
+                            group(String(localized: "Quale genere?")) {
                                 ForEach(options.genres, id: \.key) { item in
                                     chip(item.name, selected: genre == item.key) { genre = item.key }
                                 }
                             }
                         }
-                        group("Quanto dura?") {
+                        group(String(localized: "Quanto dura?")) {
                             ForEach(options.minutes, id: \.self) { value in
                                 chip(Self.length(value), selected: minutes == value) { minutes = value }
                             }
@@ -567,16 +567,16 @@ struct CreateMixSheet: View {
                 options = loaded
                 if loaded.minutes.contains(60) { minutes = 60 } else if let first = loaded.minutes.first { minutes = first }
             } catch {
-                problem = "Jade-Server non risponde, o è una versione che non sa ancora creare mix."
+                problem = String(localized: "Jade-Server non risponde, o è una versione che non sa ancora creare mix.")
             }
         }
     }
 
     private static func length(_ minutes: Int) -> String {
-        if minutes < 60 { return "\(minutes) min" }
-        if minutes == 60 { return "1 ora" }
-        if minutes % 60 == 0 { return "\(minutes / 60) ore" }
-        return "\(minutes / 60) h \(minutes % 60) min"
+        if minutes < 60 { return String(localized: "\(minutes) min") }
+        if minutes == 60 { return String(localized: "1 ora") }
+        if minutes % 60 == 0 { return String(localized: "\(minutes / 60) ore") }
+        return String(localized: "\(minutes / 60) h \(minutes % 60) min")
     }
 
     private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -615,19 +615,19 @@ struct CreateMixSheet: View {
             let detail = try await model.jadeServer.createMix(mood: mood, seed: seed, minutes: minutes)
             let songs = model.mixSongs(from: detail.tracks)
             guard !songs.isEmpty else {
-                problem = "Il mix è vuoto: i brani non sono ancora nella libreria del telefono. Aggiorna la libreria e riprova."
+                problem = String(localized: "Il mix è vuoto: i brani non sono ancora nella libreria del telefono. Aggiorna la libreria e riprova.")
                 return
             }
             model.play(songs.map(\.track), context: "mix:\(detail.mix.id)")
             dismiss()
         } catch JadeServerError.api(let code, let message) {
             switch code {
-            case "learning": problem = "Jade-Server non conosce ancora abbastanza i tuoi ascolti. Ascolta un po' di musica e riprova."
-            case "nothing_found": problem = "Non ho trovato brani adatti. Prova un altro umore o un altro genere."
+            case "learning": problem = String(localized: "Jade-Server non conosce ancora abbastanza i tuoi ascolti. Ascolta un po' di musica e riprova.")
+            case "nothing_found": problem = String(localized: "Non ho trovato brani adatti. Prova un altro umore o un altro genere.")
             default: problem = message
             }
         } catch {
-            problem = "Jade-Server non risponde. Riprova tra poco."
+            problem = String(localized: "Jade-Server non risponde. Riprova tra poco.")
         }
     }
 }

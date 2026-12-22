@@ -321,7 +321,7 @@ final class DownloadManager {
             }
         }
         guard registered else { return }
-        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: "Scarico la musica", subtitle: "Tramite Jade-Server")
+        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: String(localized: "Scarico la musica"), subtitle: String(localized: "Tramite Jade-Server"))
         request.strategy = .fail
         try? BGTaskScheduler.shared.submit(request)
     }
@@ -329,7 +329,7 @@ final class DownloadManager {
     private func updateContinuedTask() {
         guard let task = continuedTask else { return }
         let left = activeCount
-        task.updateTitle("Scarico la musica", subtitle: left == 1 ? "Manca 1 brano" : "Mancano \(left) brani")
+        task.updateTitle(String(localized: "Scarico la musica"), subtitle: left == 1 ? String(localized: "Manca 1 brano") : String(localized: "Mancano \(left) brani"))
         task.progress.completedUnitCount = Int64(overallProgress * 1000)
     }
 
@@ -467,7 +467,7 @@ final class DownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked S
         let result: Result<(String, Int64), DownloadFailure>
         let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
         if !(200..<300).contains(status) {
-            result = .failure(.failed("Il server ha risposto \(status)"))
+            result = .failure(.failed(String(localized: "Il server ha risposto \(status)")))
         } else {
             let name = DownloadNaming.fileName(trackId: info.trackId, suggested: downloadTask.response?.suggestedFilename, container: info.container)
             let destination = DownloadManager.folderNonisolated.appendingPathComponent(name)
@@ -502,7 +502,7 @@ final class DownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked S
                 result = .failure(viaBridge ? .interrupted(error.localizedDescription) : .failed(error.localizedDescription))
             }
         } else {
-            result = moved ?? .failure(.failed("Download incompleto"))
+            result = moved ?? .failure(.failed(String(localized: "Download incompleto")))
         }
         Task { @MainActor [weak manager] in manager?.didFinish(trackId: id, result: result) }
     }

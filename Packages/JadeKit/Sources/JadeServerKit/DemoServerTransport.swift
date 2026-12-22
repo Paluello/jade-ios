@@ -27,6 +27,8 @@ public struct DemoServerTransport: HTTPTransport {
 
     static func answer(method: String, path: String, query: [URLQueryItem]) -> (Int, Any) {
         let type = query.first { $0.name == "type" }?.value
+        let english = query.contains { $0.name == "lang" && $0.value == "en" }
+        let mixes = mixes(english: english)
         switch (method, path) {
         case ("GET", "health"): return (200, health)
         case ("POST", "auth/jellyfin"): return (200, ["token": "demo", "user": ["id": "demo", "name": "mattia", "isAdmin": true]])
@@ -48,16 +50,16 @@ public struct DemoServerTransport: HTTPTransport {
         case ("GET", "suggestions/hidden"): return (200, ["items": [["kind": "artist", "key": "Gino Ferla", "label": "Gino Ferla"]]])
         case ("GET", "mixes"): return (200, ["generatedAt": iso(-3_600), "mixes": mixes.map(\.summary)])
         case ("GET", "mixes/options"):
-            return (200, ["moods": [["key": "chill", "name": "Tranquillo"], ["key": "energy", "name": "Carico"],
-                                    ["key": "focus", "name": "Concentrato"], ["key": "melancholy", "name": "Malinconico"],
-                                    ["key": "party", "name": "Festa"]],
-                          "genres": [["key": "cantautorato", "name": "Cantautorato", "trackCount": 412],
+            return (200, ["moods": [["key": "chill", "name": english ? "Chill" : "Tranquillo"], ["key": "energy", "name": english ? "Energetic" : "Carico"],
+                                    ["key": "focus", "name": english ? "Focused" : "Concentrato"], ["key": "melancholy", "name": english ? "Melancholic" : "Malinconico"],
+                                    ["key": "party", "name": english ? "Party" : "Festa"]],
+                          "genres": [["key": "cantautorato", "name": english ? "Singer-songwriter" : "Cantautorato", "trackCount": 412],
                                      ["key": "indie-folk", "name": "Indie folk", "trackCount": 188],
                                      ["key": "punk", "name": "Punk", "trackCount": 96]],
                           "minutes": [30, 60, 120]])
         case ("POST", "mixes"):
             var body = mixes[0].summary
-            body["id"] = "demo-mix-custom"; body["kind"] = "custom"; body["title"] = "Cantautori tranquilli"
+            body["id"] = "demo-mix-custom"; body["kind"] = "custom"; body["title"] = english ? "Chill singer-songwriters" : "Cantautori tranquilli"
             body["featured"] = false
             body["tracks"] = mixes[0].tracks
             return (200, body)
@@ -283,26 +285,30 @@ public struct DemoServerTransport: HTTPTransport {
     }
 
     /// The demo's mixes: today's in the evening, the top of a genre, the weekly one and the rediscover one.
-    static var mixes: [(summary: [String: Any], tracks: [[String: Any]])] {
+    static func mixes(english: Bool) -> [(summary: [String: Any], tracks: [[String: Any]])] {
         let daily: [String: Any] = [
-            "id": "demo-mix-today", "kind": "today", "title": "Lunedì sera", "subtitle": "Le Persiane, Vento Basso, Ottavio Riva",
-            "description": "Tranquillo, per staccare: i cantautori che ascolti la sera e brani simili che senti poco.",
+            "id": "demo-mix-today", "kind": "today", "title": english ? "Monday evening" : "Lunedì sera", "subtitle": "Le Persiane, Vento Basso, Ottavio Riva",
+            "description": english ? "Chill, to switch off: the singer-songwriters you play in the evening, and similar songs you rarely hear."
+                : "Tranquillo, per staccare: i cantautori che ascolti la sera e brani simili che senti poco.",
             "mood": "chill", "status": "ok", "trackCount": forYou.count + 2, "featured": true,
             "coverTrackIds": ["demo-t-9", "demo-t-16", "demo-t-30"], "updatedAt": iso(-3_600), "expiresAt": iso(36_000),
         ]
         let genre: [String: Any] = [
-            "id": "demo-mix-genre", "kind": "genre-top", "title": "Top cantautori", "subtitle": "I tuoi più ascoltati del genere",
-            "description": "I brani di cantautorato che ascolti di più, dal primo in giù.",
+            "id": "demo-mix-genre", "kind": "genre-top", "title": english ? "Top singer-songwriters" : "Top cantautori",
+            "subtitle": english ? "Your most played in the genre" : "I tuoi più ascoltati del genere",
+            "description": english ? "The singer-songwriter tracks you play most, from the top down." : "I brani di cantautorato che ascolti di più, dal primo in giù.",
             "status": "ok", "trackCount": 4, "coverTrackIds": ["demo-t-34", "demo-t-33", "demo-t-2"],
         ]
         let weekly: [String: Any] = [
-            "id": "demo-mix-weekly", "kind": "weekly", "title": "La tua settimana", "subtitle": "Nuovo ogni lunedì",
-            "description": "Un giro tra artisti simili a quelli che hai ascoltato questa settimana.",
+            "id": "demo-mix-weekly", "kind": "weekly", "title": english ? "Your week" : "La tua settimana",
+            "subtitle": english ? "New every Monday" : "Nuovo ogni lunedì",
+            "description": english ? "A tour of artists like the ones you played this week." : "Un giro tra artisti simili a quelli che hai ascoltato questa settimana.",
             "mood": "energy", "status": "ok", "trackCount": 4, "coverTrackIds": ["demo-t-25", "demo-t-19", "demo-t-28"],
         ]
         let again: [String: Any] = [
-            "id": "demo-mix-rediscover", "kind": "rediscover", "title": "Riscopri", "subtitle": "Li amavi, non li senti da mesi",
-            "description": "Brani che hai ascoltato tanto e poi lasciato lì.",
+            "id": "demo-mix-rediscover", "kind": "rediscover", "title": english ? "Rediscover" : "Riscopri",
+            "subtitle": english ? "Loved once, not heard for months" : "Li amavi, non li senti da mesi",
+            "description": english ? "Songs you played a lot and then left behind." : "Brani che hai ascoltato tanto e poi lasciato lì.",
             "status": "ok", "trackCount": rediscover.count, "coverTrackIds": ["demo-t-33", "demo-t-2", "demo-t-20"],
         ]
         let dailyTracks = forYou + [

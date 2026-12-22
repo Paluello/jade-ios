@@ -88,7 +88,7 @@ final class JamLocalServer: @unchecked Sendable {
             try await channel.write(JamOpening.media(JamStreamRequest(kind: .audio, id: request.trackId, offset: request.rangeStart ?? 0, length: length)))
             let reply = try await channel.next(JamStreamResponse.self)
             guard let reply, reply.ok, reply.totalLength > 0 else {
-                onProblem?("Chi ospita non riesce a mandare il brano" + (reply?.message.map { ": \($0)" } ?? "."))
+                onProblem?(String(localized: "Chi ospita non riesce a mandare il brano") + (reply?.message.map { ": \($0)" } ?? "."))
                 await send(Data("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8), on: client)
                 client.cancel()
                 return
@@ -107,7 +107,7 @@ final class JamLocalServer: @unchecked Sendable {
             await channel.stopReading()
             client.cancel()
         } catch {
-            onProblem?("Il brano si è interrotto: \(error.localizedDescription)")
+            onProblem?(String(localized: "Il brano si è interrotto: \(error.localizedDescription)"))
             client.cancel()
         }
     }

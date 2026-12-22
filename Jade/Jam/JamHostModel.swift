@@ -57,7 +57,7 @@ final class JamHostModel {
             tasks.append(Task { [weak self] in await self?.acceptLoop(endpoint) })
             tasks.append(Task { [weak self] in await self?.broadcastLoop() })
         } catch {
-            status = .failed("Non riesco ad aprire la stanza: \(error.localizedDescription)")
+            status = .failed(String(localized: "Non riesco ad aprire la stanza: \(error.localizedDescription)"))
             await closeEndpoint()
         }
     }
@@ -71,7 +71,7 @@ final class JamHostModel {
     func close() async {
         guard status != .off else { return }
         for link in links.values {
-            try? await link.channel.write(JamMessage.closed(reason: "\(hostName) ha chiuso la stanza."))
+            try? await link.channel.write(JamMessage.closed(reason: String(localized: "\(hostName) ha chiuso la stanza.")))
             await link.channel.finish()
         }
         await closeEndpoint()
@@ -80,7 +80,7 @@ final class JamHostModel {
 
     func remove(_ guest: JamGuest) async {
         guard let link = links[guest.id] else { return }
-        try? await link.channel.write(JamMessage.closed(reason: "\(hostName) ti ha fatto uscire dalla stanza."))
+        try? await link.channel.write(JamMessage.closed(reason: String(localized: "\(hostName) ti ha fatto uscire dalla stanza.")))
         await link.channel.finish()
         try? link.connection.close(errorCode: 0, reason: Data("removed".utf8))
         drop(guest.id)
@@ -127,17 +127,17 @@ final class JamHostModel {
 
     private func converse(connection: Connection, channel: JamChannel, name: String, version: Int) async {
         guard version == Jam.protocolVersion else {
-            try? await channel.write(JamMessage.refused(reason: "Tu e \(hostName) avete versioni di Jade diverse: aggiornate l'app tutti e due."))
+            try? await channel.write(JamMessage.refused(reason: String(localized: "Tu e \(hostName) avete versioni di Jade diverse: aggiornate l'app tutti e due.")))
             await channel.finish()
             return
         }
         guard links.count < Jam.maxGuests else {
-            try? await channel.write(JamMessage.refused(reason: "La stanza è piena: al massimo \(Jam.maxGuests) ospiti."))
+            try? await channel.write(JamMessage.refused(reason: String(localized: "La stanza è piena: al massimo \(Jam.maxGuests) ospiti.")))
             await channel.finish()
             return
         }
         let cleanName = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
-        let guest = JamGuest(id: UUID().uuidString, name: cleanName.isEmpty ? "Ospite" : cleanName)
+        let guest = JamGuest(id: UUID().uuidString, name: cleanName.isEmpty ? String(localized: "Ospite") : cleanName)
         links[guest.id] = Link(guest: guest, connection: connection, channel: channel)
         guests.append(guest)
         try? await channel.write(JamMessage.welcome(guestId: guest.id))
@@ -267,12 +267,12 @@ final class JamHostModel {
 
     private func sendCover(albumId: String, on channel: JamChannel) async {
         guard let session = app?.session, let album = try? app?.database?.album(id: albumId) else {
-            try? await channel.write(JamStreamResponse(ok: false, message: "Copertina non trovata"))
+            try? await channel.write(JamStreamResponse(ok: false, message: String(localized: "Copertina non trovata")))
             return
         }
         let url = JellyfinURLs.image(session: session, itemId: album.id, tag: album.imageTag, maxWidth: 600)
         guard let (data, _) = try? await URLSession.shared.data(for: URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad)) else {
-            try? await channel.write(JamStreamResponse(ok: false, message: "Copertina non disponibile"))
+            try? await channel.write(JamStreamResponse(ok: false, message: String(localized: "Copertina non disponibile")))
             return
         }
         try? await channel.write(JamStreamResponse(ok: true, totalLength: Int64(data.count), contentType: "image"))
@@ -288,14 +288,14 @@ final class JamHostModel {
         } else if let session = app?.session, app?.isOffline == false {
             await sendRemote(JellyfinURLs.staticAudio(session: session, itemId: request.id), request: request, contentType: contentType, on: channel)
         } else {
-            try? await channel.write(JamStreamResponse(ok: false, message: "Brano non disponibile senza connessione al server"))
+            try? await channel.write(JamStreamResponse(ok: false, message: String(localized: "Brano non disponibile senza connessione al server")))
         }
     }
 
     private nonisolated func sendLocal(_ file: URL, request: JamStreamRequest, contentType: String, on channel: JamChannel) async {
         guard let handle = try? FileHandle(forReadingFrom: file),
               let total = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? NSNumber)?.int64Value else {
-            try? await channel.write(JamStreamResponse(ok: false, message: "File non leggibile"))
+            try? await channel.write(JamStreamResponse(ok: false, message: String(localized: "File non leggibile")))
             return
         }
         defer { try? handle.close() }
@@ -330,7 +330,7 @@ final class JamHostModel {
             urlRequest.setValue("bytes=\(position)-\(last)", forHTTPHeaderField: "Range")
             guard let (data, response) = try? await URLSession.shared.data(for: urlRequest),
                   let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-                if !sentHeader { try? await channel.write(JamStreamResponse(ok: false, message: "Il server non risponde")) }
+                if !sentHeader { try? await channel.write(JamStreamResponse(ok: false, message: String(localized: "Il server non risponde"))) }
                 return
             }
             if total == nil {

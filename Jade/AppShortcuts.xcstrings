@@ -1,0 +1,150 @@
+{
+  "sourceLanguage" : "it",
+  "strings" : {
+    "Album ${album} su ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Album ${album} on ${applicationName}",
+              "${applicationName} album ${album}",
+              "An album on ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Album ${album} su ${applicationName}",
+              "${applicationName} album ${album}",
+              "Un album su ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Artista ${artist} su ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Artist ${artist} on ${applicationName}",
+              "${applicationName} artist ${artist}",
+              "An artist on ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Artista ${artist} su ${applicationName}",
+              "${applicationName} artista ${artist}",
+              "Un artista su ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Playlist ${playlist} su ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Playlist ${playlist} on ${applicationName}",
+              "${applicationName} playlist ${playlist}",
+              "A playlist on ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Playlist ${playlist} su ${applicationName}",
+              "${applicationName} playlist ${playlist}",
+              "Una playlist su ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Brani piaciuti su ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Liked songs on ${applicationName}",
+              "Favorites on ${applicationName}",
+              "${applicationName} liked songs"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Brani piaciuti su ${applicationName}",
+              "Preferiti su ${applicationName}",
+              "${applicationName} brani piaciuti"
+            ]
+          }
+        }
+      }
+    },
+    "Casuale su ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Shuffle on ${applicationName}",
+              "Random music on ${applicationName}",
+              "${applicationName} shuffle"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Casuale su ${applicationName}",
+              "Musica a caso su ${applicationName}",
+              "${applicationName} casuale"
+            ]
+          }
+        }
+      }
+    },
+    "Cerca su ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Search on ${applicationName}",
+              "Search music on ${applicationName}",
+              "Ask ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Cerca su ${applicationName}",
+              "Cerca musica su ${applicationName}",
+              "Chiedi a ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

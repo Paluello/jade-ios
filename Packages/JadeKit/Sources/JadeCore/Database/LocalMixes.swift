@@ -17,7 +17,7 @@ public struct LocalMix: Sendable, Hashable, Identifiable {
 
     public struct Song: Sendable, Hashable, Identifiable {
         public let track: TrackRecord
-        /// One line under the song, in Italian like the rest of the app.
+        /// One line under the song, in the app language.
         public let reason: String?
         public var id: String { track.id }
     }
@@ -43,20 +43,19 @@ public enum MixCalendar {
         }
     }
 
-    static let weekdays = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"]
+    static var weekdays: [String] { [String(localized: "Domenica"), String(localized: "Lunedì"), String(localized: "Martedì"), String(localized: "Mercoledì"), String(localized: "Giovedì"), String(localized: "Venerdì"), String(localized: "Sabato")] }
 
     /// "Lunedì sera", "Sabato mattina"… After midnight it is still the evening's day ("Venerdì notte").
     public static func title(for date: Date, calendar: Calendar = .current) -> String {
         let hour = calendar.component(.hour, from: date)
         let day = hour < 5 ? calendar.date(byAdding: .day, value: -1, to: date) ?? date : date
         let weekday = weekdays[(calendar.component(.weekday, from: day) - 1) % 7]
-        let part = switch dayPart(hour: hour) {
-        case .morning: "mattina"
-        case .afternoon: "pomeriggio"
-        case .evening: "sera"
-        case .night: "notte"
+        return switch dayPart(hour: hour) {
+        case .morning: String(localized: "\(weekday) mattina")
+        case .afternoon: String(localized: "\(weekday) pomeriggio")
+        case .evening: String(localized: "\(weekday) sera")
+        case .night: String(localized: "\(weekday) notte")
         }
-        return "\(weekday) \(part)"
     }
 
     /// The same number all day long (from 5 in the morning), different the next day: seeds the shuffles.
@@ -128,51 +127,51 @@ extension AppDatabase {
             var daily: [LocalMix.Song] = []
             var used = Set<String>()
             let partName = switch part {
-            case .morning: "la mattina"
-            case .afternoon: "il pomeriggio"
-            case .evening: "la sera"
-            case .night: "di notte"
+            case .morning: String(localized: "la mattina")
+            case .afternoon: String(localized: "il pomeriggio")
+            case .evening: String(localized: "la sera")
+            case .night: String(localized: "di notte")
             }
             for id in atThisTime.keys.sorted(by: { (atThisTime[$0]!, $1) > (atThisTime[$1]!, $0) }).prefix(size / 2) {
                 guard let track = known[id], used.insert(id).inserted else { continue }
-                daily.append(.init(track: track, reason: "Lo ascolti spesso \(partName)"))
+                daily.append(.init(track: track, reason: String(localized: "Lo ascolti spesso \(partName)")))
             }
             for track in liked.prefix(size / 3) where used.insert(track.id).inserted {
-                daily.append(.init(track: track, reason: "Tra i tuoi brani piaciuti"))
+                daily.append(.init(track: track, reason: String(localized: "Tra i tuoi brani piaciuti")))
             }
             for track in top.prefix(size * 2).shuffled(using: &generator) where daily.count < size && used.insert(track.id).inserted {
-                daily.append(.init(track: track, reason: "Uno dei tuoi più ascoltati"))
+                daily.append(.init(track: track, reason: String(localized: "Uno dei tuoi più ascoltati")))
             }
             if daily.count >= 8 {
                 mixes.append(LocalMix(kind: .daily, title: MixCalendar.title(for: now, calendar: calendar),
-                                      subtitle: "Il tuo mix di oggi",
-                                      description: "Quello che ascolti di solito \(partName), con i tuoi preferiti intorno. Cambia ogni giorno.",
+                                      subtitle: String(localized: "Il tuo mix di oggi"),
+                                      description: String(localized: "Quello che ascolti di solito \(partName), con i tuoi preferiti intorno. Cambia ogni giorno."),
                                       songs: daily.shuffled(using: &generator)))
             }
 
             let topSongs = top.prefix(size).map { LocalMix.Song(track: $0, reason: nil) }
             if topSongs.count >= 8 {
-                mixes.append(LocalMix(kind: .top, title: "I più ascoltati", subtitle: "I brani che senti di più",
-                                      description: "I tuoi brani più ascoltati, dal primo in giù.", songs: Array(topSongs)))
+                mixes.append(LocalMix(kind: .top, title: String(localized: "I più ascoltati"), subtitle: String(localized: "I brani che senti di più"),
+                                      description: String(localized: "I tuoi brani più ascoltati, dal primo in giù."), songs: Array(topSongs)))
             }
 
             // Riscopri: played at least 3 times, never in the last 60 days.
             let cutoff = now.addingTimeInterval(-60 * 86_400)
             let forgotten = top.filter { score($0) >= 3 && (lastPlayed[$0.id].map { $0 < cutoff } ?? true) }
             let rediscover = forgotten.prefix(size * 2).shuffled(using: &generator).prefix(size).map { track -> LocalMix.Song in
-                guard let last = lastPlayed[track.id] else { return .init(track: track, reason: "Non lo ascolti da un po'") }
+                guard let last = lastPlayed[track.id] else { return .init(track: track, reason: String(localized: "Non lo ascolti da un po'")) }
                 let months = max(2, Int(now.timeIntervalSince(last) / (30 * 86_400)))
-                return .init(track: track, reason: months >= 12 ? "Non lo ascolti da più di un anno" : "Non lo ascolti da \(months) mesi")
+                return .init(track: track, reason: months >= 12 ? String(localized: "Non lo ascolti da più di un anno") : String(localized: "Non lo ascolti da \(months) mesi"))
             }
             if rediscover.count >= 8 {
-                mixes.append(LocalMix(kind: .rediscover, title: "Riscopri", subtitle: "Li amavi, non li senti da un po'",
-                                      description: "Brani che hai ascoltato tanto e poi lasciato lì.", songs: Array(rediscover)))
+                mixes.append(LocalMix(kind: .rediscover, title: String(localized: "Riscopri"), subtitle: String(localized: "Li amavi, non li senti da un po'"),
+                                      description: String(localized: "Brani che hai ascoltato tanto e poi lasciato lì."), songs: Array(rediscover)))
             }
 
             let likedSongs = liked.prefix(size).map { LocalMix.Song(track: $0, reason: nil) }
             if likedSongs.count >= 8 {
-                mixes.append(LocalMix(kind: .liked, title: "Piaciuti", subtitle: "Un giro diverso ogni giorno",
-                                      description: "I tuoi brani piaciuti, mescolati in modo diverso ogni giorno.", songs: Array(likedSongs)))
+                mixes.append(LocalMix(kind: .liked, title: String(localized: "Piaciuti"), subtitle: String(localized: "Un giro diverso ogni giorno"),
+                                      description: String(localized: "I tuoi brani piaciuti, mescolati in modo diverso ogni giorno."), songs: Array(likedSongs)))
             }
             return mixes
         }

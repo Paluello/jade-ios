@@ -42,7 +42,7 @@ final class JamGuestPlayer {
                 let port = try await server.start()
                 if self.server === server { self.port = port }
             } catch {
-                self.problem = "Il lettore non parte: \(error.localizedDescription)"
+                self.problem = String(localized: "Il lettore non parte: \(error.localizedDescription)")
             }
         }
         player.automaticallyWaitsToMinimizeStalling = true
@@ -124,9 +124,9 @@ final class JamGuestPlayer {
         item.preferredForwardBufferDuration = 10
         statusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
             let ready = item.status == .readyToPlay
-            let failure = item.status == .failed ? (item.error?.localizedDescription ?? "errore sconosciuto") : nil
+            let failure = item.status == .failed ? (item.error?.localizedDescription ?? String(localized: "errore sconosciuto")) : nil
             Task { @MainActor in
-                if let failure { self?.problem = "Il lettore non riesce a leggere il brano: \(failure)" }
+                if let failure { self?.problem = String(localized: "Il lettore non riesce a leggere il brano: \(failure)") }
                 if ready { self?.problem = nil }
                 guard let self, ready, let target = self.pendingSeek else { return }
                 self.pendingSeek = nil

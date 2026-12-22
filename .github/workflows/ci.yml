@@ -28,4 +28,6 @@ jobs:
       - name: Generate project
         run: brew install xcodegen && xcodegen generate
       - name: Build for iOS Simulator
-        run: xcodebuild -project Jade.xcodeproj -scheme Jade -destination 'generic/platform=iOS Simulator' -skipPackagePluginValidation build CODE_SIGNING_ALLOWED=NO
+        run: xcodebuild -project Jade.xcodeproj -scheme Jade -destination 'generic/platform=iOS Simulator' -derivedDataPath build -skipPackagePluginValidation build CODE_SIGNING_ALLOWED=NO SWIFT_EMIT_LOC_STRINGS=YES
+      - name: Every text has its English translation
+        run: python3 scripts/check_translations.py build
