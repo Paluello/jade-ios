@@ -15,8 +15,9 @@ struct RootTabView: View {
     @State private var searchPath = NavigationPath()
     @State private var showsPlayer = ProcessInfo.processInfo.arguments.contains("-JadeDemoPlayer")
     @State private var showsDemoCheckup = false
+    @State private var showsDemoConnection = false
 
-    /// `-JadeDemoRoute online|requests|request|checkup|downloads|liked|mix` opens a Jade-Server page (screenshots, demo server).
+    /// `-JadeDemoRoute online|requests|request|checkup|connection|downloads|liked|mix` opens a Jade-Server page (screenshots, demo server).
     private static var demoRoute: String? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-JadeDemoRoute"), i + 1 < args.count else { return nil }
@@ -28,7 +29,7 @@ struct RootTabView: View {
         switch demoRoute {
         case "online": return .search
         case "requests", "request", "downloads", "liked": return .library
-        case "checkup": return .account
+        case "checkup", "connection": return .account
         default: break
         }
         let args = ProcessInfo.processInfo.arguments
@@ -66,6 +67,7 @@ struct RootTabView: View {
                     SettingsView()
                         .libraryDestinations()
                         .navigationDestination(isPresented: $showsDemoCheckup) { LibraryCheckupView() }
+                        .navigationDestination(isPresented: $showsDemoConnection) { ConnectionPage() }
                 }
             }
             Tab(value: AppTab.search, role: .search) {
@@ -148,6 +150,7 @@ struct RootTabView: View {
             libraryPath.append(LibraryRoute.requests)
             libraryPath.append(RequestRoute(id: 41))
         case "checkup": showsDemoCheckup = true
+        case "connection": showsDemoConnection = true
         case "downloads": libraryPath.append(LibraryRoute.downloads)
         case "liked": libraryPath.append(LibraryRoute.liked)
         case "mix":

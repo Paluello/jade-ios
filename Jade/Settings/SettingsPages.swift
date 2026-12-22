@@ -167,6 +167,7 @@ struct ConnectionPage: View {
 
     private var serverRoute: String {
         guard model.jadeServer.isConnected else { return "—" }
+        if AppModel.demoAway { return "iroh · " + AppModel.demoPath.text }
         if let path = model.bridge.path { return "iroh · " + path.text }
         switch model.bridge.state {
         case .connecting: return "Mi collego…"

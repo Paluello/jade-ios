@@ -36,7 +36,7 @@ final class DemoServerTransportTests: XCTestCase {
 
     func testEveryScreenDecodes() async throws {
         let health = try await client.health()
-        XCTAssertEqual(health.version, "1.2.1")
+        XCTAssertEqual(health.version, "1.7.0")
         XCTAssertEqual(health.sources?.map(\.id), ["import"])
 
         let albums = try await client.searchAlbums("Vento Basso")
