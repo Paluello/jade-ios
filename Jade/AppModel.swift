@@ -26,6 +26,8 @@ final class AppModel {
     /// No network (airplane mode) or the server can't be reached: the app shows what is on the device.
     var isOffline: Bool { !hasNetwork || serverUnreachable }
     private(set) var hasNetwork = true
+    /// On mobile data, a hotspot or in Low Data Mode: covers nobody is looking at wait for Wi-Fi.
+    @ObservationIgnored private var networkIsMetered = true
     private var serverUnreachable = false
     private(set) var isSyncing = false
     private(set) var syncProgress: SyncProgress?
@@ -53,6 +55,8 @@ final class AppModel {
 
     let player = PlayerModel()
     let downloads = DownloadManager()
+    /// Covers and artist photos, kept on the device.
+    let covers = CoverLibrary()
     /// The optional Jade-Server (album requests). The app works the same without it.
     let jadeServer = JadeServerModel()
 
@@ -125,8 +129,12 @@ final class AppModel {
         }
         pathMonitor.pathUpdateHandler = { [weak self] path in
             let available = path.status == .satisfied
+            let metered = path.isExpensive || path.isConstrained
             Task { @MainActor in
                 guard let self else { return }
+                let leftMetered = self.networkIsMetered && !metered
+                self.networkIsMetered = metered
+                if available, leftMetered { self.fillCovers() }
                 // Any change of network (home Wi-Fi joined or left) may change the way to Jellyfin.
                 if available { self.lastHomeSearch = nil; self.checkRoute() }
                 guard self.hasNetwork != available else { return }
@@ -172,6 +180,10 @@ final class AppModel {
         jamHost.attach(self)
         player.remoteOverride = { [weak self] in self?.jamGuest.handleRemote($0) ?? false }
         watchNetwork()
+        covers.session = { [weak self] in self.flatMap { $0.isOffline ? nil : $0.session } }
+        covers.mayFill = { [weak self] in self.map { !$0.networkIsMetered } ?? false }
+        player.coverImage = { [covers] in await covers.best(CoverRef(itemId: $0.id, tag: $0.imageTag), pixels: 600) }
+        downloads.onDownload = { [weak self] in self?.keepDownloadedCovers() }
         jadeServer.start(session: { [weak self] in self?.session })
         jadeServer.reopenBridge = { [weak self] in await self?.reopenBridge() }
         if Self.demoOnboarding != nil {
@@ -278,6 +290,7 @@ final class AppModel {
         UserDefaults.standard.removeObject(forKey: "jadeserver.lyricsChangesUntil")
         phase = .signedOut
         await downloads.reset()
+        await covers.reset()
         await running?.value
         await lyricsRunning?.value
         lyricsCount = 0
@@ -300,9 +313,19 @@ final class AppModel {
         return await ServerDiscovery.discover(hosts: hosts, identity: identity, transport: transport)
     }
 
-    func coverURL(itemId: String?, tag: String?, size: Int) -> URL? {
-        guard let session, let itemId else { return nil }
-        return JellyfinURLs.image(session: session, itemId: itemId, tag: tag, maxWidth: size)
+    /// Brings the missing covers onto the device, on Wi-Fi. `synced`: right after the library was read.
+    private func fillCovers(synced: Bool = false) {
+        guard !Self.isDemo, let database, !isOffline else { return }
+        covers.fill(from: database, synced: synced)
+    }
+
+    /// The covers of the downloaded albums, with the same Wi-Fi rule as the songs.
+    private func keepDownloadedCovers() {
+        guard !Self.isDemo, let database else { return }
+        let downloads = self.downloads
+        Task {
+            covers.keep(albums: (try? await database.downloadedCoverRefs()) ?? [], allowed: { !downloads.waitsForWiFi })
+        }
     }
 
     /// Offline, only songs on the device can play: the others are skipped. `context` ("mix:<id>") goes with
@@ -758,6 +781,8 @@ final class AppModel {
                 continuedTask?.setTaskCompleted(success: succeeded)
                 continuedTask = nil
                 endBackgroundTime()
+                // Also after a sync that failed halfway: Jellyfin may still answer for the images.
+                if !Task.isCancelled { fillCovers(synced: succeeded) }
             }
             do {
                 let kind: SyncKind = full ? .full : try await sync.checkedKind()

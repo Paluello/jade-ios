@@ -243,6 +243,9 @@ struct DownloadsPage: View {
             Section {
                 LabeledContent("Spazio usato", value: ByteCountFormatter.string(fromByteCount: model.downloads.downloadedBytes, countStyle: .file))
                 LabeledContent("Brani scaricati", value: model.downloads.doneCount.formatted())
+                LabeledContent("Copertine", value: ByteCountFormatter.string(fromByteCount: model.covers.store.bytes, countStyle: .file))
+            } footer: {
+                Text("Le copertine della libreria si salvano da sole su questo iPhone quando sei in Wi-Fi, così si vedono anche senza connessione.")
             }
             if model.downloads.activeCount > 0 || model.downloads.failedCount > 0 {
                 Section("Adesso") {

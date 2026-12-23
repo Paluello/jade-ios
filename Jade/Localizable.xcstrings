@@ -4100,6 +4100,22 @@
         }
       }
     },
+    "Copertine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Covers"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copertine"
+          }
+        }
+      }
+    },
     "Copia il codice dalla pagina" : {
       "localizations" : {
         "en" : {
@@ -7600,6 +7616,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lascia perdere"
+          }
+        }
+      }
+    },
+    "Le copertine della libreria si salvano da sole su questo iPhone quando sei in Wi-Fi, così si vedono anche senza connessione." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your library's covers are saved on this iPhone automatically when you're on Wi-Fi, so you can see them without a connection too."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le copertine della libreria si salvano da sole su questo iPhone quando sei in Wi-Fi, così si vedono anche senza connessione."
           }
         }
       }

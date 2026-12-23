@@ -3,7 +3,6 @@ import JadeCore
 
 /// A cover from Jellyfin, with a quiet placeholder while it loads or when there is none.
 struct Artwork: View {
-    @Environment(AppModel.self) private var model
     let itemId: String?
     let tag: String?
     var cornerRadius: CGFloat = 8
@@ -13,10 +12,8 @@ struct Artwork: View {
         placeholderColor
             .aspectRatio(1, contentMode: .fit)
             .overlay {
-                AsyncImage(url: model.coverURL(itemId: itemId, tag: tag, size: pixelSize)) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    } else if AppModel.isDemo {
+                CoverImage(itemId: itemId, tag: tag, pixels: pixelSize) {
+                    if AppModel.isDemo {
                         DemoArt(id: itemId ?? "")
                     } else {
                         Image(systemName: "music.note")

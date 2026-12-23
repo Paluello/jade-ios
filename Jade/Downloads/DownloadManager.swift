@@ -39,6 +39,9 @@ final class DownloadManager {
     }
     var failedCount: Int { states.values.filter { $0 == .failed }.count }
 
+    /// Songs were asked for: their covers must be on the device too.
+    @ObservationIgnored var onDownload: @MainActor () -> Void = {}
+
     @ObservationIgnored private var database: AppDatabase?
     @ObservationIgnored private var session: JellyfinSession?
     @ObservationIgnored private var urlSession: URLSession?
@@ -141,7 +144,7 @@ final class DownloadManager {
         pump()
     }
 
-    private var waitsForWiFi: Bool {
+    var waitsForWiFi: Bool {
         UserDefaults.standard.bool(forKey: Self.wifiOnlyKey) && LocalNetwork.wifiAddress() == nil
     }
 
@@ -184,6 +187,7 @@ final class DownloadManager {
         let ids = tracks.map(\.id)
         Task {
             try? await database.enqueueDownloads(trackIds: ids)
+            onDownload()
             pump()
             startContinuedTask()
         }
