@@ -22,22 +22,40 @@ final class BridgeModel {
     @ObservationIgnored private var tunnel: BridgeTunnel?
     @ObservationIgnored private var infoTask: Task<Void, Never>?
     @ObservationIgnored private var openedWith: BridgeInfo?
+    /// The opening in progress: whoever asks meanwhile waits for the same one.
+    @ObservationIgnored private var opening: (info: BridgeInfo, task: Task<Bool, Never>)?
 
     var isOpen: Bool { if case .open = state { true } else { false } }
     var jellyfinURL: URL? { if case .open(let url, _) = state { url } else { nil } }
     var serverURL: URL? { if case .open(_, let url) = state { url } else { nil } }
 
-    /// Opens the tunnel (once). `jellyfin` and `server` are the home addresses whose paths the local ones keep.
+    /// Opens the tunnel, or checks that the open one still works and opens it again if it does not.
+    /// `jellyfin` and `server` are the home addresses whose paths the local ones keep.
     @discardableResult
     func open(_ info: BridgeInfo, jellyfin: URL, server: URL) async -> Bool {
-        if isOpen, openedWith == info { return true }
-        if isOpen { await close() }
+        if let opening {
+            let done = await opening.task.value
+            if opening.info == info { return done }
+        }
+        let task = Task { await reallyOpen(info, jellyfin: jellyfin, server: server) }
+        opening = (info, task)
+        let done = await task.value
+        if opening?.task == task { opening = nil }
+        return done
+    }
+
+    private func reallyOpen(_ info: BridgeInfo, jellyfin: URL, server: URL) async -> Bool {
+        if let tunnel, let serverURL, openedWith == info, await tunnel.answers(at: serverURL) { return true }
+        // Closed (unpaired, signed out) while it was being checked: it stays closed.
+        if Task.isCancelled { return false }
+        drop()
         state = .connecting
         problem = nil
         let tunnel = BridgeTunnel(info: info)
         tunnel.onProblem = { [weak self] message in Task { @MainActor in self?.problem = message } }
         do {
             let ports = try await tunnel.start()
+            try Task.checkCancellation()
             guard let jellyfinPort = ports[.jellyfin], let serverPort = ports[.server] else { throw JadeServerError.unreachable }
             self.tunnel = tunnel
             openedWith = info
@@ -45,22 +63,29 @@ final class BridgeModel {
             watchPath()
             return true
         } catch {
-            await tunnel.stop()
+            Task { await tunnel.stop() }
+            if Task.isCancelled { return false }
             state = .failed(String(localized: "Non raggiungo Jade-Server: \(error.localizedDescription)"))
             return false
         }
     }
 
     func close() async {
+        opening?.task.cancel()
+        opening = nil
+        drop()
+    }
+
+    /// Forgets the tunnel at once; a dead one can take a while to stop, and nobody waits for it.
+    private func drop() {
         infoTask?.cancel()
         infoTask = nil
-        let tunnel = self.tunnel
-        self.tunnel = nil
+        if let tunnel { Task { await tunnel.stop() } }
+        tunnel = nil
         openedWith = nil
         state = .closed
         path = nil
         problem = nil
-        await tunnel?.stop()
     }
 
     private func watchPath() {

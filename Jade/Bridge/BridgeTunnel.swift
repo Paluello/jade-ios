@@ -2,6 +2,7 @@ import Foundation
 import IrohLib
 import Network
 import JadeServerKit
+import JellyfinKit
 
 /// Away from home: two tiny listeners on this phone (127.0.0.1 only), one for Jellyfin and one for
 /// Jade-Server. Every connection the app opens to them travels inside an iroh stream to Jade-Server
@@ -27,6 +28,20 @@ final class BridgeTunnel: @unchecked Sendable {
             ports[target] = try await listen(for: target)
         }
         return ports
+    }
+
+    /// Whether Jade-Server really answers at the other end. iOS closes the listeners and the sockets of an
+    /// app it suspends, and nothing says so when the app comes back: the only way to know is to ask.
+    /// `server` is the local address that stands for Jade-Server.
+    func answers(at server: URL) async -> Bool {
+        let listening = queue.sync { !listeners.isEmpty && listeners.allSatisfy { $0.state == .ready } }
+        guard listening else { return false }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 8
+        configuration.timeoutIntervalForResource = 8
+        let session = URLSession(configuration: configuration)
+        defer { session.finishTasksAndInvalidate() }
+        return (try? await JadeServerClient(baseURL: server, transport: URLSessionTransport(session: session), timeout: 8).health()) != nil
     }
 
     func stop() async {

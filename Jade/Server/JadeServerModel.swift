@@ -21,7 +21,8 @@ final class JadeServerModel {
     private(set) var summary = RequestSummary()
     /// How to reach the server from outside home (server 1.5+), saved while at home.
     private(set) var bridgeInfo: BridgeInfo?
-    /// Away from home: the local address that stands for Jade-Server (see BridgeModel). Nil at home.
+    /// Where Jade-Server is called now instead of the saved address: the bridge's local address (see BridgeModel)
+    /// or, if the bridge does not open, the one found next to Jellyfin. Nil: the saved address.
     private(set) var bridgeURL: URL?
 
     var isConnected: Bool { link != nil }
@@ -30,6 +31,8 @@ final class JadeServerModel {
     /// In the demo mode (screenshots) a pretend server answers, already connected.
     @ObservationIgnored private let transport: any HTTPTransport = AppModel.isDemo ? DemoServerTransport() : URLSessionTransport()
     @ObservationIgnored private var jellyfinSession: @MainActor () -> JellyfinSession? = { nil }
+    /// Puts the bridge back in order when a call finds nobody (see `AppModel.reopenBridge`).
+    @ObservationIgnored var reopenBridge: (@Sendable () async -> URL?)?
     private static let key = "jadeserver.link"
     private static let bridgeKey = "jadeserver.bridge"
 
@@ -70,7 +73,15 @@ final class JadeServerModel {
     }
 
     var client: JadeServerClient? {
-        link.map { JadeServerClient(baseURL: bridgeURL ?? $0.baseURL, token: $0.token, transport: transport) }
+        link.map {
+            JadeServerClient(baseURL: bridgeURL ?? $0.baseURL, token: $0.token, transport: transport,
+                             recover: bridgeInfo == nil ? nil : reopenBridge)
+        }
+    }
+
+    /// Jade-Server on the same machine as Jellyfin, for when the bridge does not open.
+    func find(nearJellyfin jellyfin: URL) async -> URL? {
+        await JadeServerClient.find(among: JadeServerClient.guesses(nearJellyfin: jellyfin), transport: transport)?.0
     }
 
     /// Looks for Jade-Server on the same machine as Jellyfin (port 8484).
@@ -181,8 +192,18 @@ final class JadeServerModel {
         _ = try await perform { try await $0.sendPlays(plays) }
     }
 
-    /// Runs a call; if the server's access expired, signs in again with the Jellyfin session and retries once.
+    /// Runs a call for the screens, with errors that suit how the server is reached.
     func perform<T: Sendable>(_ call: (JadeServerClient) async throws -> T) async throws -> T {
+        do {
+            return try await signedIn(call)
+        } catch JadeServerError.unreachable where bridgeInfo != nil {
+            // Paired: it is reached from any network, so "the same network" would be wrong advice.
+            throw JadeServerError.pairedUnreachable
+        }
+    }
+
+    /// Runs a call; if the server's access expired, signs in again with the Jellyfin session and retries once.
+    private func signedIn<T: Sendable>(_ call: (JadeServerClient) async throws -> T) async throws -> T {
         guard let client else { throw JadeServerError.unauthorized }
         do {
             return try await call(client)
@@ -210,6 +231,7 @@ extension JadeServerError {
         switch self {
         case .invalidAddress: String(localized: "L'indirizzo non è valido.")
         case .unreachable: String(localized: "Non trovo Jade-Server a quell'indirizzo. Controlla che sia acceso e che il telefono sia nella stessa rete.")
+        case .pairedUnreachable: String(localized: "Non riesco a collegarmi a Jade-Server. Controlla che sia acceso e che il telefono abbia internet, poi riprova.")
         case .notJadeServer: String(localized: "A quell'indirizzo risponde qualcosa, ma non è Jade-Server.")
         case .unauthorized: String(localized: "Jade-Server non riconosce il tuo accesso a Jellyfin. Esci e rientra in Jade, poi riprova.")
         case .api(let code, let message): Self.apiMessages[code] ?? message
