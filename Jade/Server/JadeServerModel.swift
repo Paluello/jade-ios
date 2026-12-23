@@ -21,7 +21,8 @@ final class JadeServerModel {
     private(set) var summary = RequestSummary()
     /// How to reach the server from outside home (server 1.5+), saved while at home.
     private(set) var bridgeInfo: BridgeInfo?
-    /// Away from home: the local address that stands for Jade-Server (see BridgeModel). Nil at home.
+    /// Where Jade-Server is called now instead of the saved address: the bridge's local address (see BridgeModel)
+    /// or, if the bridge does not open, the one found next to Jellyfin. Nil: the saved address.
     private(set) var bridgeURL: URL?
 
     var isConnected: Bool { link != nil }
@@ -76,6 +77,11 @@ final class JadeServerModel {
             JadeServerClient(baseURL: bridgeURL ?? $0.baseURL, token: $0.token, transport: transport,
                              recover: bridgeInfo == nil ? nil : reopenBridge)
         }
+    }
+
+    /// Jade-Server on the same machine as Jellyfin, for when the bridge does not open.
+    func find(nearJellyfin jellyfin: URL) async -> URL? {
+        await JadeServerClient.find(among: JadeServerClient.guesses(nearJellyfin: jellyfin), transport: transport)?.0
     }
 
     /// Looks for Jade-Server on the same machine as Jellyfin (port 8484).

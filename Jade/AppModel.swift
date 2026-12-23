@@ -511,15 +511,36 @@ final class AppModel {
         }
     }
 
+    /// The way to Jade-Server: the iroh bridge or, while it is opening and if it does not open, the same machine
+    /// as Jellyfin when that answers. With a VPN such as Tailscale Jellyfin has an address that works away from
+    /// home, while the one saved for Jade-Server may be valid only on the home network.
+    @discardableResult
+    private func routeJadeServer(_ info: BridgeInfo, home: JellyfinSession, serverHome: URL) async -> URL? {
+        let nearJellyfin = Task { () -> URL? in
+            guard !bridge.isOpen, !home.homeIsUnknown else { return nil }
+            let url = await jadeServer.find(nearJellyfin: home.baseURL)
+            if let url, !bridge.isOpen, jadeServer.bridgeInfo == info { jadeServer.useBridge(url) }
+            return url
+        }
+        let opened = await bridge.open(info, jellyfin: home.baseURL, server: serverHome)
+        guard jadeServer.bridgeInfo == info else { return nil }
+        if opened, let url = bridge.serverURL {
+            jadeServer.useBridge(url)
+            return url
+        }
+        var found = await nearJellyfin.value
+        // The bridge was open but dead: the search above had not started.
+        if found == nil, !home.homeIsUnknown { found = await jadeServer.find(nearJellyfin: home.baseURL) }
+        guard jadeServer.bridgeInfo == info else { return nil }
+        jadeServer.useBridge(found)
+        return found
+    }
+
     private func updateRoute() async {
         guard hasNetwork, let home = homeSession else { return }
         // Jade-Server: always through iroh once paired (the address of the NAS no longer matters).
         if let info = jadeServer.bridgeInfo, let serverHome = jadeServer.link?.baseURL {
-            if await bridge.open(info, jellyfin: home.baseURL, server: serverHome) {
-                jadeServer.useBridge(bridge.serverURL)
-            } else {
-                jadeServer.useBridge(nil)
-            }
+            await routeJadeServer(info, home: home, serverHome: serverHome)
         }
         let viaBridge: Bool
         if jellyfinRoute == .bridge, bridge.isOpen {
@@ -549,11 +570,9 @@ final class AppModel {
     private func reopenBridge() async -> URL? {
         guard hasNetwork, let info = jadeServer.bridgeInfo, let home = homeSession, let serverHome = jadeServer.link?.baseURL else { return nil }
         let before = bridge.serverURL
-        guard await bridge.open(info, jellyfin: home.baseURL, server: serverHome), jadeServer.bridgeInfo == info,
-              let url = bridge.serverURL else { return nil }
-        jadeServer.useBridge(url)
+        guard let url = await routeJadeServer(info, home: home, serverHome: serverHome) else { return nil }
         // A new tunnel has new local addresses: Jellyfin and the downloads must follow it.
-        if url != before { checkRoute() }
+        if bridge.isOpen, bridge.serverURL != before { checkRoute() }
         return url
     }
 
