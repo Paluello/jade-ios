@@ -41,6 +41,51 @@ let requestJSON = """
 """
 
 final class JadeServerClientTests: XCTestCase {
+    /// iOS closed the bridge's local listeners while Jade was suspended: the old port refuses, and the
+    /// bridge opened again answers on a new one.
+    private func suspendedBridge(_ failure: URLError.Code) -> ScriptedTransport {
+        ScriptedTransport { request in
+            if request.url?.port == 50001 { throw URLError(failure) }
+            return (200, healthJSON)
+        }
+    }
+    private let deadBridge = URL(string: "http://127.0.0.1:50001")!
+    private let newBridge = URL(string: "http://127.0.0.1:50002")!
+
+    func testADeadBridgeIsOpenedAgainAndTheCallRepeated() async throws {
+        let transport = suspendedBridge(.cannotConnectToHost)
+        let new = newBridge
+        let client = JadeServerClient(baseURL: deadBridge, token: "tok", transport: transport, recover: { new })
+        let health = try await client.health()
+        XCTAssertEqual(health.name, "Jade-Server")
+        XCTAssertEqual(transport.requests.map { $0.url?.absoluteString },
+                       ["http://127.0.0.1:50001/api/v1/health", "http://127.0.0.1:50002/api/v1/health"])
+        XCTAssertEqual(transport.requests.last?.value(forHTTPHeaderField: "Authorization"), "Bearer tok")
+    }
+
+    func testWithoutAWayBackTheServerIsUnreachable() async {
+        let transport = suspendedBridge(.cannotConnectToHost)
+        let client = JadeServerClient(baseURL: deadBridge, transport: transport, recover: { nil })
+        do {
+            _ = try await client.health()
+            XCTFail("expected an error")
+        } catch {
+            XCTAssertEqual(error as? JadeServerError, .unreachable)
+        }
+        XCTAssertEqual(transport.requests.count, 1)
+    }
+
+    /// When the answer is lost the server may have done the work already: a request is not sent twice.
+    func testAWriteIsRepeatedOnlyIfItNeverLeft() async throws {
+        let new = newBridge
+        for (failure, sent) in [(URLError.Code.networkConnectionLost, 1), (.timedOut, 1), (.cannotConnectToHost, 2)] {
+            let transport = suspendedBridge(failure)
+            let client = JadeServerClient(baseURL: deadBridge, transport: transport, recover: { new })
+            _ = try? await client.send(try client.request("POST", "requests", body: Data("{}".utf8)))
+            XCTAssertEqual(transport.requests.count, sent, "\(failure)")
+        }
+    }
+
     func testGuessesUseJellyfinHostOnPort8484() {
         let urls = JadeServerClient.guesses(nearJellyfin: URL(string: "https://music.casa.it:8920/jellyfin")!)
         XCTAssertEqual(urls.map(\.absoluteString), ["http://music.casa.it:8484", "https://music.casa.it:8484"])

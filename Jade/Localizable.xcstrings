@@ -9236,6 +9236,22 @@
         }
       }
     },
+    "Non riesco a collegarmi a Jade-Server. Controlla che sia acceso e che il telefono abbia internet, poi riprova." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't connect to Jade-Server. Check that it's running and that your phone is online, then try again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non riesco a collegarmi a Jade-Server. Controlla che sia acceso e che il telefono abbia internet, poi riprova."
+          }
+        }
+      }
+    },
     "Non trovo Jade-Server a quell'indirizzo. Controlla che sia acceso e che il telefono sia nella stessa rete." : {
       "localizations" : {
         "en" : {

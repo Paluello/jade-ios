@@ -173,6 +173,7 @@ final class AppModel {
         player.remoteOverride = { [weak self] in self?.jamGuest.handleRemote($0) ?? false }
         watchNetwork()
         jadeServer.start(session: { [weak self] in self?.session })
+        jadeServer.reopenBridge = { [weak self] in await self?.reopenBridge() }
         if Self.demoOnboarding != nil {
             phase = .signedOut
             return
@@ -541,6 +542,19 @@ final class AppModel {
         syncInBackground()
         reportPlays()
         Task { await jadeServer.refreshSummary() }
+    }
+
+    /// A call to Jade-Server found nobody: checks the bridge, opens it again if it was dead, and returns the
+    /// address to try once more. Jellyfin answering directly (at home, or through a VPN) says nothing about the bridge.
+    private func reopenBridge() async -> URL? {
+        guard hasNetwork, let info = jadeServer.bridgeInfo, let home = homeSession, let serverHome = jadeServer.link?.baseURL else { return nil }
+        let before = bridge.serverURL
+        guard await bridge.open(info, jellyfin: home.baseURL, server: serverHome), jadeServer.bridgeInfo == info,
+              let url = bridge.serverURL else { return nil }
+        jadeServer.useBridge(url)
+        // A new tunnel has new local addresses: Jellyfin and the downloads must follow it.
+        if url != before { checkRoute() }
+        return url
     }
 
     // MARK: - Pairing Jade-Server

@@ -8,6 +8,8 @@ public enum JadeServerError: Error, Equatable, Sendable {
     case invalidAddress
     /// Nothing answers at that address.
     case unreachable
+    /// The same, for a server paired through iroh: it has no address to check and any network will do.
+    case pairedUnreachable
     /// Something answers, but it is not a Jade-Server.
     case notJadeServer
     /// The saved access is no longer valid: connect again.
@@ -39,12 +41,17 @@ public struct JadeServerClient: Sendable {
     public let token: String?
     let transport: HTTPTransport
     let timeout: TimeInterval
+    /// Called when nothing answers at `baseURL`: puts the way to the server back in order and returns the
+    /// address to try once more (a new one if it changed), or nil when there is no way.
+    let recover: (@Sendable () async -> URL?)?
 
-    public init(baseURL: URL, token: String? = nil, transport: HTTPTransport, timeout: TimeInterval = 45) {
+    public init(baseURL: URL, token: String? = nil, transport: HTTPTransport, timeout: TimeInterval = 45,
+                recover: (@Sendable () async -> URL?)? = nil) {
         self.baseURL = baseURL
         self.token = token
         self.transport = transport
         self.timeout = timeout
+        self.recover = recover
     }
 
     public init(link: JadeServerLink, transport: HTTPTransport) {
@@ -120,7 +127,13 @@ public struct JadeServerClient: Sendable {
         do {
             (data, response) = try await transport.send(request)
         } catch {
-            throw JadeServerError.unreachable
+            guard !Self.isCancellation(error), Self.canRepeat(request, after: error),
+                  let recover, let url = await recover(), !Task.isCancelled else { throw JadeServerError.unreachable }
+            do {
+                (data, response) = try await transport.send(Self.moved(request, to: url))
+            } catch {
+                throw JadeServerError.unreachable
+            }
         }
         switch response.statusCode {
         case 200..<300:
@@ -137,6 +150,28 @@ public struct JadeServerClient: Sendable {
             }
             throw response.statusCode == 401 ? JadeServerError.unauthorized : JadeServerError.notJadeServer
         }
+    }
+
+    /// A read can always be asked again. Anything else only if it never left the phone, so that an
+    /// album is not requested twice when just the answer was lost.
+    static func canRepeat(_ request: URLRequest, after error: Error) -> Bool {
+        if request.httpMethod == "GET" { return true }
+        return [.cannotConnectToHost, .cannotFindHost, .dnsLookupFailed, .notConnectedToInternet].contains((error as? URLError)?.code)
+    }
+
+    private static func isCancellation(_ error: Error) -> Bool {
+        error is CancellationError || (error as? URLError)?.code == .cancelled
+    }
+
+    /// The same request at another address of the same server (only scheme, host and port change).
+    static func moved(_ request: URLRequest, to base: URL) -> URLRequest {
+        guard let url = request.url, var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return request }
+        components.scheme = base.scheme
+        components.host = base.host()
+        components.port = base.port
+        var request = request
+        request.url = components.url ?? url
+        return request
     }
 
     func get<T: Decodable>(_ path: String, query: [URLQueryItem] = []) async throws -> T {
