@@ -121,7 +121,7 @@ struct ConnectionPage: View {
                     Text(serverRoute)
                 } label: {
                     SettingsLabel("Jade-Server", systemImage: "server.rack", color: .jade, iconColor: .black,
-                                  subtitle: model.jadeServer.isConnected ? String(localized: "Abbinato, tramite iroh") : String(localized: "Non abbinato"))
+                                  subtitle: model.jadeServer.isConnected ? (model.jadeServer.isDirect ? String(localized: "Abbinato") : String(localized: "Abbinato, tramite iroh")) : String(localized: "Non abbinato"))
                 }
             }
             if model.homeIsUnknown {
@@ -168,6 +168,7 @@ struct ConnectionPage: View {
     private var serverRoute: String {
         guard model.jadeServer.isConnected else { return "—" }
         if AppModel.demoAway { return AppModel.demoPath.title }
+        if model.jadeServer.isDirect { return String(localized: "Diretto") }
         if let path = model.bridge.path { return path.title }
         switch model.bridge.state {
         case .connecting: return String(localized: "Mi collego…")

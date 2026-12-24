@@ -4420,18 +4420,18 @@
         }
       }
     },
-    "Da ora Jade raggiunge Jade-Server con iroh, a casa e fuori. Se cambia l'indirizzo del NAS non devi fare niente." : {
+    "Da ora Jade raggiunge Jade-Server da sola: direttamente a casa, con iroh fuori. Se cambia l'indirizzo del NAS non devi fare niente." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "From now on Jade reaches Jade-Server through iroh, at home and away. If your NAS address changes, you don't have to do anything."
+            "value" : "From now on Jade reaches Jade-Server by itself: directly at home, with iroh when you're away. If your NAS's address changes, you don't need to do anything."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Da ora Jade raggiunge Jade-Server con iroh, a casa e fuori. Se cambia l'indirizzo del NAS non devi fare niente."
+            "value" : "Da ora Jade raggiunge Jade-Server da sola: direttamente a casa, con iroh fuori. Se cambia l'indirizzo del NAS non devi fare niente."
           }
         }
       }

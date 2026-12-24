@@ -21,9 +21,11 @@ final class JadeServerModel {
     private(set) var summary = RequestSummary()
     /// How to reach the server from outside home (server 1.5+), saved while at home.
     private(set) var bridgeInfo: BridgeInfo?
-    /// Where Jade-Server is called now instead of the saved address: the bridge's local address (see BridgeModel)
-    /// or, if the bridge does not open, the one found next to Jellyfin. Nil: the saved address.
+    /// Where a paired Jade-Server is called now: directly, or at the bridge's local address (see BridgeModel).
+    /// Nil: the saved address.
     private(set) var bridgeURL: URL?
+    /// Paired and reached without iroh: on the home network or through a VPN.
+    private(set) var isDirect = false
 
     var isConnected: Bool { link != nil }
 
@@ -59,9 +61,10 @@ final class JadeServerModel {
         bridgeInfo = info
     }
 
-    /// Paired through iroh: every call goes through the bridge; nil goes back to the saved address.
-    func useBridge(_ url: URL?) {
+    /// The way for every call from now on; nil goes back to the saved address.
+    func useBridge(_ url: URL?, direct: Bool = false) {
         bridgeURL = url
+        isDirect = direct && url != nil
     }
 
     /// At home: asks the server how to reach it from outside and keeps the answer for later.
@@ -79,9 +82,10 @@ final class JadeServerModel {
         }
     }
 
-    /// Jade-Server on the same machine as Jellyfin, for when the bridge does not open.
-    func find(nearJellyfin jellyfin: URL) async -> URL? {
-        await JadeServerClient.find(among: JadeServerClient.guesses(nearJellyfin: jellyfin), transport: transport)?.0
+    /// The paired Jade-Server at an address of its own, without iroh. `proven` is false for servers before 1.8.4.
+    func findDirect(_ info: BridgeInfo, saved: URL, jellyfin: URL?) async -> (url: URL, proven: Bool)? {
+        await JadeServerClient.findDirect(among: JadeServerClient.directCandidates(saved: saved, jellyfin: jellyfin),
+                                          key: info.token, transport: transport)
     }
 
     /// Looks for Jade-Server on the same machine as Jellyfin (port 8484).

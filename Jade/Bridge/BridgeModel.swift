@@ -44,6 +44,11 @@ final class BridgeModel {
         return done
     }
 
+    /// Waits for the opening in progress, if there is one.
+    func settled() async {
+        _ = await opening?.task.value
+    }
+
     private func reallyOpen(_ info: BridgeInfo, jellyfin: URL, server: URL) async -> Bool {
         if let tunnel, let serverURL, openedWith == info, await tunnel.answers(at: serverURL) { return true }
         // Closed (unpaired, signed out) while it was being checked: it stays closed.

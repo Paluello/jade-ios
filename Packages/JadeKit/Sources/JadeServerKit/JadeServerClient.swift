@@ -163,14 +163,12 @@ public struct JadeServerClient: Sendable {
         error is CancellationError || (error as? URLError)?.code == .cancelled
     }
 
-    /// The same request at another address of the same server (only scheme, host and port change).
+    /// The same request at another address of the same server.
     static func moved(_ request: URLRequest, to base: URL) -> URLRequest {
-        guard let url = request.url, var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return request }
-        components.scheme = base.scheme
-        components.host = base.host()
-        components.port = base.port
+        guard let address = request.url?.absoluteString, let path = address.range(of: "/api/v1/") else { return request }
+        let start = base.absoluteString.hasSuffix("/") ? String(base.absoluteString.dropLast()) : base.absoluteString
         var request = request
-        request.url = components.url ?? url
+        request.url = URL(string: start + address[path.lowerBound...]) ?? request.url
         return request
     }
 

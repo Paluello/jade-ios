@@ -41,6 +41,57 @@ let requestJSON = """
 """
 
 final class JadeServerClientTests: XCTestCase {
+    // MARK: - The direct way
+
+    private static let lan = URL(string: "http://192.168.1.171:8484")!
+    private static let vpn = URL(string: "http://100.64.0.1:8484")!
+
+    /// A Jade-Server that knows `key`, as jade-server 1.8.4 answers.
+    private static func identityReply(_ request: URLRequest, key: String) -> (Int, String) {
+        guard request.url?.path == "/api/v1/identity",
+              let nonce = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first?.value,
+              let proof = JadeServerClient.proof(nonce: nonce, key: key) else { return (200, healthJSON) }
+        return (200, #"{"name":"Jade-Server","proof":"\#(proof)"}"#)
+    }
+
+    /// The same value is checked in jade-server (tests/test_bridge.py).
+    func testProofMatchesTheServer() {
+        XCTAssertEqual(JadeServerClient.proof(nonce: String(repeating: "ab", count: 32), key: "t0k"), "285b7385d072c258cacd0e416e7c49dc79e2e8afe7b37e6a23b44f13f3d941ff")
+    }
+
+    func testDirectWayIsTheAddressThatProvesItself() async {
+        let transport = ScriptedTransport { request in
+            guard request.url?.host() == Self.vpn.host() else { throw Down() }
+            return Self.identityReply(request, key: "t0k")
+        }
+        let found = await JadeServerClient.findDirect(among: [Self.lan, Self.vpn], key: "t0k", transport: transport)
+        XCTAssertEqual(found?.url, Self.vpn)
+        XCTAssertEqual(found?.proven, true)
+        XCTAssertTrue(transport.requests.allSatisfy { $0.value(forHTTPHeaderField: "Authorization") == nil })
+    }
+
+    func testAnotherServerAtTheSameAddressIsRefused() async {
+        let transport = ScriptedTransport { Self.identityReply($0, key: "someone else's") }
+        let found = await JadeServerClient.findDirect(among: [Self.lan], key: "t0k", transport: transport)
+        XCTAssertNil(found)
+    }
+
+    func testAnOlderServerIsFoundButNotProven() async {
+        let transport = ScriptedTransport { request in
+            request.url?.path == "/api/v1/health" ? (200, healthJSON) : (404, #"{"detail":"Not Found"}"#)
+        }
+        let found = await JadeServerClient.findDirect(among: [Self.lan], key: "t0k", transport: transport)
+        XCTAssertEqual(found?.url, Self.lan)
+        XCTAssertEqual(found?.proven, false)
+    }
+
+    func testDirectCandidatesSkipTheStandInAddress() {
+        let jellyfin = URL(string: "http://100.64.0.1:8899")!
+        XCTAssertEqual(JadeServerClient.directCandidates(saved: Self.lan, jellyfin: jellyfin),
+                       [Self.lan, Self.vpn, URL(string: "https://100.64.0.1:8484")!])
+        XCTAssertEqual(JadeServerClient.directCandidates(saved: URL(string: "http://jade-server.iroh")!, jellyfin: nil), [])
+    }
+
     /// iOS closed the bridge's local listeners while Jade was suspended: the old port refuses, and the
     /// bridge opened again answers on a new one.
     private func suspendedBridge(_ failure: URLError.Code) -> ScriptedTransport {

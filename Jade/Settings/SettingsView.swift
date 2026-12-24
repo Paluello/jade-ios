@@ -232,7 +232,7 @@ extension AppModel {
     var connectionDetail: String {
         switch connection {
         case .home:
-            if let path = bridge.path { return String(localized: "Tutto diretto · Jade-Server \(path.rttMs) ms") }
+            if !jadeServer.isDirect, let path = bridge.path { return String(localized: "Tutto diretto · Jade-Server \(path.rttMs) ms") }
             return String(localized: "Sulla rete di casa, tutto diretto")
         case .awayDirect(let ms): return String(localized: "Tramite Jade-Server · diretto, \(ms) ms")
         case .awayRelay(let ms): return String(localized: "Tramite Jade-Server · relay, \(ms) ms")
