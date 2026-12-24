@@ -21,7 +21,9 @@ extension JellyfinClient {
             URLQueryItem(name: "EnableUserData", value: "true"),
         ]
         if let minDateLastSaved {
-            query.append(URLQueryItem(name: "MinDateLastSaved", value: JellyfinDate.format(minDateLastSaved)))
+            // Not `MinDateLastSaved`: Jellyfin 10.9 and 10.10 answer 500 to it (its SQL parameter is bound
+            // under the wrong name). This one filters on the same date, in those versions and in 10.11.
+            query.append(URLQueryItem(name: "MinDateLastSavedForUser", value: JellyfinDate.format(minDateLastSaved)))
         }
         if kind == .artist {
             return try await get("Artists/AlbumArtists", query: query, timeout: Self.itemPageTimeout)

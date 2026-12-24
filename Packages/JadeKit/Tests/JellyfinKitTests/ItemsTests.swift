@@ -28,13 +28,15 @@ final class ItemsTests: XCTestCase {
         XCTAssertEqual(transport.requests.first?.url?.path, "/Artists/AlbumArtists")
     }
 
+    /// Jellyfin 10.9 and 10.10 answer 500 to `MinDateLastSaved`: the sync has to use the other name.
     func testMinDateLastSavedIsSentAsISO8601() async throws {
         let page = emptyPage
         let transport = MockTransport { _ in (200, json(page)) }
         let client = JellyfinClient(baseURL: URL(string: "https://casa.it")!, identity: testIdentity, transport: transport, token: "tok")
         _ = try await client.items(userId: "u1", kind: .album, startIndex: 0, limit: 500, minDateLastSaved: Date(timeIntervalSince1970: 1_700_000_000))
-        XCTAssertTrue(transport.requests.first?.url?.absoluteString.contains("MinDateLastSaved=2023-11-14T22:13:20Z") ?? false,
-                      transport.requests.first?.url?.absoluteString ?? "")
+        let url = transport.requests.first?.url?.absoluteString ?? ""
+        XCTAssertTrue(url.contains("MinDateLastSavedForUser=2023-11-14T22:13:20Z"), url)
+        XCTAssertFalse(url.contains("MinDateLastSaved="), url)
     }
 
     func testDecodesTrack() async throws {
