@@ -28,7 +28,11 @@ jobs:
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
       - name: Generate project
-        run: brew install xcodegen && xcodegen generate
+        # Dalla release e non da brew, che sui Mac Intel lo ricompila e ci mette dieci minuti.
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
       - name: Build for iOS Simulator
         run: xcodebuild -project Jade.xcodeproj -scheme Jade -destination 'generic/platform=iOS Simulator' -derivedDataPath build -skipPackagePluginValidation build CODE_SIGNING_ALLOWED=NO SWIFT_EMIT_LOC_STRINGS=YES
       - name: Every text has its English translation

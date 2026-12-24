@@ -35,7 +35,11 @@ jobs:
           xcodebuild -version
 
       - name: Generate project
-        run: brew install xcodegen && xcodegen generate
+        # Dalla release e non da brew, che sui Mac Intel lo ricompila e ci mette dieci minuti.
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
 
       # Build non firmata: AltStore e SideStore la firmano con l'Apple ID di chi installa.
       - name: Archive
