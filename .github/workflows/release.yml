@@ -21,8 +21,9 @@ permissions:
 
 jobs:
   ipa:
-    runs-on: macos-15
-    timeout-minutes: 30
+    # Le macchine con chip Apple restano spesso in coda finché GitHub annulla il lavoro: queste partono subito.
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -34,7 +35,11 @@ jobs:
           xcodebuild -version
 
       - name: Generate project
-        run: brew install xcodegen && xcodegen generate
+        # Dalla release e non da brew, che sui Mac Intel lo ricompila e ci mette dieci minuti.
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
 
       # Build non firmata: AltStore e SideStore la firmano con l'Apple ID di chi installa.
       - name: Archive
