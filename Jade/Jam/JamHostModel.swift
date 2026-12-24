@@ -266,12 +266,11 @@ final class JamHostModel {
     }
 
     private func sendCover(albumId: String, on channel: JamChannel) async {
-        guard let session = app?.session, let album = try? app?.database?.album(id: albumId) else {
+        guard let app, let album = try? app.database?.album(id: albumId) else {
             try? await channel.write(JamStreamResponse(ok: false, message: String(localized: "Copertina non trovata")))
             return
         }
-        let url = JellyfinURLs.image(session: session, itemId: album.id, tag: album.imageTag, maxWidth: 600)
-        guard let (data, _) = try? await URLSession.shared.data(for: URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad)) else {
+        guard let data = await app.covers.best(CoverRef(itemId: album.id, tag: album.imageTag), pixels: 600)?.jpegData(compressionQuality: 0.9) else {
             try? await channel.write(JamStreamResponse(ok: false, message: String(localized: "Copertina non disponibile")))
             return
         }

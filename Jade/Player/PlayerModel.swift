@@ -71,6 +71,8 @@ final class PlayerModel {
     @ObservationIgnored var remoteOverride: @MainActor (RemoteAction) -> Bool = { _ in false }
     enum RemoteAction { case play, pause, toggle, skip }
     @ObservationIgnored private var localFile: @MainActor (String) -> URL? = { _ in nil }
+    /// The cover for the lock screen, from the device when it is there.
+    @ObservationIgnored var coverImage: @MainActor (AlbumRecord) async -> UIImage? = { _ in nil }
     /// Called when a play is closed in the database, to send it on (Jellyfin, Jade-Server).
     @ObservationIgnored var onPlayFinished: @MainActor () -> Void = {}
 
@@ -545,12 +547,10 @@ final class PlayerModel {
     }
 
     private func loadArtwork() {
-        guard let session, let album = currentAlbum else { return }
-        let url = JellyfinURLs.image(session: session, itemId: album.id, tag: album.imageTag, maxWidth: 600)
+        guard let album = currentAlbum else { return }
         let trackId = current?.id
         Task {
-            // The shared URL cache keeps covers already seen, so this works offline too.
-            guard let (data, _) = try? await URLSession.shared.data(for: URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad)), let image = UIImage(data: data) else { return }
+            guard let image = await coverImage(album) else { return }
             guard self.current?.id == trackId else { return }
             let artwork = MPMediaItemArtwork(boundsSize: image.size) { @Sendable _ in image }
             var info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]

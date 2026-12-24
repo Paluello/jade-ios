@@ -9,8 +9,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     static var backgroundCompletion: (() -> Void)?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        // Covers stay on disk, so albums seen once keep their artwork offline.
-        URLCache.shared = URLCache(memoryCapacity: 64 << 20, diskCapacity: 1 << 30)
+        // For images from the web (online search, requests). The library's covers are kept by CoverLibrary.
+        URLCache.shared = URLCache(memoryCapacity: 32 << 20, diskCapacity: 200 << 20)
         return true
     }
 
