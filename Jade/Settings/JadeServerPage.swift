@@ -77,24 +77,27 @@ struct JadeServerPage: View {
     }
 
     private var statusTitle: String {
+        if server.isDirect { return String(localized: "Abbinato") }
         switch model.bridge.state {
-        case .open: String(localized: "Abbinato")
-        case .connecting: String(localized: "Mi collego…")
-        case .failed: String(localized: "Non risponde")
-        case .closed: server.bridgeInfo == nil ? String(localized: "Collegato") : String(localized: "Abbinato")
+        case .open: return String(localized: "Abbinato")
+        case .connecting: return String(localized: "Mi collego…")
+        case .failed: return String(localized: "Non risponde")
+        case .closed: return server.bridgeInfo == nil ? String(localized: "Collegato") : String(localized: "Abbinato")
         }
     }
 
     private var statusColor: Color {
+        if server.isDirect { return server.health == nil ? .orange : .green }
         switch model.bridge.state {
-        case .open, .closed: server.health == nil ? .orange : .green
-        case .connecting: .gray
-        case .failed: .orange
+        case .open, .closed: return server.health == nil ? .orange : .green
+        case .connecting: return .gray
+        case .failed: return .orange
         }
     }
 
     private var statusDetail: String {
         let version = server.health.map { String(localized: " · versione \($0.version)") } ?? ""
+        if server.isDirect { return String(localized: "Diretto") + version }
         if let path = model.bridge.path { return "iroh · \(path.text)" + version }
         if case .failed(let message) = model.bridge.state { return message }
         if server.bridgeInfo == nil { return String(localized: "Con l'indirizzo di casa") + version }

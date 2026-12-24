@@ -41,7 +41,7 @@ final class BridgeTunnel: @unchecked Sendable {
         configuration.timeoutIntervalForResource = 8
         let session = URLSession(configuration: configuration)
         defer { session.finishTasksAndInvalidate() }
-        return (try? await JadeServerClient(baseURL: server, transport: URLSessionTransport(session: session), timeout: 8).health()) != nil
+        return await JadeServerClient(baseURL: server, transport: URLSessionTransport(session: session), timeout: 8).isAnswering()
     }
 
     func stop() async {

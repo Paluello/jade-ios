@@ -415,11 +415,11 @@ private struct SetupDone: View {
             SetupHero(systemImage: "checkmark", color: .green)
             Text("Abbinato").font(.largeTitle.bold())
             Text(model.jadeServer.bridgeInfo != nil
-                 ? String(localized: "Da ora Jade raggiunge Jade-Server con iroh, a casa e fuori. Se cambia l'indirizzo del NAS non devi fare niente.")
+                 ? String(localized: "Da ora Jade raggiunge Jade-Server da sola: direttamente a casa, con iroh fuori. Se cambia l'indirizzo del NAS non devi fare niente.")
                  : String(localized: "Jade-Server è collegato. Per usarlo fuori casa aggiornalo alla 1.5 o più recente."))
                 .foregroundStyle(.secondary).multilineTextAlignment(.center)
             VStack(spacing: 0) {
-                row(String(localized: "Strada"), model.bridge.path.map { "iroh · \($0.text)" } ?? (model.bridge.isOpen ? "iroh" : String(localized: "Rete di casa")))
+                row(String(localized: "Strada"), model.jadeServer.isDirect ? String(localized: "Diretto") : model.bridge.path.map { "iroh · \($0.text)" } ?? (model.bridge.isOpen ? "iroh" : String(localized: "Rete di casa")))
                 Divider().padding(.leading, 16)
                 row(String(localized: "Fuori casa"), model.jadeServer.bridgeInfo != nil ? String(localized: "Pronto") : String(localized: "Non ancora"))
             }
