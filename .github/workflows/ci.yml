@@ -6,7 +6,8 @@ on:
 
 jobs:
   jadekit-tests:
-    runs-on: macos-15
+    # Le macchine con chip Apple restano spesso in coda finché GitHub annulla il lavoro: queste partono subito.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
       - name: Swift version
@@ -16,7 +17,8 @@ jobs:
         run: swift test
 
   app-build:
-    runs-on: macos-15
+    # Le macchine con chip Apple restano spesso in coda finché GitHub annulla il lavoro: queste partono subito.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
       - name: Select newest Xcode 26
